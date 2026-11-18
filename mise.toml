@@ -1,0 +1,17 @@
+[tools]
+"go:github.com/golang-migrate/migrate/v4/cmd/migrate" = { version = "latest", tags = "postgres" }
+
+[env]
+WALLET_DB_URL = 'postgres://payments:payments@localhost:5432/wallet?sslmode=disable'
+
+[tasks]
+
+# Usage:
+#   mise run wallet:migration:new add_balance   # -> db/wallet/migrations/000008_add_balance.{up,down}.sql
+#   mise run wallet:migration:up                # apply all pending migrations
+#   mise run wallet:migration:down              # roll back all migrations
+#   mise run wallet:migration:version           # print current migration version
+"wallet:migration:new" = "migrate create -ext sql -dir db/wallet/migrations -seq"
+"wallet:migration:up" = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" up'
+"wallet:migration:down" = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" down'
+"wallet:migration:version" = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" version'

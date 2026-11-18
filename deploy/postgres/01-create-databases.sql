@@ -1,0 +1,4 @@
+-- Runs once
+CREATE DATABASE wallet;
+CREATE DATABASE auth;
+CREATE DATABASE transfer;
