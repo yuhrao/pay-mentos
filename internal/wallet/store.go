@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/wallet/walletdb"
 )
 
@@ -26,7 +27,7 @@ const (
 )
 
 // Errors
-var ErrAccountNotFound = errors.New("wallet: account not found")
+var ErrAccountNotFound = fmt.Errorf("account %w", apperr.ErrNotFound)
 
 type Store struct {
 	pool *pgxpool.Pool
