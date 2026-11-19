@@ -28,3 +28,23 @@ run = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" version'
 description = "Run wallet integration tests against the local database"
 env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}" }
 run = "go test ./..."
+
+[tasks."dev:start:containers"]
+description = "Stops the development environment"
+run = "docker compose up --wait -d"
+
+[tasks."dev:stop"]
+description = "Stops the development environment removing volumes"
+run = "docker compose down -v"
+
+[tasks."dev:start"]
+description = "Start and setup the dev env"
+run = [{ task = "dev:start:containers" }, { task = "wallet:migration:up" }]
+
+[tasks."dev:reset"]
+description = "Resets the dev environment"
+run = [
+  { task = "dev:stop" },
+  { task = "dev:start:containers" },
+  { task = "wallet:migration:up" },
+]
