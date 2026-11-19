@@ -1,17 +1,30 @@
 [tools]
 "go:github.com/golang-migrate/migrate/v4/cmd/migrate" = { version = "latest", tags = "postgres" }
+"go:github.com/sqlc-dev/sqlc/cmd/sqlc" = { version = "v1.31.1" }
+
+[vars]
+wallet_local_db_dns = 'postgres://payments:payments@localhost:5432/wallet?sslmode=disable'
 
 [env]
-WALLET_DB_URL = 'postgres://payments:payments@localhost:5432/wallet?sslmode=disable'
+WALLET_DB_URL = '{{vars.wallet_local_db_dns}}'
 
-[tasks]
+[tasks."wallet:migration:new"]
+description = "Create a new wallet migration: mise run wallet:migration:new <name> → db/wallet/migrations/NNNNNN_<name>.{up,down}.sql"
+run = "migrate create -ext sql -dir db/wallet/migrations -seq"
 
-# Usage:
-#   mise run wallet:migration:new add_balance   # -> db/wallet/migrations/000008_add_balance.{up,down}.sql
-#   mise run wallet:migration:up                # apply all pending migrations
-#   mise run wallet:migration:down              # roll back all migrations
-#   mise run wallet:migration:version           # print current migration version
-"wallet:migration:new" = "migrate create -ext sql -dir db/wallet/migrations -seq"
-"wallet:migration:up" = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" up'
-"wallet:migration:down" = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" down'
-"wallet:migration:version" = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" version'
+[tasks."wallet:migration:up"]
+description = "Apply all pending wallet migrations"
+run = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" up'
+
+[tasks."wallet:migration:down"]
+description = "Roll back all wallet migrations"
+run = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" down'
+
+[tasks."wallet:migration:version"]
+description = "Print the current wallet migration version"
+run = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" version'
+
+[tasks.test]
+description = "Run wallet integration tests against the local database"
+env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}" }
+run = "go test ./..."

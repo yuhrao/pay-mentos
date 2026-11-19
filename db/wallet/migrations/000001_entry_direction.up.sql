@@ -1,13 +1,9 @@
 BEGIN;
 
 -- Debit or credit: the two sides of every entry.
--- CREATE TYPE has no IF NOT EXISTS, so guard it in a DO block.
-DO $$
-BEGIN
-    CREATE TYPE entry_direction AS ENUM('debit', 'credit');
-EXCEPTION
-    WHEN duplicate_object THEN NULL;
-END;
-$$;
+-- Plain DDL, no idempotency guard: sqlc cannot parse plpgsql DO blocks,
+-- and this migration (as schema source for sqlc) must declare the enum
+-- for it to generate the EntryDirection Go type.
+CREATE TYPE entry_direction AS ENUM ('debit', 'credit');
 
 COMMIT;
