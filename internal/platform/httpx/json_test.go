@@ -21,9 +21,9 @@ func TestDecodeJSON(t *testing.T) {
 		{"malformed", `{"amount": 5`, http.StatusBadRequest, "malformed JSON"},
 		{"wrong type", `{"amount": "500"}`, http.StatusBadRequest, `field "amount" must be of type int64`},
 		{"unknown field", ``, http.StatusBadRequest, "body must not be empty"},
-		{"empty", `{"amount": 500, "amount": 5}`, http.StatusBadRequest, `unknown field "amout"`},
+		{"unknown key", `{"amount": 500, "amout": 5}`, http.StatusBadRequest, `unknown field "amout"`},
 		{"two values", `{"amount": 1}{"amount": 2}`, http.StatusBadRequest, `body must contain a single JSON value`},
-		{"too large", `{"amount": 1, "pad": "` + strings.Repeat("x", 2<<20) + `"}`, http.StatusBadRequest, `body must be at most 1048576 bytes`},
+		{"too large", `{"amount": 1, "pad": "` + strings.Repeat("x", 2<<20) + `"}`, http.StatusRequestEntityTooLarge, `body must be at most 1048576 bytes`},
 	}
 	for _, tC := range testCases {
 		t.Run(tC.desc, func(t *testing.T) {

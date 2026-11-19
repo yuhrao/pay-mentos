@@ -34,6 +34,12 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	if err := dec.Decode(dst); err != nil {
 		return decodeError(err)
 	}
+	// A json.Decoder reads only the first JSON value and silently ignores
+	// anything after it (e.g. `{…}{…}`). Decode once more and require io.EOF
+	// so requests with trailing data are rejected instead of half-processed.
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return badRequest("body must contain a single JSON value")
+	}
 	return nil
 }
 
