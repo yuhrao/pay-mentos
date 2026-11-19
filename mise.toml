@@ -4,25 +4,42 @@
 
 [vars]
 wallet_local_db_dns = 'postgres://payments:payments@localhost:5432/wallet?sslmode=disable'
+wallet_app_version = "dev"
 
 [env]
-WALLET_DB_URL = '{{vars.wallet_local_db_dns}}'
+WALLET_DATABASE_URL = '{{vars.wallet_local_db_dns}}'
+
+[tasks."wallet:run"]
+description = "runs the wallet app"
+run = [
+  'go build -ldflags "-X main.version=${APP_VERSION:-{{vars.wallet_app_version}}}" -o bin/wallet ./cmd/wallet',
+  './bin/wallet',
+]
 
 [tasks."wallet:migration:new"]
 description = "Create a new wallet migration: mise run wallet:migration:new <name> → db/wallet/migrations/NNNNNN_<name>.{up,down}.sql"
+usage = '''
+arg "<name>" help="Migration name (e.g. add_wallet_table)"
+'''
 run = "migrate create -ext sql -dir db/wallet/migrations -seq"
 
 [tasks."wallet:migration:up"]
 description = "Apply all pending wallet migrations"
-run = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" up'
+usage = '''
+arg "[count]" help="Max number of migrations to apply (all by default)"
+'''
+run = 'migrate -path db/wallet/migrations -database "{{vars.wallet_local_db_dns}}" up ${usage_count:+"$usage_count"}'
 
 [tasks."wallet:migration:down"]
 description = "Roll back all wallet migrations"
-run = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" down'
+usage = '''
+arg "[count]" help="Number of migrations to revert (1 by default)" default="1"
+'''
+run = 'migrate -path db/wallet/migrations -database "{{vars.wallet_local_db_dns}}" down "${usage_count?}"'
 
 [tasks."wallet:migration:version"]
 description = "Print the current wallet migration version"
-run = 'migrate -path db/wallet/migrations -database "$WALLET_DB_URL" version'
+run = 'migrate -path db/wallet/migrations -database "{{vars.wallet_local_db_dns}}" version'
 
 [tasks.test]
 description = "Run wallet integration tests against the local database"
