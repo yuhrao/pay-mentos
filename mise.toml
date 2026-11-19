@@ -21,7 +21,7 @@ description = "Create a new wallet migration: mise run wallet:migration:new <nam
 usage = '''
 arg "<name>" help="Migration name (e.g. add_wallet_table)"
 '''
-run = "migrate create -ext sql -dir db/wallet/migrations -seq"
+run = "migrate create -ext sql -dir db/wallet/migrations -seq ${usage_name}"
 
 [tasks."wallet:migration:up"]
 description = "Apply all pending wallet migrations"
