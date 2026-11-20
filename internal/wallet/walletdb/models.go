@@ -8,9 +8,63 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"time"
+
 	"uuid"
 )
 
+// Scope of an account: wallet = user-owned balance account, system = internal ledger account (e.g. settlement); system accounts have owner_id NULL.
+type AccountKind string
+
+const (
+	AccountKindWallet AccountKind = "wallet"
+	AccountKindSystem AccountKind = "system"
+)
+
+func (e *AccountKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = AccountKind(s)
+	case string:
+		*e = AccountKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for AccountKind: %T", src)
+	}
+	return nil
+}
+
+type NullAccountKind struct {
+	AccountKind AccountKind `json:"account_kind"`
+	Valid       bool        `json:"valid"` // Valid is true if AccountKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullAccountKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.AccountKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.AccountKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullAccountKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.AccountKind), nil
+}
+
+func (e AccountKind) Valid() bool {
+	switch e {
+	case AccountKindWallet,
+		AccountKindSystem:
+		return true
+	}
+	return false
+}
+
+// The two sides of every entry: debit or credit.
 type EntryDirection string
 
 const (
@@ -62,34 +116,60 @@ func (e EntryDirection) Valid() bool {
 	return false
 }
 
+// An account is anything that holds money: a user's wallet, or a system account (like the bank account that deposits come from).
 type Account struct {
-	ID            uuid.UUID      `json:"id"`
-	OwnerID       *uuid.UUID     `json:"owner_id"`
-	Name          string         `json:"name"`
-	Currency      string         `json:"currency"`
+	// Generated unique identifier.
+	ID uuid.UUID `json:"id"`
+	// The user from the auth service; NULL for system accounts.
+	OwnerID *uuid.UUID `json:"owner_id"`
+	// Human-readable account name.
+	Name string `json:"name"`
+	// ISO 4217 code of the currency this account holds, three uppercase letters.
+	Currency string `json:"currency"`
+	// The side this account grows on: debit for assets, credit for liabilities.
 	NormalBalance EntryDirection `json:"normal_balance"`
-	CreatedAt     time.Time      `json:"created_at"`
+	// When the account was created.
+	CreatedAt time.Time `json:"created_at"`
+	// wallet (user-owned, owner_id set) or system (internal, owner_id NULL); backfilled from owner_id, default dropped after migration.
+	Kind AccountKind `json:"kind"`
 }
 
+// Current balance per account, derived from entries — never stored.
 type AccountBalance struct {
+	// The account this balance belongs to.
 	AccountID uuid.UUID `json:"account_id"`
-	Name      string    `json:"name"`
-	Currency  string    `json:"currency"`
-	Balance   int64     `json:"balance"`
+	// Account name, from accounts.
+	Name string `json:"name"`
+	// Currency of the balance.
+	Currency string `json:"currency"`
+	// Signed balance in the smallest currency unit: entries on the account's normal_balance side add, the other side subtracts; 0 if the account has no entries.
+	Balance int64 `json:"balance"`
 }
 
+// One line of a transaction: an amount debited or credited to an account.
 type Entry struct {
-	ID            int64          `json:"id"`
-	TransactionID uuid.UUID      `json:"transaction_id"`
-	AccountID     uuid.UUID      `json:"account_id"`
-	Direction     EntryDirection `json:"direction"`
-	Amount        int64          `json:"amount"`
-	Currency      string         `json:"currency"`
-	CreatedAt     time.Time      `json:"created_at"`
+	// Generated unique identifier (identity column).
+	ID int64 `json:"id"`
+	// The transaction this line belongs to.
+	TransactionID uuid.UUID `json:"transaction_id"`
+	// The account debited or credited.
+	AccountID uuid.UUID `json:"account_id"`
+	// Whether this amount is a debit or a credit to its account.
+	Direction EntryDirection `json:"direction"`
+	// Amount in the smallest currency unit; always positive — the side is given by direction.
+	Amount int64 `json:"amount"`
+	// Currency of the amount; must match the account's currency.
+	Currency string `json:"currency"`
+	// When the entry was posted.
+	CreatedAt time.Time `json:"created_at"`
 }
 
+// The journal: one row per movement of money.
 type Transaction struct {
-	ID          uuid.UUID `json:"id"`
-	Description string    `json:"description"`
-	CreatedAt   time.Time `json:"created_at"`
+	// Generated unique identifier.
+	ID uuid.UUID `json:"id"`
+	// Human-readable description of the movement.
+	Description string `json:"description"`
+	// When the transaction was posted.
+	CreatedAt time.Time `json:"created_at"`
 }
