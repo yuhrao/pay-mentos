@@ -41,3 +41,12 @@ from
   account_balances
 WHERE
   account_id = $1;
+
+-- name: LockAccount :one
+SELECT
+  id
+FROM
+  accounts
+WHERE
+  id = $1
+FOR UPDATE;

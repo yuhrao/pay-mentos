@@ -38,6 +38,7 @@ func decodeError(t *testing.T, rr *httptest.ResponseRecorder) errorResponse {
 func TestError(t *testing.T) {
 	invalid := &apperr.ValidationError{}
 	invalid.Add("amount", "must be positive")
+	broke := apperr.NewRuleError("insufficient_funds", "insufficient funds")
 
 	testCases := []struct {
 		desc    string
@@ -50,6 +51,7 @@ func TestError(t *testing.T) {
 		{"conflict", fmt.Errorf("wallet exists: %w", apperr.ErrConflict), http.StatusConflict, "conflict", "wallet exists: conflict"},
 		{"validation", invalid.Err(), http.StatusUnprocessableEntity, "invalid_input", "invalid input: amount"},
 		{"internal", errors.New("dial tcp 10.0.0.7:5432: refused"), http.StatusInternalServerError, "internal", "internal server error"},
+		{"rule", fmt.Errorf("wallet 42: %w", broke), http.StatusUnprocessableEntity, "insufficient_funds", "wallet 42: insufficient funds"},
 	}
 	for _, tC := range testCases {
 		t.Run(tC.desc, func(t *testing.T) {

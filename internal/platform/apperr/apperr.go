@@ -36,3 +36,19 @@ func (v *ValidationError) Error() string {
 	fields := slices.Sorted(maps.Keys(v.Fields))
 	return "invalid input: " + strings.Join(fields, ", ")
 }
+
+type RuleError struct {
+	Code    string
+	Message string
+}
+
+func (e *RuleError) Error() string {
+	return e.Message
+}
+
+func NewRuleError(code, message string) *RuleError {
+	return &RuleError{
+		Code:    code,
+		Message: message,
+	}
+}

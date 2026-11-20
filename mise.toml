@@ -41,6 +41,10 @@ run = 'migrate -path db/wallet/migrations -database "{{vars.wallet_local_db_dns}
 description = "Print the current wallet migration version"
 run = 'migrate -path db/wallet/migrations -database "{{vars.wallet_local_db_dns}}" version'
 
+[tasks."generate:db-queries"]
+description = "Generate Go code from SQL queries with sqlc"
+run = "sqlc generate"
+
 [tasks.test]
 description = "Run wallet integration tests against the local database"
 env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}" }

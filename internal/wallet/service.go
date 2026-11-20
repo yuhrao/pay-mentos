@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"regexp"
 	"strconv"
+	"time"
 	"uuid"
 
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
@@ -95,12 +96,7 @@ func (s *Service) Balance(ctx context.Context, id uuid.UUID) (AccountBalance, er
 func (s *Service) Deposit(ctx context.Context, walletID uuid.UUID, amount Money) (Transaction, error) {
 	var vErr apperr.ValidationError
 
-	switch {
-	case amount.Amount <= 0:
-		vErr.Add("amount", "must be a positive number of minor units, like 1050 for 10.50")
-	case amount.Amount > MaxAmount:
-		vErr.Add("amount", fmt.Sprintf("must be at most %d", MaxAmount))
-	}
+	checkAmount(&vErr, amount.Amount)
 
 	walletAcc, err := s.Wallet(ctx, walletID)
 	if err != nil {
@@ -137,6 +133,80 @@ func (s *Service) Deposit(ctx context.Context, walletID uuid.UUID, amount Money)
 			},
 		},
 	})
+}
+
+func checkAmount(vErr *apperr.ValidationError, amount int64) {
+	switch {
+	case amount <= 0:
+		vErr.Add("amount", "must be a positive number of minor units, like 1050 for 10.50")
+	case amount > MaxAmount:
+		vErr.Add("amount", fmt.Sprintf("must be at most %d", MaxAmount))
+	}
+}
+
+type Transfer struct {
+	TransactionID uuid.UUID
+	From, To      uuid.UUID
+	Amount        Money
+	CreatedAt     time.Time
+}
+
+func (s *Service) Transfer(ctx context.Context, fromID, toID string, amount Money) (Transfer, error) {
+	var vErr apperr.ValidationError
+	checkAmount(&vErr, amount.Amount)
+
+	from, err := s.walletField(ctx, &vErr, "from", fromID)
+	if err != nil {
+		return Transfer{}, err
+	}
+
+	to, err := s.walletField(ctx, &vErr, "to", toID)
+	if err != nil {
+		return Transfer{}, err
+	}
+
+	if from.ID != uuid.Nil() && to.ID != uuid.Nil() {
+		switch {
+		case from.ID == to.ID:
+			vErr.Add("to", "must be a different wallet")
+		case from.Currency != to.Currency:
+			vErr.Add("to", "must be a "+from.Currency+" wallet, like from")
+		case amount.Currency != from.Currency:
+			vErr.Add("currency", "must match the wallets' currency, "+from.Currency)
+		}
+	}
+
+	if err := vErr.Err(); err != nil {
+		return Transfer{}, err
+	}
+
+	tx, err := s.store.Transfer(ctx, from.ID, to.ID, amount.Amount, amount.Currency)
+	if err != nil {
+		return Transfer{}, err
+	}
+
+	return Transfer{
+		Amount:        amount,
+		TransactionID: tx.ID,
+		From:          from.ID,
+		To:            to.ID,
+		CreatedAt:     tx.CreatedAt,
+	}, nil
+}
+
+func (s *Service) walletField(ctx context.Context, vErr *apperr.ValidationError, field, id string) (Account, error) {
+	wid, err := uuid.Parse(id)
+	if err != nil {
+		vErr.Add(field, "must be a wallet ID")
+		return Account{}, nil
+	}
+	w, err := s.Wallet(ctx, wid)
+	if errors.Is(err, ErrWalletNowFound) {
+		vErr.Add(field, "no such wallet")
+		return Account{}, nil
+	}
+
+	return w, err
 }
 
 const (
