@@ -19,7 +19,7 @@ type Config struct {
 }
 
 func loadconfig(env *config.Env) (Config, error) {
-	c := Config{
+	cfg := Config{
 		Env:             env.OneOf("APP_ENV", "development", "development", "production"),
 		HTTPAddr:        env.String("WALLET_HTTP_ADDR", ":8081"),
 		ShutdownTimeout: env.Duration("WALLET_SHUTDOWN_TIMEOUT", 10*time.Second),
@@ -29,15 +29,15 @@ func loadconfig(env *config.Env) (Config, error) {
 	}
 
 	format := "text"
-	if c.Env == "production" {
+	if cfg.Env == "production" {
 		format = "json"
 	}
 
-	c.LogFormat = env.OneOf("LOG_FORMAT", format, "text", "json")
+	cfg.LogFormat = env.OneOf("LOG_FORMAT", format, "text", "json")
 
-	if c.DBMaxConns < 1 || c.DBMaxConns > 100 {
+	if cfg.DBMaxConns < 1 || cfg.DBMaxConns > 100 {
 		env.Invalid("WALLET_DB_MAX_CONNS", "must be between 1 and 100")
 	}
 
-	return c, env.Err()
+	return cfg, env.Err()
 }

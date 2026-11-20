@@ -17,7 +17,7 @@ const SettlementAccountName = "settlement"
 
 const MaxAmount = 100_000_000
 
-var ErrWalletNowFound = fmt.Errorf("wallet %w", apperr.ErrNotFound)
+var ErrWalletNotFound = fmt.Errorf("wallet %w", apperr.ErrNotFound)
 
 type Money struct {
 	Amount   int64  `json:"amount"`
@@ -34,34 +34,34 @@ func NewService(store *Store) *Service {
 
 var currencyCodeRegex = regexp.MustCompile(`^[A-Z]{3}$`)
 
-func (s *Service) CreateWallet(ctx context.Context, ownerID, currency string) (Account, error) {
-	var vErr apperr.ValidationError
+func (svc *Service) CreateWallet(ctx context.Context, ownerID, currency string) (Account, error) {
+	var VEError apperr.ValidationError
 
 	parsedOwnerID, err := uuid.Parse(ownerID)
 	if err != nil {
-		vErr.Add("owner_id", "must be a UUID")
+		VEError.Add("owner_id", "must be a UUID")
 	}
 
 	if !currencyCodeRegex.MatchString(currency) {
-		vErr.Add("currency", "must be a three-letter ISO 4217 code, like USD")
+		VEError.Add("currency", "must be a three-letter ISO 4217 code, like USD")
 	}
 
-	if err := vErr.Err(); err != nil {
+	if err := VEError.Err(); err != nil {
 		return Account{}, err
 	}
 
-	_, err = s.store.SystemAccount(ctx, SettlementAccountName, currency)
+	_, err = svc.store.SystemAccount(ctx, SettlementAccountName, currency)
 
 	if errors.Is(err, ErrAccountNotFound) {
-		vErr.Add("currency", "unsupported currency")
-		return Account{}, vErr.Err()
+		VEError.Add("currency", "unsupported currency")
+		return Account{}, VEError.Err()
 	}
 
 	if err != nil {
 		return Account{}, err
 	}
 
-	acc, err := s.store.CreateAccount(ctx, NewAccount{
+	acc, err := svc.store.CreateAccount(ctx, NewAccount{
 		Kind:          KindWallet,
 		OwnerID:       &parsedOwnerID,
 		Name:          currency + " wallet",
@@ -76,47 +76,47 @@ func (s *Service) CreateWallet(ctx context.Context, ownerID, currency string) (A
 	return acc, err
 }
 
-func (s *Service) Wallet(ctx context.Context, id uuid.UUID) (Account, error) {
-	acc, err := s.store.Account(ctx, id)
+func (svc *Service) Wallet(ctx context.Context, id uuid.UUID) (Account, error) {
+	acc, err := svc.store.Account(ctx, id)
 
 	if errors.Is(err, ErrAccountNotFound) || (err == nil && acc.Kind != KindWallet) {
-		return Account{}, ErrWalletNowFound
+		return Account{}, ErrWalletNotFound
 	}
 	return acc, err
 }
 
-func (s *Service) Balance(ctx context.Context, id uuid.UUID) (AccountBalance, error) {
-	if _, err := s.Wallet(ctx, id); err != nil {
+func (svc *Service) Balance(ctx context.Context, id uuid.UUID) (AccountBalance, error) {
+	if _, err := svc.Wallet(ctx, id); err != nil {
 		return AccountBalance{}, err
 	}
 
-	return s.store.Balance(ctx, id)
+	return svc.store.Balance(ctx, id)
 }
 
-func (s *Service) Deposit(ctx context.Context, walletID uuid.UUID, amount Money) (Transaction, error) {
-	var vErr apperr.ValidationError
+func (svc *Service) Deposit(ctx context.Context, walletID uuid.UUID, amount Money) (Transaction, error) {
+	var VEError apperr.ValidationError
 
-	checkAmount(&vErr, amount.Amount)
+	checkAmount(&VEError, amount.Amount)
 
-	walletAcc, err := s.Wallet(ctx, walletID)
+	walletAcc, err := svc.Wallet(ctx, walletID)
 	if err != nil {
 		return Transaction{}, err
 	}
 
 	if amount.Currency != walletAcc.Currency {
-		vErr.Add("currency", fmt.Sprintf("must match wallet's currency, %s", walletAcc.Currency))
+		VEError.Add("currency", fmt.Sprintf("must match wallet's currency, %s", walletAcc.Currency))
 	}
 
-	if err := vErr.Err(); err != nil {
+	if err := VEError.Err(); err != nil {
 		return Transaction{}, err
 	}
 
-	settlelmentAcc, err := s.store.SystemAccount(ctx, SettlementAccountName, walletAcc.Currency)
+	settlementAcc, err := svc.store.SystemAccount(ctx, SettlementAccountName, walletAcc.Currency)
 	if err != nil {
 		return Transaction{}, fmt.Errorf("settlement account for %s: %v", walletAcc.Currency, err)
 	}
 
-	return s.store.PostTransaction(ctx, NewTransaction{
+	return svc.store.PostTransaction(ctx, NewTransaction{
 		Description: "deposit",
 		Postings: []Posting{
 			{
@@ -126,21 +126,21 @@ func (s *Service) Deposit(ctx context.Context, walletID uuid.UUID, amount Money)
 				Currency:  walletAcc.Currency,
 			},
 			{
-				AccountID: settlelmentAcc.ID,
+				AccountID: settlementAcc.ID,
 				Direction: Debit,
 				Amount:    amount.Amount,
-				Currency:  settlelmentAcc.Currency,
+				Currency:  settlementAcc.Currency,
 			},
 		},
 	})
 }
 
-func checkAmount(vErr *apperr.ValidationError, amount int64) {
+func checkAmount(VEError *apperr.ValidationError, amount int64) {
 	switch {
 	case amount <= 0:
-		vErr.Add("amount", "must be a positive number of minor units, like 1050 for 10.50")
+		VEError.Add("amount", "must be a positive number of minor units, like 1050 for 10.50")
 	case amount > MaxAmount:
-		vErr.Add("amount", fmt.Sprintf("must be at most %d", MaxAmount))
+		VEError.Add("amount", fmt.Sprintf("must be at most %d", MaxAmount))
 	}
 }
 
@@ -151,16 +151,16 @@ type Transfer struct {
 	CreatedAt     time.Time
 }
 
-func (s *Service) Transfer(ctx context.Context, fromID, toID string, amount Money) (Transfer, error) {
-	var vErr apperr.ValidationError
-	checkAmount(&vErr, amount.Amount)
+func (svc *Service) Transfer(ctx context.Context, fromID, toID string, amount Money) (Transfer, error) {
+	var VEError apperr.ValidationError
+	checkAmount(&VEError, amount.Amount)
 
-	from, err := s.walletField(ctx, &vErr, "from", fromID)
+	from, err := svc.walletField(ctx, &VEError, "from", fromID)
 	if err != nil {
 		return Transfer{}, err
 	}
 
-	to, err := s.walletField(ctx, &vErr, "to", toID)
+	to, err := svc.walletField(ctx, &VEError, "to", toID)
 	if err != nil {
 		return Transfer{}, err
 	}
@@ -168,19 +168,19 @@ func (s *Service) Transfer(ctx context.Context, fromID, toID string, amount Mone
 	if from.ID != uuid.Nil() && to.ID != uuid.Nil() {
 		switch {
 		case from.ID == to.ID:
-			vErr.Add("to", "must be a different wallet")
+			VEError.Add("to", "must be a different wallet")
 		case from.Currency != to.Currency:
-			vErr.Add("to", "must be a "+from.Currency+" wallet, like from")
+			VEError.Add("to", "must be a "+from.Currency+" wallet, like from")
 		case amount.Currency != from.Currency:
-			vErr.Add("currency", "must match the wallets' currency, "+from.Currency)
+			VEError.Add("currency", "must match the wallets' currency, "+from.Currency)
 		}
 	}
 
-	if err := vErr.Err(); err != nil {
+	if err := VEError.Err(); err != nil {
 		return Transfer{}, err
 	}
 
-	tx, err := s.store.Transfer(ctx, from.ID, to.ID, amount.Amount, amount.Currency)
+	tx, err := svc.store.Transfer(ctx, from.ID, to.ID, amount.Amount, amount.Currency)
 	if err != nil {
 		return Transfer{}, err
 	}
@@ -194,19 +194,19 @@ func (s *Service) Transfer(ctx context.Context, fromID, toID string, amount Mone
 	}, nil
 }
 
-func (s *Service) walletField(ctx context.Context, vErr *apperr.ValidationError, field, id string) (Account, error) {
+func (svc *Service) walletField(ctx context.Context, VEError *apperr.ValidationError, field, id string) (Account, error) {
 	wid, err := uuid.Parse(id)
 	if err != nil {
-		vErr.Add(field, "must be a wallet ID")
+		VEError.Add(field, "must be a wallet ID")
 		return Account{}, nil
 	}
-	w, err := s.Wallet(ctx, wid)
-	if errors.Is(err, ErrWalletNowFound) {
-		vErr.Add(field, "no such wallet")
+	wallet, err := svc.Wallet(ctx, wid)
+	if errors.Is(err, ErrWalletNotFound) {
+		VEError.Add(field, "no such wallet")
 		return Account{}, nil
 	}
 
-	return w, err
+	return wallet, err
 }
 
 const (
@@ -214,37 +214,37 @@ const (
 	MaxPageSize     = 100
 )
 
-type EntriePage struct {
+type EntriesPage struct {
 	Entries    []Entry
 	NextCursor string
 }
 
-func (s *Service) Entries(ctx context.Context, walletID uuid.UUID, cursor string, limit int) (EntriePage, error) {
-	var vErr apperr.ValidationError
+func (svc *Service) Entries(ctx context.Context, walletID uuid.UUID, cursor string, limit int) (EntriesPage, error) {
+	var VEError apperr.ValidationError
 
 	if limit < 1 || limit > MaxPageSize {
-		vErr.Add("limit", fmt.Sprintf("muse be between 1 and %d", MaxPageSize))
+		VEError.Add("limit", fmt.Sprintf("muse be between 1 and %d", MaxPageSize))
 	}
 
 	before, err := decodeCursor(cursor)
 	if err != nil {
-		vErr.Add("cursor", "invalid cursor")
+		VEError.Add("cursor", "invalid cursor")
 	}
 
-	if err := vErr.Err(); err != nil {
-		return EntriePage{}, err
+	if err := VEError.Err(); err != nil {
+		return EntriesPage{}, err
 	}
 
-	if _, err := s.Wallet(ctx, walletID); err != nil {
-		return EntriePage{}, err
+	if _, err := svc.Wallet(ctx, walletID); err != nil {
+		return EntriesPage{}, err
 	}
 
-	entries, err := s.store.Entries(ctx, walletID, before, int32(limit+1))
+	entries, err := svc.store.Entries(ctx, walletID, before, int32(limit+1))
 	if err != nil {
-		return EntriePage{}, err
+		return EntriesPage{}, err
 	}
 
-	page := EntriePage{Entries: entries}
+	page := EntriesPage{Entries: entries}
 
 	if len(entries) > limit {
 		page.Entries = entries[:limit]
@@ -263,10 +263,10 @@ func decodeCursor(cursor string) (int64, error) {
 		return 0, nil
 	}
 
-	b, err := base64.RawURLEncoding.DecodeString(cursor)
+	decoded, err := base64.RawURLEncoding.DecodeString(cursor)
 	if err != nil {
 		return 0, err
 	}
 
-	return strconv.ParseInt(string(b), 10, 64)
+	return strconv.ParseInt(string(decoded), 10, 64)
 }

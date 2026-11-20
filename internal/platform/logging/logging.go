@@ -12,31 +12,31 @@ type Options struct {
 	Format  string //"text" for humans, "json", for log collectors
 }
 
-func New(w io.Writer, o Options) *slog.Logger {
-	opts := &slog.HandlerOptions{Level: o.Level}
-	var h slog.Handler
-	if o.Format == "json" {
-		h = slog.NewJSONHandler(w, opts)
+func New(out io.Writer, options Options) *slog.Logger {
+	opts := &slog.HandlerOptions{Level: options.Level}
+	var handler slog.Handler
+	if options.Format == "json" {
+		handler = slog.NewJSONHandler(out, opts)
 	} else {
 		opts.ReplaceAttr = shortTime
-		h = slog.NewTextHandler(w, opts)
+		handler = slog.NewTextHandler(out, opts)
 	}
 
-	return slog.New(contextHandler{h}).With(
-		slog.String("service", o.Service),
-		slog.String("version", o.Version),
+	return slog.New(contextHandler{handler}).With(
+		slog.String("service", options.Service),
+		slog.String("version", options.Version),
 	)
 }
 
-func shortTime(groups []string, a slog.Attr) slog.Attr {
-	if a.Key == slog.TimeKey && len(groups) == 0 {
-		a.Value = slog.StringValue(a.Value.Time().Format("15:04:05.000"))
+func shortTime(groups []string, attr slog.Attr) slog.Attr {
+	if attr.Key == slog.TimeKey && len(groups) == 0 {
+		attr.Value = slog.StringValue(attr.Value.Time().Format("15:04:05.000"))
 	}
-	return a
+	return attr
 }
 
-func ParseLevel(s string) (slog.Level, error) {
-	var l slog.Level
-	err := l.UnmarshalText([]byte(s))
-	return l, err
+func ParseLevel(text string) (slog.Level, error) {
+	var level slog.Level
+	err := level.UnmarshalText([]byte(text))
+	return level, err
 }

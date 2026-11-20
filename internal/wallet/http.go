@@ -55,12 +55,12 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc}
 }
 
-func (h *Handler) Register(mux *http.ServeMux) {
-	mux.Handle("POST /v1/wallets", httpx.HandlerFunc(h.createWallet))
-	mux.Handle("GET /v1/wallets/{id}", httpx.HandlerFunc(h.getWallet))
-	mux.Handle("GET /v1/wallets/{id}/balance", httpx.HandlerFunc(h.getBalance))
-	mux.Handle("POST /v1/wallets/{id}/deposits", httpx.HandlerFunc(h.deposit))
-	mux.Handle("GET /v1/wallets/{id}/entries", httpx.HandlerFunc(h.listEntries))
+func (handler *Handler) Register(mux *http.ServeMux) {
+	mux.Handle("POST /v1/wallets", httpx.HandlerFunc(handler.createWallet))
+	mux.Handle("GET /v1/wallets/{id}", httpx.HandlerFunc(handler.getWallet))
+	mux.Handle("GET /v1/wallets/{id}/balance", httpx.HandlerFunc(handler.getBalance))
+	mux.Handle("POST /v1/wallets/{id}/deposits", httpx.HandlerFunc(handler.deposit))
+	mux.Handle("GET /v1/wallets/{id}/entries", httpx.HandlerFunc(handler.listEntries))
 }
 
 func walletID(r *http.Request) (uuid.UUID, error) {
@@ -71,7 +71,7 @@ func walletID(r *http.Request) (uuid.UUID, error) {
 	return id, nil
 }
 
-func (h *Handler) createWallet(w http.ResponseWriter, r *http.Request) error {
+func (handler *Handler) createWallet(w http.ResponseWriter, r *http.Request) error {
 	var req struct {
 		OwnerID  string `json:"owner_id"`
 		Currency string `json:"currency"`
@@ -81,7 +81,7 @@ func (h *Handler) createWallet(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	acc, err := h.svc.CreateWallet(r.Context(), req.OwnerID, req.Currency)
+	acc, err := handler.svc.CreateWallet(r.Context(), req.OwnerID, req.Currency)
 	if err != nil {
 		return err
 	}
@@ -92,13 +92,13 @@ func (h *Handler) createWallet(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (h *Handler) getWallet(w http.ResponseWriter, r *http.Request) error {
+func (handler *Handler) getWallet(w http.ResponseWriter, r *http.Request) error {
 	id, err := walletID(r)
 	if err != nil {
 		return err
 	}
 
-	acc, err := h.svc.Wallet(r.Context(), id)
+	acc, err := handler.svc.Wallet(r.Context(), id)
 	if err != nil {
 		return err
 	}
@@ -108,13 +108,13 @@ func (h *Handler) getWallet(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (h *Handler) getBalance(w http.ResponseWriter, r *http.Request) error {
+func (handler *Handler) getBalance(w http.ResponseWriter, r *http.Request) error {
 	id, err := walletID(r)
 	if err != nil {
 		return err
 	}
 
-	accBalance, err := h.svc.Balance(r.Context(), id)
+	accBalance, err := handler.svc.Balance(r.Context(), id)
 	if err != nil {
 		return err
 	}
@@ -130,7 +130,7 @@ func (h *Handler) getBalance(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (h *Handler) deposit(w http.ResponseWriter, r *http.Request) error {
+func (handler *Handler) deposit(w http.ResponseWriter, r *http.Request) error {
 	id, err := walletID(r)
 	if err != nil {
 		return err
@@ -141,7 +141,7 @@ func (h *Handler) deposit(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	tx, err := h.svc.Deposit(r.Context(), id, amount)
+	tx, err := handler.svc.Deposit(r.Context(), id, amount)
 	if err != nil {
 		return err
 	}
@@ -155,7 +155,7 @@ func (h *Handler) deposit(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (h *Handler) listEntries(w http.ResponseWriter, r *http.Request) error {
+func (handler *Handler) listEntries(w http.ResponseWriter, r *http.Request) error {
 	id, err := walletID(r)
 	if err != nil {
 		return err
@@ -167,7 +167,7 @@ func (h *Handler) listEntries(w http.ResponseWriter, r *http.Request) error {
 	}
 	cursor := r.URL.Query().Get("cursor")
 
-	page, err := h.svc.Entries(r.Context(), id, cursor, limit)
+	page, err := handler.svc.Entries(r.Context(), id, cursor, limit)
 	if err != nil {
 		return err
 	}
@@ -176,13 +176,13 @@ func (h *Handler) listEntries(w http.ResponseWriter, r *http.Request) error {
 		NextCursor: page.NextCursor,
 	}
 
-	for i, e := range page.Entries {
-		resp.Entries[i] = entryResponse{
-			ID:            e.ID,
-			TransactionID: e.TransactionID,
-			Direction:     e.Direction,
-			Amount:        Money{Amount: e.Amount, Currency: e.Currency},
-			CreatedAt:     e.CreatedAt,
+	for index, entry := range page.Entries {
+		resp.Entries[index] = entryResponse{
+			ID:            entry.ID,
+			TransactionID: entry.TransactionID,
+			Direction:     entry.Direction,
+			Amount:        Money{Amount: entry.Amount, Currency: entry.Currency},
+			CreatedAt:     entry.CreatedAt,
 		}
 	}
 

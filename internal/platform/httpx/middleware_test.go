@@ -23,25 +23,25 @@ func TestRequestID(t *testing.T) {
 		{"kept when valid", "checkout-7f3a", true},
 		{"replaced when invalid", "bad id\nlevel=ERROR", false},
 	}
-	for _, tC := range testCases {
-		t.Run(tC.desc, func(t *testing.T) {
+	for _, TC := range testCases {
+		t.Run(TC.desc, func(t *testing.T) {
 			var seen string
-			h := httpx.RequestID(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			handler := httpx.RequestID(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				seen = httpx.RequestIDFrom(r.Context())
 			}))
 
 			req := httptest.NewRequest("GET", "/", nil)
-			req.Header.Set(httpx.RequestIDHeader, tC.header)
+			req.Header.Set(httpx.RequestIDHeader, TC.header)
 			rr := httptest.NewRecorder()
-			h.ServeHTTP(rr, req)
+			handler.ServeHTTP(rr, req)
 
 			got := rr.Header().Get(httpx.RequestIDHeader)
 			if got == "" || got != seen {
 				t.Fatalf("response ID %q, handler saw %q: want the same, non-empty ID", got, seen)
 			}
 
-			if (got == tC.header) != tC.keep {
-				t.Errorf("ID = %q for header %q, keep = %v", got, tC.header, tC.keep)
+			if (got == TC.header) != TC.keep {
+				t.Errorf("ID = %q for header %q, keep = %v", got, TC.header, TC.keep)
 			}
 		})
 	}
@@ -53,7 +53,7 @@ func newLogger(buf *bytes.Buffer) *slog.Logger {
 
 func TestAccessLog(t *testing.T) {
 	var buf bytes.Buffer
-	h := httpx.Chain(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := httpx.Chain(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusTeapot)
 		w.Write([]byte("short and stout"))
 	}), httpx.RequestID, httpx.AccessLog(newLogger(&buf)))
@@ -61,7 +61,7 @@ func TestAccessLog(t *testing.T) {
 	req := httptest.NewRequest("GET", "/teapot", nil)
 	req.Header.Set(httpx.RequestIDHeader, "req-1")
 
-	h.ServeHTTP(httptest.NewRecorder(), req)
+	handler.ServeHTTP(httptest.NewRecorder(), req)
 
 	var line map[string]any
 	if err := json.Unmarshal(buf.Bytes(), &line); err != nil {
@@ -78,9 +78,9 @@ func TestAccessLog(t *testing.T) {
 		"bytes":      15.0,
 	}
 
-	for k, v := range want {
-		if line[k] != v {
-			t.Errorf("log %s = %v, want %v", k, line[k], v)
+	for key, value := range want {
+		if line[key] != value {
+			t.Errorf("log %s = %v, want %v", key, line[key], value)
 		}
 	}
 }
@@ -88,12 +88,12 @@ func TestAccessLog(t *testing.T) {
 func TestRecover(t *testing.T) {
 	var buf bytes.Buffer
 
-	h := httpx.Chain(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := httpx.Chain(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		panic("something broke")
 	}), httpx.RequestID, httpx.Recover(newLogger(&buf)))
 
 	rr := httptest.NewRecorder()
-	h.ServeHTTP(rr, httptest.NewRequest("GET", "/", nil))
+	handler.ServeHTTP(rr, httptest.NewRequest("GET", "/", nil))
 
 	if rr.Code != http.StatusInternalServerError {
 		t.Errorf("status = %d, want 500", rr.Code)
@@ -120,8 +120,8 @@ func TestChainOrder(t *testing.T) {
 		}
 	}
 
-	h := httpx.Chain(http.NotFoundHandler(), mark("first"), mark("second"), mark("third"))
-	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
+	handler := httpx.Chain(http.NotFoundHandler(), mark("first"), mark("second"), mark("third"))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
 
 	if want := []string{"first", "second", "third"}; !slices.Equal(order, want) {
 		t.Errorf("order = %v, want %v", order, want)

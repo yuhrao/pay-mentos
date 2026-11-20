@@ -16,24 +16,24 @@ type ValidationError struct {
 	Fields map[string]string
 }
 
-func (v *ValidationError) Add(field, problem string) {
-	if v.Fields == nil {
-		v.Fields = make(map[string]string)
+func (ve *ValidationError) Add(field, problem string) {
+	if ve.Fields == nil {
+		ve.Fields = make(map[string]string)
 	}
 
-	v.Fields[field] = problem
+	ve.Fields[field] = problem
 }
 
-func (v *ValidationError) Err() error {
-	if len(v.Fields) == 0 {
+func (ve *ValidationError) Err() error {
+	if len(ve.Fields) == 0 {
 		return nil
 	}
 
-	return v
+	return ve
 }
 
-func (v *ValidationError) Error() string {
-	fields := slices.Sorted(maps.Keys(v.Fields))
+func (ve *ValidationError) Error() string {
+	fields := slices.Sorted(maps.Keys(ve.Fields))
 	return "invalid input: " + strings.Join(fields, ", ")
 }
 
@@ -42,8 +42,8 @@ type RuleError struct {
 	Message string
 }
 
-func (e *RuleError) Error() string {
-	return e.Message
+func (ruleErr *RuleError) Error() string {
+	return ruleErr.Message
 }
 
 func NewRuleError(code, message string) *RuleError {

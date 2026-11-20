@@ -13,8 +13,8 @@ import (
 
 const maxBodyBytes = 1 << 20 // 1MiB
 
-func WriteJSON(w http.ResponseWriter, r *http.Request, status int, v any) {
-	body, err := json.Marshal(v)
+func WriteJSON(w http.ResponseWriter, r *http.Request, status int, payload any) {
+	body, err := json.Marshal(payload)
 	if err != nil {
 		Error(w, r, fmt.Errorf("encode response: %w", err))
 		return
@@ -87,16 +87,16 @@ func Recover(logger *slog.Logger) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			defer func() {
-				v := recover()
-				if v == nil {
+				panicked := recover()
+				if panicked == nil {
 					return
 				}
-				if v == http.ErrAbortHandler {
-					panic(v)
+				if panicked == http.ErrAbortHandler {
+					panic(panicked)
 				}
 
 				logger.ErrorContext(r.Context(), "panic recovered",
-					"panic", v,
+					"panic", panicked,
 					"stack", string(debug.Stack()),
 				)
 

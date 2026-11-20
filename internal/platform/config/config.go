@@ -18,69 +18,69 @@ func New(lookup func(key string) (string, bool)) *Env {
 	return &Env{lookup: lookup}
 }
 
-func (e *Env) get(key string) (string, bool) {
-	v, _ := e.lookup(key)
-	v = strings.TrimSpace(v)
+func (env *Env) get(key string) (string, bool) {
+	value, _ := env.lookup(key)
+	value = strings.TrimSpace(value)
 
-	return v, v != ""
+	return value, value != ""
 }
 
-func (e *Env) Invalid(key, problem string) {
-	e.problems = append(e.problems, key+": "+problem)
+func (env *Env) Invalid(key, problem string) {
+	env.problems = append(env.problems, key+": "+problem)
 }
 
-func (e *Env) Err() error {
-	if len(e.problems) == 0 {
+func (env *Env) Err() error {
+	if len(env.problems) == 0 {
 		return nil
 	}
-	return errors.New("invalid configuration:\n  " + strings.Join(e.problems, "\n  "))
+	return errors.New("invalid configuration:\n  " + strings.Join(env.problems, "\n  "))
 }
 
-func (e *Env) String(key, def string) string {
-	if v, ok := e.get(key); ok {
-		return v
+func (env *Env) String(key, def string) string {
+	if value, ok := env.get(key); ok {
+		return value
 	}
 
 	return def
 }
 
-func (e *Env) Required(key string) string {
-	v, ok := e.get(key)
+func (env *Env) Required(key string) string {
+	value, ok := env.get(key)
 	if !ok {
-		e.Invalid(key, "required, but not set")
+		env.Invalid(key, "required, but not set")
 	}
 
-	return v
+	return value
 }
 
-func (e *Env) OneOf(key, def string, allowed ...string) string {
-	v := e.String(key, def)
+func (env *Env) OneOf(key, def string, allowed ...string) string {
+	value := env.String(key, def)
 
-	if !slices.Contains(allowed, v) {
-		e.Invalid(key, fmt.Sprintf("%q is not one of %s", v, strings.Join(allowed, ", ")))
+	if !slices.Contains(allowed, value) {
+		env.Invalid(key, fmt.Sprintf("%q is not one of %s", value, strings.Join(allowed, ", ")))
 	}
 
-	return v
+	return value
 }
 
-func Parse[T any](e *Env, key string, def T, parse func(string) (T, error)) T {
-	v, ok := e.get(key)
+func Parse[T any](env *Env, key string, def T, parse func(string) (T, error)) T {
+	value, ok := env.get(key)
 	if !ok {
 		return def
 	}
-	x, err := parse(v)
+	parsed, err := parse(value)
 	if err != nil {
-		e.Invalid(key, fmt.Sprintf("invalid value %q", v))
+		env.Invalid(key, fmt.Sprintf("invalid value %q", value))
 		return def
 	}
 
-	return x
+	return parsed
 }
 
-func (e *Env) Int(key string, def int) int {
-	return Parse(e, key, def, strconv.Atoi)
+func (env *Env) Int(key string, def int) int {
+	return Parse(env, key, def, strconv.Atoi)
 }
 
-func (e *Env) Duration(key string, def time.Duration) time.Duration {
-	return Parse(e, key, def, time.ParseDuration)
+func (env *Env) Duration(key string, def time.Duration) time.Duration {
+	return Parse(env, key, def, time.ParseDuration)
 }

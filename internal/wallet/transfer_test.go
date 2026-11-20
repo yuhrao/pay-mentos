@@ -16,28 +16,28 @@ func usd(cents int64) wallet.Money {
 
 func newWallet(t *testing.T, svc *wallet.Service, amount int64) uuid.UUID {
 	t.Helper()
-	w, err := svc.CreateWallet(t.Context(), uuid.NewV4().String(), "USD")
+	account, err := svc.CreateWallet(t.Context(), uuid.NewV4().String(), "USD")
 	if err != nil {
 		t.Fatalf("create wallet: %v", err)
 	}
 
 	if amount > 0 {
-		if _, err := svc.Deposit(t.Context(), w.ID, usd(amount)); err != nil {
+		if _, err := svc.Deposit(t.Context(), account.ID, usd(amount)); err != nil {
 			t.Fatalf("deposit: %v", err)
 		}
 	}
 
-	return w.ID
+	return account.ID
 }
 
-func concurrently(n int, fn func() error) []error {
-	errs := make([]error, n)
+func concurrently(count int, fn func() error) []error {
+	errs := make([]error, count)
 	start := make(chan struct{})
 	var wg sync.WaitGroup
-	for i := range n {
+	for index := range count {
 		wg.Go(func() {
 			<-start
-			errs[i] = fn()
+			errs[index] = fn()
 		})
 	}
 	close(start) // the starting gun: every goroutine is waiting on it
@@ -68,8 +68,8 @@ func tally(t *testing.T, errs []error) (okCount, refusedCount int) {
 
 func TestTransferCannotOverdraw(t *testing.T) {
 	t.Parallel()
-	s := newStore(t)
-	svc := wallet.NewService(s)
+	store := newStore(t)
+	svc := wallet.NewService(store)
 	alice, bob := newWallet(t, svc, 1000), newWallet(t, svc, 0)
 
 	errs := concurrently(10, func() error {
@@ -80,32 +80,32 @@ func TestTransferCannotOverdraw(t *testing.T) {
 		t.Errorf("%d transfers succeeded, want 2", okCount)
 	}
 
-	if got := balance(t, s, alice); got != 0 {
+	if got := balance(t, store, alice); got != 0 {
 		t.Errorf("alice's balance = %d, want 0", got)
 	}
 }
 
 func TestConcurrentTransfersConserveMoney(t *testing.T) {
 	t.Parallel()
-	s := newStore(t)
-	svc := wallet.NewService(s)
+	store := newStore(t)
+	svc := wallet.NewService(store)
 
 	var initialMoney int64 = 10_000
 
 	wallets := make([]uuid.UUID, 4)
-	for i := range wallets {
-		wallets[i] = newWallet(t, svc, initialMoney)
+	for index := range wallets {
+		wallets[index] = newWallet(t, svc, initialMoney)
 	}
 
 	errs := concurrently(200, func() error {
-		i, j := rand.IntN(4), rand.IntN(3)
-		if j >= i {
-			j++ // any wallet but i
+		sender, recipient := rand.IntN(4), rand.IntN(3)
+		if recipient >= sender {
+			recipient++ // any wallet but the sender
 		}
 
 		amount := usd(rand.Int64N(5000) + 1)
 
-		_, err := svc.Transfer(t.Context(), wallets[i].String(), wallets[j].String(), amount)
+		_, err := svc.Transfer(t.Context(), wallets[sender].String(), wallets[recipient].String(), amount)
 
 		return err
 	})
@@ -115,12 +115,12 @@ func TestConcurrentTransfersConserveMoney(t *testing.T) {
 	t.Logf("%d transfers went through, %d refused for insufficient funds", ok, refused)
 
 	var total int64
-	for _, w := range wallets {
-		b := balance(t, s, w)
-		if b < 0 {
-			t.Errorf("wallet %d has a negative balance: %d", w, b)
+	for _, walletID := range wallets {
+		bal := balance(t, store, walletID)
+		if bal < 0 {
+			t.Errorf("wallet %d has a negative balance: %d", walletID, bal)
 		}
-		total += b
+		total += bal
 	}
 
 	if total != 4*initialMoney {

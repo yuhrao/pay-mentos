@@ -25,9 +25,9 @@ func TestDecodeJSON(t *testing.T) {
 		{"two values", `{"amount": 1}{"amount": 2}`, http.StatusBadRequest, `body must contain a single JSON value`},
 		{"too large", `{"amount": 1, "pad": "` + strings.Repeat("x", 2<<20) + `"}`, http.StatusRequestEntityTooLarge, `body must be at most 1048576 bytes`},
 	}
-	for _, tC := range testCases {
-		t.Run(tC.desc, func(t *testing.T) {
-			h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	for _, TC := range testCases {
+		t.Run(TC.desc, func(t *testing.T) {
+			handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				var in struct {
 					Amount int64 `json:"amount"`
 				}
@@ -40,14 +40,14 @@ func TestDecodeJSON(t *testing.T) {
 			})
 
 			rr := httptest.NewRecorder()
-			h.ServeHTTP(rr, httptest.NewRequest("POST", "/", strings.NewReader(tC.body)))
+			handler.ServeHTTP(rr, httptest.NewRequest("POST", "/", strings.NewReader(TC.body)))
 
-			if rr.Code != tC.status {
-				t.Fatalf("status = %d, want %d", rr.Code, tC.status)
+			if rr.Code != TC.status {
+				t.Fatalf("status = %d, want %d", rr.Code, TC.status)
 			}
-			if tC.status != 200 {
-				if got := decodeError(t, rr).Error.Message; got != tC.want {
-					t.Errorf("message = %q, want %q", got, tC.want)
+			if TC.status != 200 {
+				if got := decodeError(t, rr).Error.Message; got != TC.want {
+					t.Errorf("message = %q, want %q", got, TC.want)
 				}
 			}
 		})

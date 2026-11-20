@@ -13,13 +13,13 @@ import (
 
 var ErrInsufficientFunds = apperr.NewRuleError("insufficient_funds", "insufficient funds")
 
-func lockAccounts(ctx context.Context, q *walletdb.Queries, accountIDs ...uuid.UUID) error {
-	slices.SortFunc(accountIDs, func(a, b uuid.UUID) int {
-		return bytes.Compare(a[:], b[:])
+func lockAccounts(ctx context.Context, queries *walletdb.Queries, accountIDs ...uuid.UUID) error {
+	slices.SortFunc(accountIDs, func(left, right uuid.UUID) int {
+		return bytes.Compare(left[:], right[:])
 	})
 
 	for _, id := range accountIDs {
-		if _, err := q.LockAccount(ctx, id); err != nil {
+		if _, err := queries.LockAccount(ctx, id); err != nil {
 			return fmt.Errorf("lock account %s: %w", id, err)
 		}
 	}
@@ -27,13 +27,13 @@ func lockAccounts(ctx context.Context, q *walletdb.Queries, accountIDs ...uuid.U
 	return nil
 }
 
-func (s *Store) Transfer(ctx context.Context, from, to uuid.UUID, amount int64, currency string) (Transaction, error) {
+func (store *Store) Transfer(ctx context.Context, from, to uuid.UUID, amount int64, currency string) (Transaction, error) {
 	var posted Transaction
 
-	err := s.inTx(ctx, func(q *walletdb.Queries) error {
-		lockAccounts(ctx, q, from, to)
+	err := store.inTx(ctx, func(queries *walletdb.Queries) error {
+		lockAccounts(ctx, queries, from, to)
 
-		bal, err := q.GetAccountBalance(ctx, from)
+		bal, err := queries.GetAccountBalance(ctx, from)
 		if err != nil {
 			return fmt.Errorf("get balance %s: %w", from, err)
 		}
@@ -41,7 +41,7 @@ func (s *Store) Transfer(ctx context.Context, from, to uuid.UUID, amount int64, 
 			return fmt.Errorf("wallet %s: %w", from, ErrInsufficientFunds)
 		}
 
-		posted, err = insertTransaction(ctx, q, NewTransaction{
+		posted, err = insertTransaction(ctx, queries, NewTransaction{
 			Description: "transfer",
 			Postings: []Posting{
 				{AccountID: from, Direction: Debit, Amount: amount, Currency: currency},

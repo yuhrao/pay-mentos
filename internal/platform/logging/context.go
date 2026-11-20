@@ -17,18 +17,18 @@ type contextHandler struct {
 	slog.Handler
 }
 
-func (h contextHandler) Handle(ctx context.Context, r slog.Record) error {
+func (handler contextHandler) Handle(ctx context.Context, record slog.Record) error {
 	if attrs, ok := ctx.Value(attrsKey{}).([]slog.Attr); ok {
-		r.AddAttrs(attrs...)
+		record.AddAttrs(attrs...)
 	}
 
-	return h.Handler.Handle(ctx, r)
+	return handler.Handler.Handle(ctx, record)
 }
 
-func (h contextHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	return contextHandler{h.Handler.WithAttrs(attrs)}
+func (handler contextHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return contextHandler{handler.Handler.WithAttrs(attrs)}
 }
 
-func (h contextHandler) WithGroup(name string) slog.Handler {
-	return contextHandler{h.Handler.WithGroup(name)}
+func (handler contextHandler) WithGroup(name string) slog.Handler {
+	return contextHandler{handler.Handler.WithGroup(name)}
 }

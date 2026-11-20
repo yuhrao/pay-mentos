@@ -12,8 +12,8 @@ func TestEnvReportsEveryProblem(t *testing.T) {
 	vars := map[string]string{"PORT": "eighty", "MODE": "fast", "NAME": "  "}
 
 	env := config.New(func(key string) (string, bool) {
-		v, ok := vars[key]
-		return v, ok
+		value, ok := vars[key]
+		return value, ok
 	})
 
 	port := env.Int("PORT", 8080)

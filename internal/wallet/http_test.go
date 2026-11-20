@@ -32,12 +32,12 @@ func call(api http.Handler, method, path, body string) *httptest.ResponseRecorde
 // decode reads a JSON response into a T, the way a client would.
 func decode[T any](t *testing.T, rr *httptest.ResponseRecorder) T {
 	t.Helper()
-	var v T
-	if err := json.Unmarshal(rr.Body.Bytes(), &v); err != nil {
+	var value T
+	if err := json.Unmarshal(rr.Body.Bytes(), &value); err != nil {
 		t.Fatalf("decode %s: %v", rr.Body, err)
 	}
 
-	return v
+	return value
 }
 
 // The parts of our responses the tests look at.
@@ -98,16 +98,16 @@ func TestCreateWallet(t *testing.T) {
 		{"owner not a uuid", walletBody("alice", "USD"), 422, "invalid_input"},
 		{"unknown field", `{"currency": "USD", "balance": 100}`, 400, "bad_request"},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			rr := call(api, "POST", "/v1/wallets", tt.body)
-			if rr.Code != tt.status {
-				t.Fatalf("status = %d, want %d: %s", rr.Code, tt.status, rr.Body)
+	for _, TC := range tests {
+		t.Run(TC.name, func(t *testing.T) {
+			rr := call(api, "POST", "/v1/wallets", TC.body)
+			if rr.Code != TC.status {
+				t.Fatalf("status = %d, want %d: %s", rr.Code, TC.status, rr.Body)
 			}
 
 			// A success has no error object, so its code is empty.
-			if got := decode[errorJSON](t, rr).Error.Code; got != tt.code {
-				t.Errorf("code = %q, want %q", got, tt.code)
+			if got := decode[errorJSON](t, rr).Error.Code; got != TC.code {
+				t.Errorf("code = %q, want %q", got, TC.code)
 			}
 		})
 	}
@@ -135,11 +135,11 @@ func TestDeposit(t *testing.T) {
 		{"amount as a string", id, `{"amount": "2500", "currency": "USD"}`, 400},
 		{"unknown wallet", uuid.NewV4().String(), `{"amount": 2500, "currency": "USD"}`, 404},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			rr := call(api, "POST", "/v1/wallets/"+tt.wallet+"/deposits", tt.body)
-			if rr.Code != tt.status {
-				t.Errorf("status = %d, want %d: %s", rr.Code, tt.status, rr.Body)
+	for _, TC := range tests {
+		t.Run(TC.name, func(t *testing.T) {
+			rr := call(api, "POST", "/v1/wallets/"+TC.wallet+"/deposits", TC.body)
+			if rr.Code != TC.status {
+				t.Errorf("status = %d, want %d: %s", rr.Code, TC.status, rr.Body)
 			}
 		})
 	}
@@ -172,8 +172,8 @@ func TestEntriesPagination(t *testing.T) {
 		}
 
 		page := decode[entriesJSON](t, rr)
-		for _, e := range page.Entries {
-			amounts = append(amounts, e.Amount.Amount)
+		for _, entry := range page.Entries {
+			amounts = append(amounts, entry.Amount.Amount)
 		}
 		pages++
 		if cursor = page.NextCursor; cursor == "" {

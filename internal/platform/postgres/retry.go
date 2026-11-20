@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-const MaxAttepts = 5
+const MaxAttempts = 5
 
 func Retry(ctx context.Context, fn func() error) error {
 	backoff := 10 * time.Millisecond
@@ -20,7 +20,7 @@ func Retry(ctx context.Context, fn func() error) error {
 		if err == nil || !retriable(err) {
 			return err
 		}
-		if attempt == MaxAttepts {
+		if attempt == MaxAttempts {
 			return fmt.Errorf("gave up after %d attempts: %w", attempt, err)
 		}
 

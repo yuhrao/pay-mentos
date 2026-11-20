@@ -14,12 +14,12 @@ import (
 func newStore(t *testing.T) *wallet.Store {
 	t.Helper()
 
-	dns := os.Getenv("WALLET_TEST_DB_URL")
-	if dns == "" {
+	dsn := os.Getenv("WALLET_TEST_DB_URL")
+	if dsn == "" {
 		t.Skip("WALLET_TEST_DB_URL not set, skipping integration test")
 	}
 
-	pool, err := postgres.NewPool(t.Context(), dns, 4)
+	pool, err := postgres.NewPool(t.Context(), dsn, 4)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}
@@ -30,12 +30,12 @@ func newStore(t *testing.T) *wallet.Store {
 }
 
 // When Creating a new account, opens a fresh USD account, so every test works on its own data
-func newAccount(t *testing.T, s *wallet.Store, name string, side wallet.Direction) uuid.UUID {
+func newAccount(t *testing.T, store *wallet.Store, name string, side wallet.Direction) uuid.UUID {
 	t.Helper()
 
 	ownerID := uuid.New()
 
-	acc, err := s.CreateAccount(t.Context(), wallet.NewAccount{
+	acc, err := store.CreateAccount(t.Context(), wallet.NewAccount{
 		Kind:          wallet.KindWallet,
 		Name:          name,
 		OwnerID:       &ownerID,
@@ -49,23 +49,23 @@ func newAccount(t *testing.T, s *wallet.Store, name string, side wallet.Directio
 	return acc.ID
 }
 
-func balance(t *testing.T, s *wallet.Store, id uuid.UUID) int64 {
+func balance(t *testing.T, store *wallet.Store, id uuid.UUID) int64 {
 	t.Helper()
-	b, err := s.Balance(t.Context(), id)
+	bal, err := store.Balance(t.Context(), id)
 	if err != nil {
 		t.Fatalf("balance: %v", err)
 	}
 
-	return b.Balance
+	return bal.Balance
 }
 
 func TestPostTransaction(t *testing.T) {
 	t.Parallel()
-	s := newStore(t)
-	bank := newAccount(t, s, "bank", wallet.Debit)
-	alice := newAccount(t, s, "alice", wallet.Credit)
+	store := newStore(t)
+	bank := newAccount(t, store, "bank", wallet.Debit)
+	alice := newAccount(t, store, "alice", wallet.Credit)
 
-	tx, err := s.PostTransaction(t.Context(), wallet.NewTransaction{
+	tx, err := store.PostTransaction(t.Context(), wallet.NewTransaction{
 		Description: "alice deposits $50",
 		Postings: []wallet.Posting{
 			{AccountID: bank, Direction: wallet.Debit, Amount: 5000, Currency: "USD"},
@@ -76,15 +76,15 @@ func TestPostTransaction(t *testing.T) {
 		t.Fatalf("post transaction: %v", err)
 	}
 
-	if got := balance(t, s, bank); got != 5000 {
+	if got := balance(t, store, bank); got != 5000 {
 		t.Errorf("blank balance = %d, want 5000", got)
 	}
 
-	if got := balance(t, s, alice); got != 5000 {
+	if got := balance(t, store, alice); got != 5000 {
 		t.Errorf("alice balance = %d, want 5000", got)
 	}
 
-	entries, err := s.Entries(t.Context(), alice, 0, 10)
+	entries, err := store.Entries(t.Context(), alice, 0, 10)
 	if err != nil {
 		t.Fatalf("entries: %v", err)
 	}
@@ -95,11 +95,11 @@ func TestPostTransaction(t *testing.T) {
 
 func TestPostTransactionRejectsUnbalanced(t *testing.T) {
 	t.Parallel()
-	s := newStore(t)
-	bob := newAccount(t, s, "bob", wallet.Debit)
-	alice := newAccount(t, s, "alice", wallet.Credit)
+	store := newStore(t)
+	bob := newAccount(t, store, "bob", wallet.Debit)
+	alice := newAccount(t, store, "alice", wallet.Credit)
 
-	_, err := s.PostTransaction(t.Context(), wallet.NewTransaction{
+	_, err := store.PostTransaction(t.Context(), wallet.NewTransaction{
 		Description: "alice pays bob $20",
 		Postings: []wallet.Posting{
 			{AccountID: bob, Direction: wallet.Debit, Amount: 1500, Currency: "USD"},
@@ -113,20 +113,20 @@ func TestPostTransactionRejectsUnbalanced(t *testing.T) {
 	}
 	t.Logf("rejected by Postgres: %s", pgErr.Message)
 
-	if got := balance(t, s, alice); got != 0 {
+	if got := balance(t, store, alice); got != 0 {
 		t.Errorf("alice balance = %d, want 0", got)
 	}
 
-	if got := balance(t, s, bob); got != 0 {
+	if got := balance(t, store, bob); got != 0 {
 		t.Errorf("bob balance = %d, want 0", got)
 	}
 }
 
 func TestAccountNotFound(t *testing.T) {
 	t.Parallel()
-	s := newStore(t)
+	store := newStore(t)
 
-	_, err := s.Account(t.Context(), uuid.New())
+	_, err := store.Account(t.Context(), uuid.New())
 
 	if !errors.Is(err, wallet.ErrAccountNotFound) {
 		t.Fatalf("got error %v, want ErrAccountNotFound", err)

@@ -37,19 +37,19 @@ var ErrAccountNotFound = fmt.Errorf("account %w", apperr.ErrNotFound)
 var ErrAccountExists = fmt.Errorf("%w: account already exists", apperr.ErrConflict)
 
 type Store struct {
-	pool *pgxpool.Pool
-	q    *walletdb.Queries
+	pool    *pgxpool.Pool
+	queries *walletdb.Queries
 }
 
 func NewStore(pool *pgxpool.Pool) *Store {
 	return &Store{
-		pool: pool,
-		q:    walletdb.New(pool),
+		pool:    pool,
+		queries: walletdb.New(pool),
 	}
 }
 
-func (s *Store) CreateAccount(ctx context.Context, a NewAccount) (Account, error) {
-	acc, err := s.q.CreateAccount(ctx, a)
+func (store *Store) CreateAccount(ctx context.Context, account NewAccount) (Account, error) {
+	acc, err := store.queries.CreateAccount(ctx, account)
 
 	if isUniqueViolation(err) {
 		return Account{}, ErrAccountExists
@@ -62,8 +62,8 @@ func (s *Store) CreateAccount(ctx context.Context, a NewAccount) (Account, error
 	return acc, nil
 }
 
-func (s *Store) SystemAccount(ctx context.Context, name, currency string) (Account, error) {
-	acc, err := s.q.GetSystemAccount(ctx, walletdb.GetSystemAccountParams{
+func (store *Store) SystemAccount(ctx context.Context, name, currency string) (Account, error) {
+	acc, err := store.queries.GetSystemAccount(ctx, walletdb.GetSystemAccountParams{
 		Name:     name,
 		Currency: currency,
 	})
@@ -78,8 +78,8 @@ func (s *Store) SystemAccount(ctx context.Context, name, currency string) (Accou
 	return acc, nil
 }
 
-func (s *Store) Account(ctx context.Context, id uuid.UUID) (Account, error) {
-	acc, err := s.q.GetAccount(ctx, id)
+func (store *Store) Account(ctx context.Context, id uuid.UUID) (Account, error) {
+	acc, err := store.queries.GetAccount(ctx, id)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Account{}, ErrAccountNotFound
@@ -91,8 +91,8 @@ func (s *Store) Account(ctx context.Context, id uuid.UUID) (Account, error) {
 	return acc, nil
 }
 
-func (s *Store) Balance(ctx context.Context, id uuid.UUID) (AccountBalance, error) {
-	b, err := s.q.GetAccountBalance(ctx, id)
+func (store *Store) Balance(ctx context.Context, id uuid.UUID) (AccountBalance, error) {
+	balance, err := store.queries.GetAccountBalance(ctx, id)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return AccountBalance{}, ErrAccountNotFound
@@ -101,15 +101,15 @@ func (s *Store) Balance(ctx context.Context, id uuid.UUID) (AccountBalance, erro
 		return AccountBalance{}, fmt.Errorf("get account balance %s: %w", id, err)
 	}
 
-	return b, nil
+	return balance, nil
 }
 
-func (s *Store) Entries(ctx context.Context, id uuid.UUID, before int64, limit int32) ([]Entry, error) {
+func (store *Store) Entries(ctx context.Context, id uuid.UUID, before int64, limit int32) ([]Entry, error) {
 	if before <= 0 {
 		before = math.MaxInt64
 	}
 
-	entries, err := s.q.ListEntriesByAccount(ctx, walletdb.ListEntriesByAccountParams{
+	entries, err := store.queries.ListEntriesByAccount(ctx, walletdb.ListEntriesByAccountParams{
 		AccountID: id,
 		BeforeID:  before,
 		PageSize:  limit,

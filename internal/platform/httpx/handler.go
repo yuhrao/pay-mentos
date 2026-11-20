@@ -9,23 +9,23 @@ import (
 
 type HandlerFunc func(w http.ResponseWriter, r *http.Request) error
 
-func (f HandlerFunc) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if err := f(w, r); err != nil {
+func (fn HandlerFunc) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if err := fn(w, r); err != nil {
 		Error(w, r, err)
 	}
 }
 
 func QueryInt(r *http.Request, key string, def int) (int, error) {
-	s := r.URL.Query().Get(key)
-	if s == "" {
+	raw := r.URL.Query().Get(key)
+	if raw == "" {
 		return def, nil
 	}
-	n, err := strconv.Atoi(s)
+	number, err := strconv.Atoi(raw)
 	if err != nil {
-		var vErr apperr.ValidationError
-		vErr.Add(key, "must be a whole number")
-		return 0, vErr.Err()
+		var VEError apperr.ValidationError
+		VEError.Add(key, "must be a whole number")
+		return 0, VEError.Err()
 	}
 
-	return n, nil
+	return number, nil
 }

@@ -39,9 +39,9 @@ func validRequestID(id string) bool {
 		return false
 	}
 
-	for _, c := range id {
+	for _, char := range id {
 		switch {
-		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9', c == '-', c == '_':
+		case char >= 'a' && char <= 'z', char >= 'A' && char <= 'Z', char >= '0' && char <= '9', char == '-', char == '_':
 		default:
 			return false
 		}
@@ -56,25 +56,25 @@ type statusRecorder struct {
 	bytes  int
 }
 
-func (w *statusRecorder) WriteHeader(status int) {
-	if w.status == 0 {
-		w.status = status
+func (rec *statusRecorder) WriteHeader(status int) {
+	if rec.status == 0 {
+		rec.status = status
 	}
 
-	w.ResponseWriter.WriteHeader(status)
+	rec.ResponseWriter.WriteHeader(status)
 }
 
-func (w *statusRecorder) Write(b []byte) (int, error) {
-	if w.status == 0 {
-		w.status = http.StatusOK
+func (rec *statusRecorder) Write(data []byte) (int, error) {
+	if rec.status == 0 {
+		rec.status = http.StatusOK
 	}
-	n, err := w.ResponseWriter.Write(b)
-	w.bytes += n
-	return n, err
+	written, err := rec.ResponseWriter.Write(data)
+	rec.bytes += written
+	return written, err
 }
 
-func (w *statusRecorder) Unwrap() http.ResponseWriter {
-	return w.ResponseWriter
+func (rec *statusRecorder) Unwrap() http.ResponseWriter {
+	return rec.ResponseWriter
 }
 
 func AccessLog(logger *slog.Logger) Middleware {
