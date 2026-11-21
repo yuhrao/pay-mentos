@@ -13,7 +13,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/wallet"
 )
 
-func newApi(t *testing.T) http.Handler {
+func newAPI(t *testing.T) http.Handler {
 	t.Helper()
 	mux := http.NewServeMux()
 	wallet.NewHandler(wallet.NewService(newStore(t))).Register(mux)
@@ -80,7 +80,7 @@ func createWallet(t *testing.T, api http.Handler, currency string) string {
 
 func TestCreateWallet(t *testing.T) {
 	t.Parallel()
-	api := newApi(t)
+	api := newAPI(t)
 	owner := uuid.NewV4().String()
 
 	// The rows run in order: the duplicate needs the wallet from the first.
@@ -115,7 +115,7 @@ func TestCreateWallet(t *testing.T) {
 
 func TestDeposit(t *testing.T) {
 	t.Parallel()
-	api := newApi(t)
+	api := newAPI(t)
 	id := createWallet(t, api, "USD")
 
 	// The rows run in order: only the first deposit is valid, so the balance
@@ -153,7 +153,7 @@ func TestDeposit(t *testing.T) {
 
 func TestEntriesPagination(t *testing.T) {
 	t.Parallel()
-	api := newApi(t)
+	api := newAPI(t)
 	id := createWallet(t, api, "EUR")
 	for _, amount := range []int{100, 200, 300} {
 		body := fmt.Sprintf(`{"amount": %d, "currency": "EUR"}`, amount)
@@ -189,7 +189,7 @@ func TestEntriesPagination(t *testing.T) {
 
 func TestEntriesRejectsBadQueries(t *testing.T) {
 	t.Parallel()
-	api := newApi(t)
+	api := newAPI(t)
 	id := createWallet(t, api, "USD")
 
 	// The API refuses to paginate nonsense, instead of empty or giant pages.
@@ -200,5 +200,53 @@ func TestEntriesRejectsBadQueries(t *testing.T) {
 				t.Errorf("status = %d, want 422: %s", rr.Code, rr.Body)
 			}
 		})
+	}
+}
+
+func TestTransferEndpoint(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t)
+	alice, bob, euros := createWallet(t, api, "USD"), createWallet(t, api, "USD"), createWallet(t, api, "EUR")
+
+	if rr := call(api, "POST", "/v1/wallets/"+alice+"/deposits", `{"amount": 1000, "currency": "USD"}`); rr.Code != http.StatusCreated {
+		t.Fatalf("deposit: status %d: %s", rr.Code, rr.Body)
+	}
+
+	testsCases := []struct {
+		name     string
+		from, to string
+		amount   int64
+		currency string
+		status   int
+		code     string
+	}{
+		{"transferred", alice, bob, 600, "USD", 201, ""},
+		{"insufficient funds", alice, bob, 600, "USD", 422, "insufficient_funds"},
+		{"to the same wallet", alice, alice, 100, "USD", 422, "invalid_input"},
+		{"to another currency", alice, euros, 100, "USD", 422, "invalid_input"},
+		{"wrong currency", alice, bob, 100, "EUR", 422, "invalid_input"},
+		{"unknown wallet", alice, uuid.NewV4().String(), 100, "USD", 422, "invalid_input"},
+		{"zero", alice, bob, 0, "USD", 422, "invalid_input"},
+	}
+	for _, tc := range testsCases {
+		t.Run(tc.name, func(t *testing.T) {
+			body := fmt.Sprintf(`{"from": %q, "to": %q, "amount": %d, "currency": %q}`, tc.from, tc.to, tc.amount, tc.currency)
+			rr := call(api, "POST", "/v1/wallets/transfers", body)
+			if rr.Code != tc.status {
+				t.Fatalf("status = %d, want %d: %s", rr.Code, tc.status, rr.Body)
+			}
+			if got := decode[errorJSON](t, rr).Error.Code; got != tc.code {
+				t.Errorf("code = %q, want %q", got, tc.code)
+			}
+		})
+	}
+
+	got := decode[balanceJSON](t, call(api, "GET", "/v1/wallets/"+alice+"/balance", "")).Balance
+	if want := (wallet.Money{Amount: 400, Currency: "USD"}); got != want {
+		t.Errorf("balance of alice = %+v, want %+v", got, want)
+	}
+	got = decode[balanceJSON](t, call(api, "GET", "/v1/wallets/"+bob+"/balance", "")).Balance
+	if want := (wallet.Money{Amount: 600, Currency: "USD"}); got != want {
+		t.Errorf("balance of bob = %+v, want %+v", got, want)
 	}
 }

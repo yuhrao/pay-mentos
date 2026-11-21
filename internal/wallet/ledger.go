@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
 	"github.com/yuhrao/paymentos/internal/wallet/walletdb"
 )
@@ -33,7 +34,7 @@ func (store *Store) inTx(ctx context.Context, fn func(queries *walletdb.Queries)
 }
 
 func (store *Store) tryTx(ctx context.Context, fn func(queries *walletdb.Queries) error) error {
-	tx, err := store.pool.Begin(ctx)
+	tx, err := store.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
 	}
