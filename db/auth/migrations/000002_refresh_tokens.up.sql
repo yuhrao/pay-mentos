@@ -5,7 +5,7 @@ CREATE TABLE refresh_tokens (
     user_id    uuid        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     token_hash bytea       NOT NULL UNIQUE,
     family_id  uuid        NOT NULL,
-    parent_id  uuid        NOT NULL REFERENCES refresh_tokens (id) ON DELETE CASCADE,
+    parent_id  uuid        REFERENCES refresh_tokens (id) ON DELETE CASCADE,
     rotated_at timestamptz,
     revoked_at timestamptz,
     expires_at timestamptz NOT NULL,

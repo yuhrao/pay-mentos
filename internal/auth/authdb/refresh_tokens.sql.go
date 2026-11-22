@@ -29,7 +29,7 @@ type CreateRefreshTokenParams struct {
 	UserID    uuid.UUID
 	TokenHash []byte
 	FamilyID  uuid.UUID
-	ParentID  uuid.UUID
+	ParentID  *uuid.UUID
 	ExpiresAt time.Time
 }
 

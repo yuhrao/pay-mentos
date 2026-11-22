@@ -16,7 +16,7 @@ type RefreshToken struct {
 	UserID    uuid.UUID
 	TokenHash []byte
 	FamilyID  uuid.UUID
-	ParentID  uuid.UUID
+	ParentID  *uuid.UUID
 	RotatedAt pgtype.Timestamptz
 	RevokedAt pgtype.Timestamptz
 	ExpiresAt time.Time
