@@ -10,6 +10,7 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
 )
 
@@ -30,6 +31,10 @@ type Service struct {
 
 func NewService(store *Store) *Service {
 	return &Service{store}
+}
+
+func (svc *Service) WithTx(tx pgx.Tx) *Service {
+	return &Service{store: svc.store.WithTx(tx)}
 }
 
 var currencyCodeRegex = regexp.MustCompile(`^[A-Z]{3}$`)

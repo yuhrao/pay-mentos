@@ -5,7 +5,9 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
+	"github.com/yuhrao/paymentos/internal/platform/idempotency"
 )
 
 type (
@@ -55,11 +57,12 @@ func toWallet(a Account) walletResponse {
 }
 
 type Handler struct {
-	svc *Service
+	svc  *Service
+	keys *idempotency.Store
 }
 
-func NewHandler(svc *Service) *Handler {
-	return &Handler{svc}
+func NewHandler(svc *Service, idempotencyStore *idempotency.Store) *Handler {
+	return &Handler{svc: svc, keys: idempotencyStore}
 }
 
 func (handler *Handler) Register(mux *http.ServeMux) {
@@ -77,6 +80,31 @@ func walletID(r *http.Request) (uuid.UUID, error) {
 		return uuid.Nil(), err
 	}
 	return id, nil
+}
+
+func caller(*http.Request) string {
+	return "anonymous"
+}
+
+func (h *Handler) idempotent(
+	w http.ResponseWriter, r *http.Request, req any,
+	do func(svc *Service) (idempotency.Response, error),
+) error {
+	key, err := idempotency.NewKey(r, caller(r), req)
+	if err != nil {
+		return err
+	}
+
+	resp, err := h.keys.Run(r.Context(), key, func(tx pgx.Tx) (idempotency.Response, error) {
+		return do(h.svc.WithTx(tx))
+	})
+	if err != nil {
+		return err
+	}
+
+	resp.Write(w)
+
+	return nil
 }
 
 func (handler *Handler) createWallet(w http.ResponseWriter, r *http.Request) error {
@@ -149,18 +177,19 @@ func (handler *Handler) deposit(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	tx, err := handler.svc.Deposit(r.Context(), id, amount)
-	if err != nil {
-		return err
-	}
-	httpx.WriteJSON(w, r, http.StatusCreated, depositResponse{
-		TransactionID: tx.ID,
-		WalletID:      id,
-		Amount:        amount,
-		CreatedAt:     tx.CreatedAt,
-	})
+	return handler.idempotent(w, r, amount, func(svc *Service) (idempotency.Response, error) {
+		tx, err := handler.svc.Deposit(r.Context(), id, amount)
+		if err != nil {
+			return idempotency.Response{}, err
+		}
 
-	return nil
+		return idempotency.JSON(http.StatusCreated, depositResponse{
+			TransactionID: tx.ID,
+			WalletID:      id,
+			Amount:        amount,
+			CreatedAt:     tx.CreatedAt,
+		})
+	})
 }
 
 func (handler *Handler) listEntries(w http.ResponseWriter, r *http.Request) error {
@@ -213,20 +242,20 @@ func (handler *Handler) transfer(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	amount := Money{Amount: req.Amount, Currency: req.Currency}
+	return handler.idempotent(w, r, req, func(svc *Service) (idempotency.Response, error) {
+		amount := Money{Amount: req.Amount, Currency: req.Currency}
 
-	tr, err := handler.svc.Transfer(r.Context(), req.From.String(), req.To.String(), amount)
-	if err != nil {
-		return err
-	}
+		tr, err := svc.Transfer(r.Context(), req.From.String(), req.To.String(), amount)
+		if err != nil {
+			return idempotency.Response{}, err
+		}
 
-	httpx.WriteJSON(w, r, http.StatusCreated, transferResponse{
-		Amount:        amount,
-		TransactionID: tr.TransactionID,
-		From:          req.From,
-		To:            req.To,
-		CreatedAt:     tr.CreatedAt,
+		return idempotency.JSON(http.StatusCreated, transferResponse{
+			Amount:        tr.Amount,
+			TransactionID: tr.TransactionID,
+			From:          tr.From,
+			To:            tr.To,
+			CreatedAt:     tr.CreatedAt,
+		})
 	})
-
-	return nil
 }

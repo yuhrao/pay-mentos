@@ -13,8 +13,10 @@ import (
 
 	"github.com/yuhrao/paymentos/internal/platform/config"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
+	"github.com/yuhrao/paymentos/internal/platform/idempotency"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
+	"github.com/yuhrao/paymentos/internal/platform/redis"
 	"github.com/yuhrao/paymentos/internal/wallet"
 )
 
@@ -42,6 +44,16 @@ func main() {
 
 	logger.Info("connected to postgres", "max_conns", pool.Config().MaxConns)
 
+	rdb, err := redis.NewClient(cfg.RedisURL)
+	if err != nil {
+		logger.Error("connect to redis", "err", err)
+		os.Exit(1)
+	}
+	if err := rdb.Ping(context.Background()).Err(); err != nil {
+		logger.Warn("redis unreachable, idempotency keys use postgres only", "err", err)
+	} else {
+		logger.Info("connected to redis")
+	}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -63,7 +75,8 @@ func main() {
 	})
 
 	svc := wallet.NewService(wallet.NewStore(pool))
-	wallet.NewHandler(svc).Register(mux)
+	idepotencyStore := idempotency.NewStore(pool, rdb)
+	wallet.NewHandler(svc, idepotencyStore).Register(mux)
 
 	mux.HandleFunc("/", httpx.NotFound)
 
@@ -81,6 +94,8 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
 	defer stop()
+
+	go idepotencyStore.Cleanup(ctx, time.Hour)
 
 	go func() {
 		logger.Info("wallet server listeining", "addr", srv.Addr)
@@ -104,5 +119,6 @@ func main() {
 	logger.Info("server stopped")
 
 	pool.Close()
-	logger.Info("database pool closed")
+	rdb.Close()
+	logger.Info("database pool and redis client closed")
 }

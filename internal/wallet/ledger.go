@@ -28,6 +28,10 @@ type Transaction struct {
 }
 
 func (store *Store) inTx(ctx context.Context, fn func(queries *walletdb.Queries) error) error {
+	if store.tx != nil {
+		return fn(store.queries)
+	}
+
 	return postgres.Retry(ctx, func() error {
 		return store.tryTx(ctx, fn)
 	})

@@ -7,11 +7,12 @@ import (
 	"uuid"
 
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
 	"github.com/yuhrao/paymentos/internal/wallet"
 )
 
-func newStore(t *testing.T) *wallet.Store {
+func newPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 
 	dsn := os.Getenv("WALLET_TEST_DB_URL")
@@ -26,7 +27,13 @@ func newStore(t *testing.T) *wallet.Store {
 
 	t.Cleanup(pool.Close)
 
-	return wallet.NewStore(pool)
+	return pool
+}
+
+func newStore(t *testing.T) *wallet.Store {
+	t.Helper()
+
+	return wallet.NewStore(newPool(t))
 }
 
 // When Creating a new account, opens a fresh USD account, so every test works on its own data

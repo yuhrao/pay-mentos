@@ -10,23 +10,35 @@ import (
 	"testing"
 	"uuid"
 
+	"github.com/yuhrao/paymentos/internal/platform/idempotency"
 	"github.com/yuhrao/paymentos/internal/wallet"
 )
 
 func newAPI(t *testing.T) http.Handler {
 	t.Helper()
 	mux := http.NewServeMux()
-	wallet.NewHandler(wallet.NewService(newStore(t))).Register(mux)
+	pool := newPool(t)
+	svc := wallet.NewService(wallet.NewStore(pool))
+	indempotencyStore := idempotency.NewStore(pool, nil)
+
+	wallet.NewHandler(svc, indempotencyStore).Register(mux)
 
 	return mux
 }
 
-func call(api http.Handler, method, path, body string) *httptest.ResponseRecorder {
+func callWithKey(api http.Handler, method, path, key, body string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	req.Header.Set(idempotency.KeyHeader, key)
+
 	rr := httptest.NewRecorder()
 
-	api.ServeHTTP(rr, httptest.NewRequest(method, path, strings.NewReader(body)))
+	api.ServeHTTP(rr, req)
 
 	return rr
+}
+
+func call(api http.Handler, method, path, body string) *httptest.ResponseRecorder {
+	return callWithKey(api, method, path, uuid.New().String(), body)
 }
 
 // decode reads a JSON response into a T, the way a client would.
@@ -249,4 +261,69 @@ func TestTransferEndpoint(t *testing.T) {
 	if want := (wallet.Money{Amount: 600, Currency: "USD"}); got != want {
 		t.Errorf("balance of bob = %+v, want %+v", got, want)
 	}
+}
+
+func expectBalance(t *testing.T, api http.Handler, id string, want int64) {
+	t.Helper()
+	rr := call(api, "GET", "/v1/wallets/"+id+"/balance", "")
+	if got := decode[balanceJSON](t, rr).Balance.Amount; got != want {
+		t.Errorf("balance of %s = %d, want %d", id, got, want)
+	}
+}
+
+func TestTransferRetryStorm(t *testing.T) {
+	t.Parallel()
+	api := newAPI(t)
+	alice, bob := createWallet(t, api, "USD"), createWallet(t, api, "USD")
+	deposit := call(api, "POST", "/v1/wallets/"+alice+"/deposits", `{"amount": 1000, "currency": "USD"}`)
+
+	if deposit.Code != http.StatusCreated {
+		t.Fatalf("deposit: status %d: %s", deposit.Code, deposit.Body)
+	}
+
+	// One transfer, sent twenty times at once with the same key: a client that
+	// retries in a panic. Collect every response.
+	key := uuid.NewV4().String()
+	body := fmt.Sprintf(`{"from": %q, "to": %q, "amount": 100, "currency": "USD"}`, alice, bob)
+	responses := make(chan *httptest.ResponseRecorder, 20)
+	concurrently(20, func() error {
+		responses <- callWithKey(api, "POST", "/v1/wallets/transfers", key, body)
+
+		return nil
+	})
+	close(responses)
+
+	// Exactly one ran. The rest were refused while it was running, or got its
+	// response replayed, byte for byte.
+	ran, replayed, refused := 0, 0, 0
+	bodies := make(map[string]bool)
+	for rr := range responses {
+		switch {
+		case rr.Code == http.StatusConflict:
+			refused++
+
+			continue
+		case rr.Code != http.StatusCreated:
+			t.Fatalf("status = %d: %s", rr.Code, rr.Body)
+		case rr.Header().Get(idempotency.ReplayHeader) == "true":
+			replayed++
+		default:
+			ran++
+		}
+		bodies[rr.Body.String()] = true
+	}
+	t.Logf("%d ran, %d replayed, %d refused as in progress", ran, replayed, refused)
+	if ran != 1 || len(bodies) != 1 {
+		t.Errorf("%d requests ran, with %d different bodies; want exactly 1 of each", ran, len(bodies))
+	}
+
+	// Now that it's done, a retry gets the stored response.
+	rr := callWithKey(api, "POST", "/v1/wallets/transfers", key, body)
+	if rr.Header().Get(idempotency.ReplayHeader) != "true" || !bodies[rr.Body.String()] {
+		t.Errorf("retry: status %d, not the stored response: %s", rr.Code, rr.Body)
+	}
+
+	// And the money moved once: one dollar, not twenty.
+	expectBalance(t, api, alice, 900)
+	expectBalance(t, api, bob, 100)
 }
