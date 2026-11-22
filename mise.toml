@@ -122,15 +122,26 @@ depends = ["wallet:migration:down", "auth:migration:down"]
 description = "Print the current migration version for each service"
 depends = ["wallet:migration:version", "auth:migration:version"]
 
-[tasks."generate:db-queries"]
+[tasks."gen:db-queries"]
 description = "Generate Go code from SQL queries with sqlc"
 run = "sqlc generate"
 
-[tasks."generate:secret-keys"]
-description = "Generate ed25519 key pair for auth in secrets/"
+[tasks."gen:grpc"]
+description = "Lint and generate Go code from protobuf definitions with buf"
+run = '''
+buf lint
+buf generate
+'''
+
+[tasks."gen:all"]
+description = "Regenerate all generated code and keys"
+depends = ["gen:db-queries", "gen:grpc", "gen:secret-keys"]
+
+[tasks."gen:secret-keys"]
+description = "Regenerate ed25519 key pair for auth in secrets/"
 run = '''
 mkdir -p secrets
-test ! -e secrets/auth_ed25519.pem || { echo "secrets/auth_ed25519.pem exists, keeping it" >&2; exit 1; }
+rm -f secrets/auth_ed25519.pem secrets/auth_ed25519.pub.pem
 umask 077 && openssl genpkey -algorithm ed25519 -out secrets/auth_ed25519.pem
 openssl pkey -in secrets/auth_ed25519.pem -pubout -out secrets/auth_ed25519.pub.pem
 ls -l secrets
@@ -156,18 +167,11 @@ run = "docker compose down -v"
 description = "Start and setup the dev env"
 run = [{ task = "dev:start:containers" }, { task = "migration:up" }]
 
-[tasks."secret-keys:regenerate"]
-description = "Delete and regenerate the ed25519 key pair for auth"
-run = """
-rm -f secrets/auth_ed25519.pem secrets/auth_ed25519.pub.pem
-mise run generate:secret-keys
-"""
-
 [tasks."dev:reset"]
 description = "Resets the dev environment including the generated auth keys"
 run = [
   { task = "dev:stop" },
   { task = "dev:start:containers" },
   { task = "migration:up" },
-  { task = "secret-keys:regenerate" },
+  { task = "gen:secret-keys" },
 ]
