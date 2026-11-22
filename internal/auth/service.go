@@ -207,3 +207,22 @@ func (s *Service) Refresh(ctx context.Context, token string) (Tokens, error) {
 
 	return tokens, nil
 }
+
+func (s *Service) Logout(ctx context.Context, token string) error {
+	if _, err := s.q.RevokeFamilyOf(ctx, hashToken(token)); err != nil {
+		return fmt.Errorf("revoke family: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) User(ctx context.Context, id uuid.UUID) (User, error) {
+	u, err := s.q.GetUser(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, ErrUserNotFound
+	}
+	if err != nil {
+		return User{}, fmt.Errorf("get user: %w", err)
+	}
+
+	return toUser(u), nil
+}
