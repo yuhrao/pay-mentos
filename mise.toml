@@ -46,9 +46,12 @@ description = "Generate Go code from SQL queries with sqlc"
 run = "sqlc generate"
 
 [tasks.test]
-description = "Run wallet integration tests against the local database"
+description = "Run wallet tests: mise run test [package] (all tests with ./... by default)"
 env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}" }
-run = "go test ./..."
+usage = '''
+arg "[package]" help="Package pattern to test (e.g. ./internal/wallet)"
+'''
+run = 'go test ${usage_package:-"./..."}'
 
 [tasks."dev:start:containers"]
 description = "Stops the development environment"
