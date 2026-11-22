@@ -52,14 +52,14 @@
           }
         ],
         "color": null,
-        "sortPriority": 0.0
+        "sortPriority": 0
       },
       {
         "model": "environment",
         "id": "ev_4USLPhJfKp",
         "workspaceId": "wk_m5aYm5knGr",
         "createdAt": "2026-11-20T00:32:41.725729",
-        "updatedAt": "2026-11-20T00:32:41.725730",
+        "updatedAt": "2026-11-22T03:21:59.063839",
         "name": "Base",
         "public": false,
         "base": false,
@@ -71,10 +71,16 @@
             "name": "wallet_base_url",
             "value": "http://localhost:8081",
             "id": null
+          },
+          {
+            "enabled": true,
+            "name": "auth_base_url",
+            "value": "http://localhost:8082",
+            "id": null
           }
         ],
         "color": null,
-        "sortPriority": 0.0
+        "sortPriority": 0
       }
     ],
     "folders": [
@@ -90,7 +96,7 @@
         "description": "One request per error the wallet service returns. Send the happy-path requests first (Create Wallet, Deposit) so IDs exist. Expected body shape everywhere: {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}.",
         "headers": [],
         "name": "Error Examples",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "settingSendCookies": {
           "enabled": false,
           "value": true
@@ -132,7 +138,49 @@
         "description": "",
         "headers": [],
         "name": "Wallet",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "folder",
+        "id": "fl_kd4rhsbiax",
+        "createdAt": "2026-11-22T03:21:59.063839",
+        "updatedAt": "2026-11-22T03:21:59.063839",
+        "workspaceId": "wk_m5aYm5knGr",
+        "folderId": null,
+        "authentication": {},
+        "authenticationType": null,
+        "description": "Auth service (cmd/auth) on ${[ auth_base_url ]}. Send Login first — Refresh, Logout and Me chain to its tokens by response-body path. Register/Login expect {email, password}",
+        "headers": [],
+        "name": "Auth",
+        "sortPriority": 1,
         "settingSendCookies": {
           "enabled": false,
           "value": true
@@ -188,7 +236,7 @@
         ],
         "method": "POST",
         "name": "Create Wallet · Invalid Input (422)",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets",
         "urlParameters": [],
         "settingSendCookies": {
@@ -240,7 +288,7 @@
         ],
         "method": "POST",
         "name": "Create Wallet · Conflict (409)",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets",
         "urlParameters": [],
         "settingSendCookies": {
@@ -283,7 +331,7 @@
         "headers": [],
         "method": "GET",
         "name": "Get Wallet · Not Found (404)",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets/${[ uuid.v4() ]}",
         "urlParameters": [],
         "settingSendCookies": {
@@ -341,7 +389,7 @@
         ],
         "method": "POST",
         "name": "Transfer · Insufficient Funds (422)",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets/transfers",
         "urlParameters": [],
         "settingSendCookies": {
@@ -399,7 +447,7 @@
         ],
         "method": "POST",
         "name": "Deposit · Reused Key, Different Body (422)",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets/${[ response.body.path(request='rq_2z2sDgNkHL', path='$.id') ]}/deposits",
         "urlParameters": [],
         "settingSendCookies": {
@@ -457,7 +505,7 @@
         ],
         "method": "POST",
         "name": "Deposit · Reused Key, First Body",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets/${[ response.body.path(request='rq_2z2sDgNkHL', path='$.id') ]}/deposits",
         "urlParameters": [],
         "settingSendCookies": {
@@ -509,7 +557,7 @@
         ],
         "method": "POST",
         "name": "Deposit · Missing Idempotency-Key (400)",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets/4e28721f-3b72-44a5-8b7a-2616b2648632/deposits",
         "urlParameters": [],
         "settingSendCookies": {
@@ -567,7 +615,7 @@
         ],
         "method": "POST",
         "name": "Transfer",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets/transfers",
         "urlParameters": [],
         "settingSendCookies": {
@@ -619,7 +667,7 @@
         ],
         "method": "POST",
         "name": "Create Wallet 2",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets",
         "urlParameters": [],
         "settingSendCookies": {
@@ -662,7 +710,7 @@
         "headers": [],
         "method": "GET",
         "name": "Readiness Check",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/readyz",
         "urlParameters": [],
         "settingSendCookies": {
@@ -705,7 +753,7 @@
         "headers": [],
         "method": "GET",
         "name": "Health Check",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/healthz",
         "urlParameters": [],
         "settingSendCookies": {
@@ -748,7 +796,7 @@
         "headers": [],
         "method": "GET",
         "name": "List Entries",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632', key='') ]}/entries",
         "urlParameters": [
           {
@@ -825,7 +873,7 @@
         ],
         "method": "POST",
         "name": "Deposit",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='30', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}/deposits",
         "urlParameters": [],
         "settingSendCookies": {
@@ -868,7 +916,7 @@
         "headers": [],
         "method": "GET",
         "name": "Get Balance",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}/balance",
         "urlParameters": [],
         "settingSendCookies": {
@@ -911,7 +959,7 @@
         "headers": [],
         "method": "GET",
         "name": "Get Wallet",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}",
         "urlParameters": [],
         "settingSendCookies": {
@@ -963,8 +1011,352 @@
         ],
         "method": "POST",
         "name": "Create Wallet",
-        "sortPriority": 0.0,
+        "sortPriority": 0,
         "url": "${[ wallet_base_url ]}/v1/wallets",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_hxsc19miwa",
+        "createdAt": "2026-11-22T03:21:59.063839",
+        "updatedAt": "2026-11-22T03:21:59.063839",
+        "workspaceId": "wk_m5aYm5knGr",
+        "folderId": "fl_kd4rhsbiax",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"email\":\"${[ prompt.text(label='Email', defaultValue='yuri@example.com') ]}\",\"password\":\"hunter2hunter2\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Creates a user (201). Email uses uuid so re-sends don't 409.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Register User",
+        "sortPriority": 0,
+        "url": "${[ auth_base_url ]}/v1/auth/register",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_247yl7ximg",
+        "createdAt": "2026-11-22T03:21:59.063839",
+        "updatedAt": "2026-11-22T03:21:59.063839",
+        "workspaceId": "wk_m5aYm5knGr",
+        "folderId": "fl_kd4rhsbiax",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"email\":\"${[ prompt.text(label='Email', defaultValue='yuri@example.com') ]}\",\"password\":\"hunter2hunter2\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Returns an OAuth 2.0 token response. Refresh, Logout and Me chain to it.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Login",
+        "sortPriority": 1,
+        "url": "${[ auth_base_url ]}/v1/auth/login",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_cmye2foqw9",
+        "createdAt": "2026-11-22T03:21:59.063839",
+        "updatedAt": "2026-11-22T03:21:59.063839",
+        "workspaceId": "wk_m5aYm5knGr",
+        "folderId": "fl_kd4rhsbiax",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"refresh_token\":\"${[ response.body.path(request='rq_247yl7ximg', path='$.refresh_token') ]}\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Rotates the token pair chained from Login",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Refresh",
+        "sortPriority": 2,
+        "url": "${[ auth_base_url ]}/v1/auth/refresh",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_oyd6lphge0",
+        "createdAt": "2026-11-22T03:21:59.063839",
+        "updatedAt": "2026-11-22T03:21:59.063839",
+        "workspaceId": "wk_m5aYm5knGr",
+        "folderId": "fl_kd4rhsbiax",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"refresh_token\":\"${[ response.body.path(request='rq_247yl7ximg', path='$.refresh_token') ]}\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Revokes the refresh token chained from Login (204)",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Logout",
+        "sortPriority": 3,
+        "url": "${[ auth_base_url ]}/v1/auth/logout",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_ki7g6v2nst",
+        "createdAt": "2026-11-22T03:21:59.063839",
+        "updatedAt": "2026-11-22T03:21:59.063839",
+        "workspaceId": "wk_m5aYm5knGr",
+        "folderId": "fl_kd4rhsbiax",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "Current user via Bearer access token chained from Login",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_247yl7ximg', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "method": "GET",
+        "name": "Me",
+        "sortPriority": 4,
+        "url": "${[ auth_base_url ]}/v1/auth/me",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_gv8kiturqo",
+        "createdAt": "2026-11-22T03:21:59.063839",
+        "updatedAt": "2026-11-22T03:21:59.063839",
+        "workspaceId": "wk_m5aYm5knGr",
+        "folderId": "fl_kd4rhsbiax",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "Auth service liveness",
+        "headers": [],
+        "method": "GET",
+        "name": "Health Check",
+        "sortPriority": 5,
+        "url": "${[ auth_base_url ]}/healthz",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_esg1l6mry8",
+        "createdAt": "2026-11-22T03:21:59.063839",
+        "updatedAt": "2026-11-22T03:21:59.063839",
+        "workspaceId": "wk_m5aYm5knGr",
+        "folderId": "fl_kd4rhsbiax",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "Auth service readiness",
+        "headers": [],
+        "method": "GET",
+        "name": "Readiness Check",
+        "sortPriority": 6,
+        "url": "${[ auth_base_url ]}/readyz",
         "urlParameters": [],
         "settingSendCookies": {
           "enabled": false,
