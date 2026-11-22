@@ -5,17 +5,29 @@
 [vars]
 wallet_local_db_dns = 'postgres://payments:payments@localhost:5432/wallet?sslmode=disable'
 auth_local_db_dns = 'postgres://payments:payments@localhost:5432/auth?sslmode=disable'
-wallet_app_version = "dev"
+app_version = "dev"
 
 [env]
 WALLET_DATABASE_URL = '{{vars.wallet_local_db_dns}}'
+AUTH_DATABASE_URL = '{{vars.auth_local_db_dns}}'
+AUTH_PRIVATE_KEY_FILE_PATH = 'secrets/auth_ed25519.pem'
 
 [tasks."wallet:run"]
 description = "runs the wallet app"
-run = [
-  'go build -ldflags "-X main.version=${APP_VERSION:-{{vars.wallet_app_version}}}" -o bin/wallet ./cmd/wallet',
-  './bin/wallet',
-]
+extends = "service:run"
+vars = { service = "wallet" }
+
+[tasks."auth:run"]
+description = "runs the auth app"
+extends = "service:run"
+vars = { service = "auth" }
+
+[task_templates."service:run"]
+description = "Build and run a cmd/<service> binary: vars = { service }"
+run = '''
+go build -ldflags "-X main.version=${APP_VERSION:-{{vars.app_version}}}" -o "bin/{{ vars.service }}" "./cmd/{{ vars.service }}"
+./bin/{{ vars.service }}
+'''
 
 [task_templates."migration:up"]
 usage = '''
