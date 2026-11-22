@@ -1,6 +1,7 @@
 [tools]
 "go:github.com/golang-migrate/migrate/v4/cmd/migrate" = { version = "latest", tags = "postgres" }
 "go:github.com/sqlc-dev/sqlc/cmd/sqlc" = { version = "v1.31.1" }
+watchexec = "2.7.0"
 
 [vars]
 wallet_local_db_dns = 'postgres://payments:payments@localhost:5432/wallet?sslmode=disable'
@@ -11,6 +12,16 @@ app_version = "dev"
 WALLET_DATABASE_URL = '{{vars.wallet_local_db_dns}}'
 AUTH_DATABASE_URL = '{{vars.auth_local_db_dns}}'
 AUTH_PRIVATE_KEY_FILE_PATH = 'secrets/auth_ed25519.pem'
+
+[tasks."docs:yaak:sync"]
+description = "Watch docs/yaak-paymentos.json and import its changes into the live Yaak Pay-mentos workspace (wk_QiQzXXj8Rs)"
+
+run = '''
+watchexec \
+  --watch "docs/yaak-paymentos.json" \
+  --debounce 200ms \
+  -- yaak import --workspace-id "${usage_workspace_id:-wk_QiQzXXj8Rs}" "docs/yaak-paymentos.json"
+'''
 
 [tasks."wallet:run"]
 description = "runs the wallet app"

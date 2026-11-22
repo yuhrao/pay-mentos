@@ -19,6 +19,24 @@ Careful: importing while a workspace of the same name already exists **replaces
 it** (that's how the old `wk_KjjGaKip8w` copy went away — one import, one
 living workspace; delete a stray duplicate in the client first if you have one).
 
+```
+yaak import --workspace-id wk_QiQzXXj8Rs docs/yaak-paymentos.json
+```
+
+The current live workspace is `wk_QiQzXXj8Rs` (`yaak workspace list`).
+Importing **into** an existing workspace diffs by content: unchanged requests
+are skipped, edits land with fresh IDs, and both directions roundtrip.
+
+## Live sync: file → Yaak
+
+```
+mise run docs:yaak:sync
+```
+
+Watches `docs/yaak-paymentos.json` and imports it into the live workspace
+(`watchexec` 2.7.0) on every change, so edits to the JSON show up in Yaak right
+away. Note the opposite direction is manual: changes made in the Yaak client
+don't touch the JSON — re-export as above to keep the file as source of truth.
 ## Refreshing the source of truth
 
 Change requests in your local Yaak, then export from the current Pay-mentos
