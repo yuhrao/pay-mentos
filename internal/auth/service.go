@@ -1,0 +1,155 @@
+package auth
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"net/mail"
+	"strings"
+	"time"
+	"unicode/utf8"
+	"uuid"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/yuhrao/paymentos/internal/auth/authdb"
+	"github.com/yuhrao/paymentos/internal/platform/apperr"
+)
+
+var (
+	// NOTE: This can allow scan attacks where attackers figure out which emails are registered in the app and can scam users
+	// e.g. fake emails
+	ErrEmailTaken          = fmt.Errorf("%w: email already registered", apperr.ErrConflict)
+	ErrInvalidCredentials  = fmt.Errorf("%w: invalid email or password", apperr.ErrUnauthenticated)
+	ErrInvalidRefreshToken = fmt.Errorf("%w: invalid refresh token", apperr.ErrUnauthenticated)
+	ErrUserNotFound        = fmt.Errorf("user %w", apperr.ErrNotFound)
+)
+
+type User struct {
+	ID        uuid.UUID
+	Email     string
+	CreatedAt time.Time
+}
+
+func toUser(u authdb.User) User {
+	return User{ID: u.ID, Email: u.Email, CreatedAt: u.CreatedAt}
+}
+
+type Tokens struct {
+	Access    string
+	ExpiresIn time.Duration
+	Refresh   string
+}
+
+type Service struct {
+	pool       *pgxpool.Pool
+	q          *authdb.Queries
+	signer     *Signer
+	refreshTTL time.Duration
+	dummyHash  string
+}
+
+func NewService(
+	pool *pgxpool.Pool,
+	q *authdb.Queries,
+	signer *Signer,
+	refreshTTL time.Duration,
+) *Service {
+	dummyHash, _ := HashPassword(context.Background(), rand.Text())
+
+	return &Service{
+		pool:       pool,
+		q:          q,
+		signer:     signer,
+		refreshTTL: refreshTTL,
+		dummyHash:  dummyHash,
+	}
+}
+
+func (s *Service) Register(ctx context.Context, email, password string) (User, error) {
+	email = strings.TrimSpace(email)
+	var v apperr.ValidationError
+	if addr, err := mail.ParseAddress(email); err != nil || addr.Address != email || len(email) > 254 {
+		v.Add("email", "must be an email address, like alice@example.com")
+	}
+
+	if n := utf8.RuneCountInString(password); n < 12 || n > 128 {
+		v.Add("password", "must be 12 to 128 characters long")
+	}
+
+	if err := v.Err(); err != nil {
+		return User{}, err
+	}
+
+	hash, err := HashPassword(ctx, password)
+	if err != nil {
+		return User{}, err
+	}
+
+	u, err := s.q.CreateUser(ctx, authdb.CreateUserParams{
+		Email:        email,
+		PasswordHash: hash,
+	})
+
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
+		return User{}, ErrEmailTaken
+	}
+
+	if err != nil {
+		return User{}, err
+	}
+
+	return toUser(u), nil
+}
+
+func (s *Service) Login(ctx context.Context, email, password string) (Tokens, error) {
+	u, err := s.q.GetUserByEmail(ctx, strings.TrimSpace(email))
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Hash anyway, so this takes as long as a wrong password does
+		// Attackers might use the latency for the scan thing as well
+		VerifyPassword(ctx, password, s.dummyHash)
+		return Tokens{}, ErrInvalidCredentials
+	}
+
+	if err != nil {
+		return Tokens{}, fmt.Errorf("get user: %w", err)
+	}
+
+	ok, err := VerifyPassword(ctx, password, u.PasswordHash)
+	if err != nil {
+		return Tokens{}, err
+	}
+	if !ok {
+		return Tokens{}, ErrInvalidCredentials
+	}
+
+	return s.issue(ctx, s.q, u.ID, uuid.NewV7(), nil)
+}
+
+func (s *Service) issue(ctx context.Context,
+	queries *authdb.Queries,
+	userID uuid.UUID,
+	family uuid.UUID,
+	parent *uuid.UUID,
+) (Tokens, error) {
+	now := time.Now()
+	access, err := s.signer.Issue(userID, now)
+	if err != nil {
+		return Tokens{}, err
+	}
+	refreshToken := newRefreshToken()
+	err = queries.CreateRefreshToken(ctx, authdb.CreateRefreshTokenParams{
+		UserID:    userID,
+		TokenHash: hashToken(refreshToken),
+		FamilyID:  family,
+		ParentID:  parent,
+		ExpiresAt: now.Add(s.refreshTTL),
+	})
+	if err != nil {
+		return Tokens{}, fmt.Errorf("store refresh token: %w", err)
+	}
+
+	return Tokens{Access: access, Refresh: refreshToken, ExpiresIn: s.signer.ttl}, nil
+}
