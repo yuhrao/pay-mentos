@@ -1,7 +1,11 @@
 [tools]
 "go:github.com/golang-migrate/migrate/v4/cmd/migrate" = { version = "latest", tags = "postgres" }
 "go:github.com/sqlc-dev/sqlc/cmd/sqlc" = { version = "v1.31.1" }
+"go:google.golang.org/protobuf/cmd/protoc-gen-go" = "v1.36.12"
+"go:google.golang.org/grpc/cmd/protoc-gen-go-grpc" = "v1.6.2"
 watchexec = "2.7.0"
+buf = "latest"
+
 
 [vars]
 wallet_local_db_dns = 'postgres://payments:payments@localhost:5432/wallet?sslmode=disable'
