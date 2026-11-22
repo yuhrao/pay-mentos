@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/mail"
 	"strings"
 	"time"
@@ -152,4 +153,57 @@ func (s *Service) issue(ctx context.Context,
 	}
 
 	return Tokens{Access: access, Refresh: refreshToken, ExpiresIn: s.signer.ttl}, nil
+}
+
+func (s *Service) Refresh(ctx context.Context, token string) (Tokens, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Tokens{}, fmt.Errorf("begin: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	q := s.q.WithTx(tx)
+
+	old, err := q.GetRefreshTokenForUpdate(ctx, hashToken(token))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Tokens{}, ErrInvalidRefreshToken
+	}
+
+	if err != nil {
+		return Tokens{}, fmt.Errorf("get refresh token: %w", err)
+	}
+
+	switch {
+	case old.RevokedAt.Valid || !old.ExpiresAt.After(time.Now()):
+		return Tokens{}, ErrInvalidRefreshToken
+	case old.RotatedAt.Valid:
+		// Reuse. Revoke the family, and commit that, even though we fail
+		n, err := q.RevokeFamily(ctx, old.FamilyID)
+		if err != nil {
+			return Tokens{}, fmt.Errorf("revoke family: %w", err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return Tokens{}, fmt.Errorf("commit: %w", err)
+		}
+		slog.WarnContext(ctx, "refresh token reused, family revoked",
+			"user_id", old.UserID,
+			"family_id", old.FamilyID,
+			"revoked", n,
+		)
+		return Tokens{}, ErrInvalidRefreshToken
+	}
+
+	if err := q.RotateRefreshToken(ctx, old.ID); err != nil {
+		return Tokens{}, fmt.Errorf("rotate refresh token: %w", err)
+	}
+	tokens, err := s.issue(ctx, q, old.UserID, old.FamilyID, &old.ID)
+	if err != nil {
+		return Tokens{}, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return Tokens{}, fmt.Errorf("commit: %w", err)
+	}
+
+	return tokens, nil
 }
