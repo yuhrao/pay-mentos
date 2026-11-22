@@ -4,6 +4,7 @@
 
 [vars]
 wallet_local_db_dns = 'postgres://payments:payments@localhost:5432/wallet?sslmode=disable'
+auth_local_db_dns = 'postgres://payments:payments@localhost:5432/auth?sslmode=disable'
 wallet_app_version = "dev"
 
 [env]
@@ -16,30 +17,83 @@ run = [
   './bin/wallet',
 ]
 
-[tasks."wallet:migration:new"]
-description = "Create a new wallet migration: mise run wallet:migration:new <name> → db/wallet/migrations/NNNNNN_<name>.{up,down}.sql"
-usage = '''
-arg "<name>" help="Migration name (e.g. add_wallet_table)"
-'''
-run = "migrate create -ext sql -dir db/wallet/migrations -seq ${usage_name}"
-
-[tasks."wallet:migration:up"]
-description = "Apply all pending wallet migrations"
+[task_templates."migration:up"]
 usage = '''
 arg "[count]" help="Max number of migrations to apply (all by default)"
 '''
-run = 'migrate -path db/wallet/migrations -database "{{vars.wallet_local_db_dns}}" up ${usage_count:+"$usage_count"}'
+run = 'migrate -path "db/{{ vars.service }}/migrations" -database "${MIGRATION_DB_URL:?}" up ${usage_count:+"$usage_count"}'
 
-[tasks."wallet:migration:down"]
-description = "Roll back all wallet migrations"
+[task_templates."migration:down"]
 usage = '''
 arg "[count]" help="Number of migrations to revert (1 by default)" default="1"
 '''
-run = 'migrate -path db/wallet/migrations -database "{{vars.wallet_local_db_dns}}" down "${usage_count?}"'
+run = 'migrate -path "db/{{ vars.service }}/migrations" -database "${MIGRATION_DB_URL:?}" down "${usage_count?}"'
+
+[task_templates."migration:version"]
+run = 'migrate -path "db/{{ vars.service }}/migrations" -database "${MIGRATION_DB_URL:?}" version'
+
+[tasks."wallet:migration:up"]
+description = "Apply all pending wallet migrations"
+extends = "migration:up"
+vars = { service = "wallet" }
+env = { MIGRATION_DB_URL = "{{vars.wallet_local_db_dns}}" }
+
+[tasks."wallet:migration:down"]
+description = "Roll back all wallet migrations"
+extends = "migration:down"
+vars = { service = "wallet" }
+env = { MIGRATION_DB_URL = "{{vars.wallet_local_db_dns}}" }
 
 [tasks."wallet:migration:version"]
 description = "Print the current wallet migration version"
-run = 'migrate -path db/wallet/migrations -database "{{vars.wallet_local_db_dns}}" version'
+extends = "migration:version"
+vars = { service = "wallet" }
+env = { MIGRATION_DB_URL = "{{vars.wallet_local_db_dns}}" }
+
+[tasks."auth:migration:up"]
+description = "Apply all pending auth migrations"
+extends = "migration:up"
+vars = { service = "auth" }
+env = { MIGRATION_DB_URL = "{{vars.auth_local_db_dns}}" }
+
+[tasks."auth:migration:down"]
+description = "Roll back all auth migrations"
+extends = "migration:down"
+vars = { service = "auth" }
+env = { MIGRATION_DB_URL = "{{vars.auth_local_db_dns}}" }
+
+[tasks."auth:migration:version"]
+description = "Print the current auth migration version"
+extends = "migration:version"
+vars = { service = "auth" }
+env = { MIGRATION_DB_URL = "{{vars.auth_local_db_dns}}" }
+
+[tasks."migration:new"]
+description = "Create sequential up/down SQL files in db/<service-name>/migrations"
+usage = '''
+arg "<service-name>" help="Service directory under db (e.g. wallet)"
+arg "<migration-name>" help="Migration name (e.g. add_wallet_table)"
+'''
+run = '''
+for name in "$usage_service_name" "$usage_migration_name"; do
+  case "$name" in
+    ''|.|..|*/*|*\\*) echo "Expected a name, not a path: $name" >&2; exit 2 ;;
+  esac
+done
+migrate create -ext sql -dir "db/$usage_service_name/migrations" -seq -- "$usage_migration_name"
+'''
+
+[tasks."migration:up"]
+description = "Apply all pending migrations for every service"
+depends = ["wallet:migration:up", "auth:migration:up"]
+
+[tasks."migration:down"]
+description = "Roll back one migration per service"
+depends = ["wallet:migration:down", "auth:migration:down"]
+
+[tasks."migration:version"]
+description = "Print the current migration version for each service"
+depends = ["wallet:migration:version", "auth:migration:version"]
 
 [tasks."generate:db-queries"]
 description = "Generate Go code from SQL queries with sqlc"
@@ -63,12 +117,12 @@ run = "docker compose down -v"
 
 [tasks."dev:start"]
 description = "Start and setup the dev env"
-run = [{ task = "dev:start:containers" }, { task = "wallet:migration:up" }]
+run = [{ task = "dev:start:containers" }, { task = "migration:up" }]
 
 [tasks."dev:reset"]
 description = "Resets the dev environment"
 run = [
   { task = "dev:stop" },
   { task = "dev:start:containers" },
-  { task = "wallet:migration:up" },
+  { task = "migration:up" },
 ]
