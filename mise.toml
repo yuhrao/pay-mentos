@@ -99,6 +99,16 @@ depends = ["wallet:migration:version", "auth:migration:version"]
 description = "Generate Go code from SQL queries with sqlc"
 run = "sqlc generate"
 
+[tasks."generate:secret-keys"]
+description = "Generate ed25519 key pair for auth in secrets/"
+run = '''
+mkdir -p secrets
+test ! -e secrets/auth_ed25519.pem || { echo "secrets/auth_ed25519.pem exists, keeping it" >&2; exit 1; }
+umask 077 && openssl genpkey -algorithm ed25519 -out secrets/auth_ed25519.pem
+openssl pkey -in secrets/auth_ed25519.pem -pubout -out secrets/auth_ed25519.pub.pem
+ls -l secrets
+'''
+
 [tasks.test]
 description = "Run wallet tests: mise run test [package] (all tests with ./... by default)"
 env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}" }
