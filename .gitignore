@@ -8,3 +8,4 @@ bin/
 .voiden-inherited.void
 .voiden/*
 .voiden/**
+/secrets/
