@@ -152,10 +152,18 @@ run = "docker compose down -v"
 description = "Start and setup the dev env"
 run = [{ task = "dev:start:containers" }, { task = "migration:up" }]
 
+[tasks."secret-keys:regenerate"]
+description = "Delete and regenerate the ed25519 key pair for auth"
+run = """
+rm -f secrets/auth_ed25519.pem secrets/auth_ed25519.pub.pem
+mise run generate:secret-keys
+"""
+
 [tasks."dev:reset"]
-description = "Resets the dev environment"
+description = "Resets the dev environment including the generated auth keys"
 run = [
   { task = "dev:stop" },
   { task = "dev:start:containers" },
   { task = "migration:up" },
+  { task = "secret-keys:regenerate" },
 ]
