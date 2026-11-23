@@ -5,19 +5,27 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
+	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
+	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/config"
+	"github.com/yuhrao/paymentos/internal/platform/grpcx"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/platform/idempotency"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
 	"github.com/yuhrao/paymentos/internal/platform/redis"
 	"github.com/yuhrao/paymentos/internal/wallet"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/reflection"
 )
 
 // version is stamped at build time: go build -ldflags "-X main.version=vX.Y.Z"
@@ -54,6 +62,12 @@ func main() {
 	} else {
 		logger.Info("connected to redis")
 	}
+	pub, err := authn.ReadPublicKey(cfg.PublicKeyFilePath)
+	if err != nil {
+		logger.Error("read auth public key", "err", err)
+		os.Exit(1)
+	}
+	verifier := authn.NewVerifier(pub)
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -80,6 +94,15 @@ func main() {
 
 	mux.HandleFunc("/", httpx.NotFound)
 
+	public := healthpb.Health_ServiceDesc.ServiceName
+	grpcSrv := grpcx.NewServer(logger, verifier.UnaryInterceptor(public))
+	walletv1.RegisterWalletServiceServer(grpcSrv, wallet.NewGRPCServer(svc, idepotencyStore))
+	healthSrv := health.NewServer()
+	healthpb.RegisterHealthServer(grpcSrv, healthSrv)
+	if cfg.Env == "development" {
+		reflection.Register(grpcSrv)
+	}
+
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: httpx.Chain(mux,
@@ -105,6 +128,19 @@ func main() {
 		}
 	}()
 
+	lis, err := net.Listen("tcp", cfg.GRPCAddr)
+	if err != nil {
+		logger.Error("grpc listen", "err", err)
+		os.Exit(1)
+	}
+	go func() {
+		logger.Info("grpc server listening", "addr", cfg.GRPCAddr)
+		if err := grpcSrv.Serve(lis); err != nil {
+			logger.Error("grpc server failed", "err", err)
+			os.Exit(1)
+		}
+	}()
+
 	<-ctx.Done()
 
 	logger.Info("shutting down gracefully")
@@ -112,9 +148,18 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
 
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		logger.Error("shutdown failed", "err", "err")
-	}
+	healthSrv.Shutdown()
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			logger.Error("http shutdown failed", "err", err)
+		}
+	})
+	wg.Go(func() {
+		grpcx.Shutdown(shutdownCtx, grpcSrv)
+	})
+
+	wg.Wait()
 
 	logger.Info("server stopped")
 

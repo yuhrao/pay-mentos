@@ -16,6 +16,7 @@ app_version = "dev"
 WALLET_DATABASE_URL = '{{vars.wallet_local_db_dns}}'
 AUTH_DATABASE_URL = '{{vars.auth_local_db_dns}}'
 AUTH_PRIVATE_KEY_FILE_PATH = 'secrets/auth_ed25519.pem'
+WALLET_AUTH_PUB_KEY_FILE_PATH = 'secrets/auth_ed25519.pub.pem'
 
 [tasks."docs:yaak:sync"]
 description = "Watch docs/yaak-paymentos.json and import its changes into the live Yaak Pay-mentos workspace (wk_QiQzXXj8Rs)"
