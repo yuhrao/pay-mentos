@@ -2,9 +2,7 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -68,13 +66,8 @@ func main() {
 		os.Exit(1)
 	}
 	verifier := authn.NewVerifier(pub)
-	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		httpx.WriteJSON(w, r, http.StatusOK, map[string]string{"status": "ok"})
-	})
-
-	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+	readyzEndpoint := func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
 		w.Header().Set("Content-Type", "application/json")
@@ -86,13 +79,16 @@ func main() {
 		}
 
 		httpx.WriteJSON(w, r, http.StatusOK, map[string]string{"status": "ready"})
-	})
+	}
+
+	httpServer := httpx.NewHTTPServer(cfg.HTTPAddr, logger,
+		httpx.WithDefaultHealtzEndpoint(),
+		httpx.WithReadyzEndpoint(readyzEndpoint),
+	)
 
 	svc := wallet.NewService(wallet.NewStore(pool))
 	idepotencyStore := idempotency.NewStore(pool, rdb)
-	wallet.NewHandler(svc, idepotencyStore).Register(mux)
-
-	mux.HandleFunc("/", httpx.NotFound)
+	wallet.NewHandler(svc, idepotencyStore).Register(httpServer)
 
 	public := healthpb.Health_ServiceDesc.ServiceName
 	grpcSrv := grpcx.NewServer(logger, verifier.UnaryInterceptor(public))
@@ -103,30 +99,13 @@ func main() {
 		reflection.Register(grpcSrv)
 	}
 
-	srv := &http.Server{
-		Addr: cfg.HTTPAddr,
-		Handler: httpx.Chain(mux,
-			httpx.RequestID,
-			httpx.AccessLog(logger),
-			httpx.Recover(logger),
-		),
-		ReadHeaderTimeout: 5 * time.Second,
-		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelWarn),
-	}
-
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
 	defer stop()
 
 	go idepotencyStore.Cleanup(ctx, time.Hour)
 
-	go func() {
-		logger.Info("wallet server listeining", "addr", srv.Addr)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("server failed", "err", err)
-			os.Exit(1)
-		}
-	}()
+	httpServer.Start()
 
 	lis, err := net.Listen("tcp", cfg.GRPCAddr)
 	if err != nil {
@@ -151,9 +130,7 @@ func main() {
 	healthSrv.Shutdown()
 	var wg sync.WaitGroup
 	wg.Go(func() {
-		if err := srv.Shutdown(shutdownCtx); err != nil {
-			logger.Error("http shutdown failed", "err", err)
-		}
+		httpServer.Stop(shutdownCtx)
 	})
 	wg.Go(func() {
 		grpcx.Shutdown(shutdownCtx, grpcSrv)

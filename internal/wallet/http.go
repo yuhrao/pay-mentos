@@ -65,7 +65,12 @@ func NewHandler(svc *Service, idempotencyStore *idempotency.Store) *Handler {
 	return &Handler{svc: svc, keys: idempotencyStore}
 }
 
-func (handler *Handler) Register(mux *http.ServeMux) {
+// Register accepts anything with ServeMux-compatible route registration, so
+// both the platform HTTPServer and a plain *http.ServeMux (tests) work.
+func (handler *Handler) Register(mux interface {
+	Handle(pattern string, handler http.Handler)
+},
+) {
 	mux.Handle("POST /v1/wallets", httpx.HandlerFunc(handler.createWallet))
 	mux.Handle("GET /v1/wallets/{id}", httpx.HandlerFunc(handler.getWallet))
 	mux.Handle("GET /v1/wallets/{id}/balance", httpx.HandlerFunc(handler.getBalance))

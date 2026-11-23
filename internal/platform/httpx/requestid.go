@@ -27,6 +27,8 @@ func WithRequestID(ctx context.Context, existingID string) (context.Context, str
 	var requestID string
 	if !validRequestID(existingID) {
 		requestID = rand.Text()
+	} else {
+		requestID = existingID
 	}
 	ctx = context.WithValue(ctx, requestIdKey{}, requestID)
 	ctx = logging.With(ctx, slog.String("request_id", requestID))

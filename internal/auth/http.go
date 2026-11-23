@@ -46,8 +46,12 @@ func NewHandler(svc *Service, verifier *authn.Verifier) *Handler {
 	return &Handler{svc: svc, verifier: verifier}
 }
 
-// Register adds the auth API's routes to mux.
-func (h *Handler) Register(mux *http.ServeMux) {
+// Register adds the auth API's routes to mux. It accepts anything with
+// ServeMux-compatible route registration, so both the platform HTTPServer and
+// a plain *http.ServeMux (tests) work.
+func (h *Handler) Register(mux interface {
+	Handle(pattern string, handler http.Handler)
+}) {
 	mux.Handle("POST /v1/auth/register", httpx.HandlerFunc(h.registerUser))
 	mux.Handle("POST /v1/auth/login", httpx.HandlerFunc(h.login))
 	mux.Handle("POST /v1/auth/refresh", httpx.HandlerFunc(h.refresh))
