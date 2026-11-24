@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -21,9 +20,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
 	"github.com/yuhrao/paymentos/internal/platform/redis"
 	"github.com/yuhrao/paymentos/internal/wallet"
-	"google.golang.org/grpc/health"
-	healthpb "google.golang.org/grpc/health/grpc_health_v1"
-	"google.golang.org/grpc/reflection"
+	"google.golang.org/grpc"
 )
 
 // version is stamped at build time: go build -ldflags "-X main.version=vX.Y.Z"
@@ -90,14 +87,14 @@ func main() {
 	idepotencyStore := idempotency.NewStore(pool, rdb)
 	wallet.NewHandler(svc, idepotencyStore).Register(httpServer)
 
-	public := healthpb.Health_ServiceDesc.ServiceName
-	grpcSrv := grpcx.NewServer(logger, verifier.UnaryInterceptor(public))
-	walletv1.RegisterWalletServiceServer(grpcSrv, wallet.NewGRPCServer(svc, idepotencyStore))
-	healthSrv := health.NewServer()
-	healthpb.RegisterHealthServer(grpcSrv, healthSrv)
+	var grpcOptions []grpcx.ServerOption
 	if cfg.Env == "development" {
-		reflection.Register(grpcSrv)
+		grpcOptions = append(grpcOptions, grpcx.WithReflection())
 	}
+	grpcSrv := grpcx.NewServer(cfg.GRPCAddr, logger, verifier, grpcOptions...)
+	grpcSrv.RegisterServerService(func(s *grpc.Server) {
+		walletv1.RegisterWalletServiceServer(s, wallet.NewGRPCServer(svc, idepotencyStore))
+	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
@@ -106,19 +103,7 @@ func main() {
 	go idepotencyStore.Cleanup(ctx, time.Hour)
 
 	httpServer.Start()
-
-	lis, err := net.Listen("tcp", cfg.GRPCAddr)
-	if err != nil {
-		logger.Error("grpc listen", "err", err)
-		os.Exit(1)
-	}
-	go func() {
-		logger.Info("grpc server listening", "addr", cfg.GRPCAddr)
-		if err := grpcSrv.Serve(lis); err != nil {
-			logger.Error("grpc server failed", "err", err)
-			os.Exit(1)
-		}
-	}()
+	grpcSrv.Start()
 
 	<-ctx.Done()
 
@@ -127,13 +112,12 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
 
-	healthSrv.Shutdown()
 	var wg sync.WaitGroup
 	wg.Go(func() {
 		httpServer.Stop(shutdownCtx)
 	})
 	wg.Go(func() {
-		grpcx.Shutdown(shutdownCtx, grpcSrv)
+		grpcSrv.Stop(shutdownCtx)
 	})
 
 	wg.Wait()

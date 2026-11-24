@@ -85,18 +85,3 @@ func Errors(
 
 	return nil, s.Err()
 }
-
-func Shutdown(ctx context.Context, grpcServer *grpc.Server) {
-	done := make(chan struct{})
-	go func() {
-		grpcServer.GracefulStop()
-		close(done)
-	}()
-
-	select {
-	case <-done:
-	case <-ctx.Done():
-		grpcServer.Stop()
-
-	}
-}
