@@ -15,14 +15,6 @@ import (
 
 const requestIDKey = "x-request-id"
 
-func NewServer(logger *slog.Logger, interceptors ...grpc.UnaryServerInterceptor) *grpc.Server {
-	chain := append([]grpc.UnaryServerInterceptor{
-		RequestID, Log(logger), Recover(logger), Errors,
-	}, interceptors...)
-
-	return grpc.NewServer(grpc.ChainUnaryInterceptor(chain...))
-}
-
 func RequestID(
 	ctx context.Context, req any, _ *grpc.UnaryServerInfo, handler grpc.UnaryHandler,
 ) (any, error) {
