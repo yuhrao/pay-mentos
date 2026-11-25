@@ -85,3 +85,13 @@ func Errors(
 
 	return nil, s.Err()
 }
+
+func PropagateRequestID(ctx context.Context, method string, req, reply any,
+	cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption,
+) error {
+	if rid := httpx.RequestIDFrom(ctx); rid != "" {
+		ctx = metadata.AppendToOutgoingContext(ctx, requestIDKey, rid)
+	}
+
+	return invoker(ctx, method, req, reply, cc, opts...)
+}
