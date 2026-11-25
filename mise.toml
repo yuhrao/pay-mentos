@@ -148,13 +148,21 @@ openssl pkey -in secrets/auth_ed25519.pem -pubout -out secrets/auth_ed25519.pub.
 ls -l secrets
 '''
 
-[tasks.test]
+[task_templates."test"]
 description = "Run wallet tests: mise run test [package] (all tests with ./... by default)"
-env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}" }
+env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}", GOFLAGS = "" }
 usage = '''
 arg "[package]" help="Package pattern to test (e.g. ./internal/wallet)"
 '''
 run = 'go test ${usage_package:-"./..."}'
+
+[tasks.test]
+extends = "test"
+
+[tasks."test:race"]
+description = "Run wallet tests with the race detector: mise run test:race [package]"
+extends = "test"
+env = { GOFLAGS = "-race" }
 
 [tasks."dev:start:containers"]
 description = "Stops the development environment"
