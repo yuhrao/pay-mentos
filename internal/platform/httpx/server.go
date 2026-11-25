@@ -38,7 +38,7 @@ func WithMiddleware(middleware Middleware) HTTPServerOption {
 }
 
 type HTTPServer struct {
-	mux         *http.ServeMux
+	http.ServeMux
 	server      *http.Server
 	middlewares []Middleware
 	logger      *slog.Logger
@@ -46,7 +46,6 @@ type HTTPServer struct {
 
 func NewHTTPServer(addr string, logger *slog.Logger, options ...HTTPServerOption) *HTTPServer {
 	srv := &HTTPServer{
-		mux: http.NewServeMux(),
 		server: &http.Server{
 			Addr:              addr,
 			ReadHeaderTimeout: 5 * time.Second,
@@ -59,21 +58,14 @@ func NewHTTPServer(addr string, logger *slog.Logger, options ...HTTPServerOption
 	for _, optFn := range options {
 		optFn(srv)
 	}
-	srv.mux.HandleFunc("/", NotFound)
-	srv.server.Handler = Chain(srv.mux, srv.middlewares...)
+	srv.HandleFunc("/", NotFound)
+	srv.server.Handler = Chain(srv, srv.middlewares...)
 
 	return srv
 }
 
-func (srv *HTTPServer) HandleFunc(pattern string, handler func(http.ResponseWriter, *http.Request)) {
-	srv.mux.HandleFunc(pattern, handler)
-}
-
-func (srv *HTTPServer) Handle(pattern string, handler http.Handler) {
-	srv.mux.Handle(pattern, handler)
-}
-
 func (srv *HTTPServer) Start() {
+	srv.server.Handler = srv
 	go func() {
 		srv.logger.Info("HTTP server listening", "addr", srv.server.Addr)
 		if err := srv.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
