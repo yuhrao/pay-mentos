@@ -50,6 +50,12 @@ func (s *Server) RegisterServerService(registerFn func(grpcSrv *grpc.Server)) {
 	registerFn(s.server)
 }
 
+// Serve serves on a caller-provided listener, so tests can dial the server
+// directly, e.g. over a bufconn listener.
+func (s *Server) Serve(lis net.Listener) {
+	go s.server.Serve(lis)
+}
+
 func (s *Server) Start() {
 	lis, err := net.Listen("tcp", s.addr)
 	if err != nil {
