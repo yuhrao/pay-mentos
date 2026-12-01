@@ -45,7 +45,7 @@ func newGRPC(t *testing.T) grpcEnv {
 	// in-memory network, so no ports and no flaky timing.
 	srv := grpcx.NewServer("", slog.New(slog.DiscardHandler), authn.NewVerifier(pub))
 	srv.RegisterServerService(func(s *grpc.Server) {
-		walletv1.RegisterWalletServiceServer(s, wallet.NewGRPCServer(svc, idempotency.NewStore(pool, nil)))
+		walletv1.RegisterWalletServiceServer(s, wallet.NewGRPCServiceServer(svc, idempotency.NewStore(pool, nil)))
 	})
 	lis := bufconn.Listen(1 << 20)
 	srv.Serve(lis)

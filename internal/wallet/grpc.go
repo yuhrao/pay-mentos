@@ -6,13 +6,16 @@ import (
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/nats-io/nats.go/jetstream"
 	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/idempotency"
+	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -21,9 +24,11 @@ type GRPCServer struct {
 	walletv1.UnimplementedWalletServiceServer
 	svc  *Service
 	keys *idempotency.Store
+
+	Events jetstream.JetStream
 }
 
-func NewGRPCServer(svc *Service, keys *idempotency.Store) *GRPCServer {
+func NewGRPCServiceServer(svc *Service, keys *idempotency.Store) *GRPCServer {
 	return &GRPCServer{svc: svc, keys: keys}
 }
 
@@ -190,6 +195,19 @@ func (s *GRPCServer) Transfer(
 	if err != nil {
 		return nil, err
 	}
+
+	if s.Events != nil {
+		data, err := protojson.Marshal(resp)
+		if err != nil {
+			return nil, err
+		}
+
+		subject := walletevents.Subject(walletevents.TransferCompleted)
+		if _, err := s.Events.Publish(ctx, subject, data); err != nil {
+			return nil, err
+		}
+	}
+
 	return resp, nil
 }
 
