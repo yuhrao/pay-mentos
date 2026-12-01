@@ -191,7 +191,7 @@ func (handler *Handler) deposit(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	return handler.idempotent(w, r, amount, func(svc *Service) (idempotency.Response, error) {
-	tx, err := svc.Deposit(r.Context(), id, amount)
+		tx, err := svc.Deposit(r.Context(), id, amount)
 		if err != nil {
 			return idempotency.Response{}, err
 		}

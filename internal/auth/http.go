@@ -51,7 +51,8 @@ func NewHandler(svc *Service, verifier *authn.Verifier) *Handler {
 // a plain *http.ServeMux (tests) work.
 func (h *Handler) Register(mux interface {
 	Handle(pattern string, handler http.Handler)
-}) {
+},
+) {
 	mux.Handle("POST /v1/auth/register", httpx.HandlerFunc(h.registerUser))
 	mux.Handle("POST /v1/auth/login", httpx.HandlerFunc(h.login))
 	mux.Handle("POST /v1/auth/refresh", httpx.HandlerFunc(h.refresh))
