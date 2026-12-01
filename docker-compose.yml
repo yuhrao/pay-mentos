@@ -1,4 +1,65 @@
 services:
+  auth:
+    build:
+      context: .
+      args:
+        SERVICE: auth
+    pull_policy: build
+    container_name: payments-auth
+    environment:
+      AUTH_DATABASE_URL: postgres://payments:payments@db:5432/auth?sslmode=disable
+      AUTH_PRIVATE_KEY_FILE_PATH: /secrets/auth_ed25519.pem
+    volumes:
+      - ./secrets:/secrets:ro
+    ports:
+      - "8082:8082"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  wallet:
+    build:
+      context: .
+      args:
+        SERVICE: wallet
+    pull_policy: build
+    container_name: payments-wallet
+    environment:
+      WALLET_DATABASE_URL: postgres://payments:payments@db:5432/wallet?sslmode=disable
+      WALLET_REDIS_URL: redis://redis:6379/0
+      WALLET_NATS_URL: nats://nats:4222
+      WALLET_AUTH_PUB_KEY_FILE_PATH: /secrets/auth_ed25519.pub.pem
+    volumes:
+      - ./secrets:/secrets:ro
+    ports:
+      - "8081:8081"
+      - "9081:9081"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: .
+      args:
+        SERVICE: gateway
+    pull_policy: build
+    container_name: payments-gateway
+    environment:
+      GATEWAY_WALLET_ADDR: dns:///wallet:9081
+      GATEWAY_REDIS_URL: redis://redis:6379/0
+      GATEWAY_AUTH_URL: http://auth:8082
+      GATEWAY_AUTH_PUBLIC_KEY_FILE: /secrets/auth_ed25519.pub.pem
+    volumes:
+      - ./secrets:/secrets:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      wallet:
+        condition: service_started
+      auth:
+        condition: service_started
+
   db:
     image: postgres:18-alpine
     container_name: payments-db
