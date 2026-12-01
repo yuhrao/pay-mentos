@@ -4,6 +4,7 @@
 "go:google.golang.org/protobuf/cmd/protoc-gen-go" = "v1.36.12"
 "go:google.golang.org/grpc/cmd/protoc-gen-go-grpc" = "v1.6.2"
 watchexec = "2.7.0"
+"aqua:nats-io/natscli" = "latest"
 buf = "latest"
 gofumpt = "latest"
 golangci-lint = "latest"
