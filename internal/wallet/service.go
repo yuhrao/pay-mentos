@@ -139,23 +139,7 @@ func (svc *Service) Deposit(ctx context.Context, walletID uuid.UUID, amount Mone
 		return Transaction{}, fmt.Errorf("settlement account for %s: %v", walletAcc.Currency, err)
 	}
 
-	return svc.store.PostTransaction(ctx, NewTransaction{
-		Description: "deposit",
-		Postings: []Posting{
-			{
-				AccountID: walletAcc.ID,
-				Direction: Credit,
-				Amount:    amount.Amount,
-				Currency:  walletAcc.Currency,
-			},
-			{
-				AccountID: settlementAcc.ID,
-				Direction: Debit,
-				Amount:    amount.Amount,
-				Currency:  settlementAcc.Currency,
-			},
-		},
-	})
+	return svc.store.Deposit(ctx, settlementAcc, walletAcc, amount.Amount)
 }
 
 func checkAmount(VEError *apperr.ValidationError, amount int64) {
@@ -203,7 +187,7 @@ func (svc *Service) Transfer(ctx context.Context, fromID, toID string, amount Mo
 		return Transfer{}, err
 	}
 
-	tx, err := svc.store.Transfer(ctx, from.ID, to.ID, amount.Amount, amount.Currency)
+	tx, err := svc.store.Transfer(ctx, from, to, amount.Amount)
 	if err != nil {
 		return Transfer{}, err
 	}

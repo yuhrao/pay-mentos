@@ -7,7 +7,6 @@ package walletdb
 
 import (
 	"context"
-
 	"uuid"
 )
 

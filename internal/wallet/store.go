@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/wallet/walletdb"
+	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 )
 
 type (
@@ -58,7 +59,16 @@ func (s *Store) WithTx(tx pgx.Tx) *Store {
 }
 
 func (store *Store) CreateAccount(ctx context.Context, account NewAccount) (Account, error) {
-	acc, err := store.queries.CreateAccount(ctx, account)
+	var acc Account
+
+	err := store.inTx(ctx, func(queries *walletdb.Queries) error {
+		var err error
+		acc, err = queries.CreateAccount(ctx, account)
+		if err != nil || acc.Kind != KindWallet {
+			return err
+		}
+		return enqueue(ctx, queries, walletevents.WalletCreated, acc.ID, eventWallet(acc))
+	})
 
 	if isUniqueViolation(err) {
 		return Account{}, ErrAccountExists

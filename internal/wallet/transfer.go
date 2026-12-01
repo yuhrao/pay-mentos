@@ -9,6 +9,7 @@ import (
 
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/wallet/walletdb"
+	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 )
 
 var ErrInsufficientFunds = apperr.NewRuleError("insufficient_funds", "insufficient funds")
@@ -27,7 +28,9 @@ func lockAccounts(ctx context.Context, queries *walletdb.Queries, accountIDs ...
 	return nil
 }
 
-func (store *Store) Transfer(ctx context.Context, from, to uuid.UUID, amount int64, currency string) (Transaction, error) {
+func (store *Store) Transfer(ctx context.Context, src, dst Account, amount int64) (Transaction, error) {
+	from, to, currency := src.ID, dst.ID, src.Currency
+
 	var posted Transaction
 
 	err := store.inTx(ctx, func(queries *walletdb.Queries) error {
@@ -51,11 +54,19 @@ func (store *Store) Transfer(ctx context.Context, from, to uuid.UUID, amount int
 			},
 		})
 		if err != nil {
-			return fmt.Errorf("transfer: %w", err)
+			return err
 		}
 
-		return nil
+		return enqueue(ctx, queries, walletevents.TransferCompleted, from, walletevents.Transfer{
+			TransactionID: posted.ID,
+			From:          eventWallet(src),
+			To:            eventWallet(dst),
+			Amount:        amount,
+		})
 	})
+	if err != nil {
+		return Transaction{}, fmt.Errorf("transfer: %w", err)
+	}
 
 	return posted, err
 }

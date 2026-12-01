@@ -36,25 +36,24 @@ func StreamConfig(replicas int) jetstream.StreamConfig {
 }
 
 type Wallet struct {
-	ID       uuid.UUID
-	OwnerID  uuid.UUID
-	Currency string
+	ID       uuid.UUID `json:"id"`
+	OwnerID  uuid.UUID `json:"owner_id"`
+	Currency string    `json:"currency"`
 }
 
 // Deposit is the data of a deposit.completed event: money came into a wallet
 // from outside.
 type Deposit struct {
-	TransactionID uuid.UUID
-	Wallet        Wallet
-	Amount        int64
+	TransactionID uuid.UUID `json:"transaction_id"`
+	Wallet        Wallet    `json:"wallet"`
+	Amount        int64     `json:"amount"`
 }
 
 // Transfer is the data of a transfer.completed event: money moved from one
 // wallet to another.
 type Transfer struct {
-	TransactionID uuid.UUID
-	From          Wallet
-	To            Wallet
-	Amount        int64
+	TransactionID uuid.UUID `json:"transaction_id"`
+	From          Wallet    `json:"from"`
+	To            Wallet    `json:"to"`
+	Amount        int64     `json:"amount"`
 }
-

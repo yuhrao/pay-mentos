@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
 	"github.com/yuhrao/paymentos/internal/wallet/walletdb"
+	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 )
 
 type Posting struct {
@@ -66,6 +67,36 @@ func (store *Store) PostTransaction(ctx context.Context, newTx NewTransaction) (
 	})
 	if err != nil {
 		return Transaction{}, fmt.Errorf("post transaction: %w", err)
+	}
+
+	return posted, nil
+}
+
+func (s *Store) Deposit(ctx context.Context, settlelment, w Account, amount int64) (Transaction, error) {
+	var posted Transaction
+
+	err := s.inTx(ctx, func(queries *walletdb.Queries) error {
+		var err error
+
+		posted, err = insertTransaction(ctx, queries, NewTransaction{
+			Description: "deposit",
+			Postings: []Posting{
+				{AccountID: settlelment.ID, Direction: Debit, Amount: amount, Currency: w.Currency},
+				{AccountID: w.ID, Direction: Credit, Amount: amount, Currency: w.Currency},
+			},
+		})
+		if err != nil {
+			return err
+		}
+
+		return enqueue(ctx, queries, walletevents.DepositCompleted, w.ID, walletevents.Deposit{
+			TransactionID: posted.ID,
+			Wallet:        eventWallet(w),
+			Amount:        amount,
+		})
+	})
+	if err != nil {
+		return Transaction{}, fmt.Errorf("deposit: %w", err)
 	}
 
 	return posted, nil
