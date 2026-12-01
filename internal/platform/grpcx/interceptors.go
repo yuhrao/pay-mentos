@@ -25,7 +25,7 @@ func RequestID(
 	}
 
 	ctx, requestID := httpx.WithRequestID(ctx, sent)
-	grpc.SetHeader(ctx, metadata.Pairs(requestIDKey, requestID))
+	_ = grpc.SetHeader(ctx, metadata.Pairs(requestIDKey, requestID))
 
 	return handler(ctx, req)
 }

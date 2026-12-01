@@ -42,7 +42,7 @@ func (store *Store) tryTx(ctx context.Context, fn func(queries *walletdb.Queries
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	if err := fn(store.queries.WithTx(tx)); err != nil {
 		return err

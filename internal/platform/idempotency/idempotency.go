@@ -48,7 +48,7 @@ func Fingerprint(method, path string, req any) ([]byte, error) {
 		return nil, fmt.Errorf("fingerprint: %w", err)
 	}
 	h := sha256.New()
-	fmt.Fprintf(h, "%s %s\n", method, path)
+	_, _ = fmt.Fprintf(h, "%s %s\n", method, path)
 	h.Write(body)
 	return h.Sum(nil), nil
 }
@@ -76,5 +76,5 @@ func (resp Response) Write(w http.ResponseWriter) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(resp.Status)
-	w.Write(resp.Body)
+	_, _ = w.Write(resp.Body)
 }

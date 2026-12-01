@@ -34,7 +34,7 @@ type (
 )
 
 func toUserResponse(u User) userResponse {
-	return userResponse{ID: u.ID, Email: u.Email, CreatedAt: u.CreatedAt}
+	return userResponse(u)
 }
 
 type Handler struct {

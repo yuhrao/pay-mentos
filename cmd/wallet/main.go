@@ -126,6 +126,6 @@ func main() {
 	logger.Info("server stopped")
 
 	pool.Close()
-	rdb.Close()
+	_ = rdb.Close()
 	logger.Info("database pool and redis client closed")
 }

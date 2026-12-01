@@ -59,9 +59,8 @@ func toWallet(a Account) walletResponse {
 }
 
 type Handler struct {
-	svc      *Service
-	keys     *idempotency.Store
-	verifier *authn.Verifier
+	svc  *Service
+	keys *idempotency.Store
 }
 
 func NewHandler(svc *Service, idempotencyStore *idempotency.Store) *Handler {
@@ -263,12 +262,6 @@ func (handler *Handler) transfer(w http.ResponseWriter, r *http.Request) error {
 			return idempotency.Response{}, err
 		}
 
-		return idempotency.JSON(http.StatusCreated, transferResponse{
-			Amount:        tr.Amount,
-			TransactionID: tr.TransactionID,
-			From:          tr.From,
-			To:            tr.To,
-			CreatedAt:     tr.CreatedAt,
-		})
+		return idempotency.JSON(http.StatusCreated, transferResponse(tr))
 	})
 }

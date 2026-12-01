@@ -120,7 +120,7 @@ func (s *GRPCServer) Transfer(
 	}
 
 	if stored.Replayed {
-		grpc.SetHeader(ctx, metadata.Pairs("idempotent-replayed", "true"))
+		_ = grpc.SetHeader(ctx, metadata.Pairs("idempotent-replayed", "true"))
 	}
 
 	// A first answer and a replay decode from the same stored bytes.

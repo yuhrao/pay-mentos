@@ -112,7 +112,7 @@ func (s *Service) Login(ctx context.Context, email, password string) (Tokens, er
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Hash anyway, so this takes as long as a wrong password does.
 		// Attackers might use the latency for the scan thing as well
-		VerifyPassword(ctx, password, s.dummyHash)
+		_, _ = VerifyPassword(ctx, password, s.dummyHash)
 		return Tokens{}, ErrInvalidCredentials
 	}
 	if err != nil {
@@ -161,7 +161,7 @@ func (s *Service) Refresh(ctx context.Context, token string) (Tokens, error) {
 	if err != nil {
 		return Tokens{}, fmt.Errorf("begin: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	q := s.q.WithTx(tx)
 
 	// The row lock makes two refreshes with the same token take turns: the

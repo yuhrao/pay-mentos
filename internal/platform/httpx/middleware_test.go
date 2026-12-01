@@ -55,7 +55,7 @@ func TestAccessLog(t *testing.T) {
 	var buf bytes.Buffer
 	handler := httpx.Chain(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusTeapot)
-		w.Write([]byte("short and stout"))
+		_, _ = w.Write([]byte("short and stout"))
 	}), httpx.RequestID, httpx.AccessLog(newLogger(&buf)))
 
 	req := httptest.NewRequest("GET", "/teapot", nil)

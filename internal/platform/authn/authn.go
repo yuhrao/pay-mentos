@@ -96,8 +96,6 @@ func (v *Verifier) Require(next http.Handler) http.Handler {
 			return
 		}
 
-		ctx := context.WithValue(r.Context(), userIDKey{}, userID)
-		ctx = logging.With(ctx, slog.String("user_id", userID.String()))
 		next.ServeHTTP(w, r.WithContext(withUserID(r.Context(), userID)))
 	})
 }

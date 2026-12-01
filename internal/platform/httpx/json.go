@@ -25,7 +25,7 @@ func WriteJSON(w http.ResponseWriter, r *http.Request, status int, payload any) 
 func writeBody(w http.ResponseWriter, status int, body []byte) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	w.Write(append(body, '\n'))
+	_, _ = w.Write(append(body, '\n'))
 }
 
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {

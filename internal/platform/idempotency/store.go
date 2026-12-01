@@ -38,7 +38,7 @@ func (s *Store) claim(ctx context.Context, key Key) (Response, error) {
 	if err != nil {
 		return Response{}, fmt.Errorf("claim key: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	tag, err := tx.Exec(ctx,
 		`
@@ -156,7 +156,7 @@ func (s *Store) attempt(ctx context.Context, k Key, work func(tx pgx.Tx) (Respon
 	if err != nil {
 		return Response{}, fmt.Errorf("begin: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	resp, err := work(tx)
 	if err != nil {

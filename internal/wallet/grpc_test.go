@@ -59,14 +59,14 @@ func newGRPC(t *testing.T) grpcEnv {
 	if err != nil {
 		t.Fatalf("client: %v", err)
 	}
-	t.Cleanup(func() { client.Close() })
+	t.Cleanup(func() { _ = client.Close() })
 	// And a bare connection, without a token, the way a load balancer checks.
 	conn, err := grpc.NewClient("passthrough:///bufconn", dial,
 		grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		t.Fatalf("health client: %v", err)
 	}
-	t.Cleanup(func() { conn.Close() })
+	t.Cleanup(func() { _ = conn.Close() })
 	return grpcEnv{svc, client, healthpb.NewHealthClient(conn), autht.NewSigner(key, time.Minute)}
 }
 

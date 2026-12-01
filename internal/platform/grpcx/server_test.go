@@ -17,7 +17,7 @@ import (
 func TestServerShutdownWithHealthWatcher(t *testing.T) {
 	srv := NewServer(":0", slog.New(slog.DiscardHandler), authn.NewVerifier(nil))
 	lis := bufconn.Listen(1024 * 1024)
-	go srv.server.Serve(lis)
+	go func() { _ = srv.server.Serve(lis) }()
 	t.Cleanup(srv.server.Stop)
 
 	conn, err := grpc.NewClient("passthrough:///test",
@@ -29,7 +29,7 @@ func TestServerShutdownWithHealthWatcher(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { conn.Close() })
+	t.Cleanup(func() { _ = conn.Close() })
 
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
