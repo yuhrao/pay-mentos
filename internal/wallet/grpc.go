@@ -103,6 +103,33 @@ func (s *GRPCServer) GetBalance(
 	}, nil
 }
 
+func (s *GRPCServer) Deposit(
+	ctx context.Context, req *walletv1.DepositRequest,
+) (*walletv1.DepositResponse, error) {
+	id, err := parseUUID("wallet_id", req.GetWalletId())
+	if err != nil {
+		return nil, err
+	}
+	amount := fromGRPCMoneyV1(req.GetAmount())
+	resp := &walletv1.DepositResponse{}
+	err = s.once(ctx, req.GetIdempotencyKey(), req, resp, func(svc *Service) (proto.Message, error) {
+		tx, err := svc.Deposit(ctx, id, amount)
+		if err != nil {
+			return nil, err
+		}
+		return &walletv1.DepositResponse{
+			TransactionId: tx.ID.String(),
+			WalletId:      id.String(),
+			Amount:        toGRPCV1Money(amount),
+			CreateTime:    timestamppb.New(tx.CreatedAt),
+		}, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return resp, nil
+}
+
 // Runs once per idempotency key, as the caller, and decodes the stored response
 // into out: a first answer and a replay take the same path
 func (s *GRPCServer) once(
