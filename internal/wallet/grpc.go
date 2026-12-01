@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
 	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/idempotency"
-	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -48,7 +48,7 @@ func (s *GRPCServer) GetWallet(
 	if err != nil {
 		return nil, err
 	}
-	acc, err := s.svc.Wallet(ctx, walletID)
+	acc, err := s.svc.AsUser(caller(ctx)).Wallet(ctx, walletID)
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +72,7 @@ func (s *GRPCServer) GetBalance(
 	if err != nil {
 		return nil, err
 	}
-	balance, err := s.svc.Balance(ctx, walletID)
+	balance, err := s.svc.AsUser(caller(ctx)).Balance(ctx, walletID)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +99,7 @@ func (s *GRPCServer) Transfer(
 	}
 
 	stored, err := s.keys.Run(ctx, key, func(tx pgx.Tx) (idempotency.Response, error) {
-		tr, err := s.svc.WithTx(tx).Transfer(ctx, req.GetFromWalletId(), req.GetToWalletId(), amount)
+		tr, err := s.svc.AsUser(caller(ctx)).WithTx(tx).Transfer(ctx, req.GetFromWalletId(), req.GetToWalletId(), amount)
 		if err != nil {
 			return idempotency.Response{}, err
 		}

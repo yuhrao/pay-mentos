@@ -86,6 +86,7 @@ func main() {
 	svc := wallet.NewService(wallet.NewStore(pool))
 	idepotencyStore := idempotency.NewStore(pool, rdb)
 	wallet.NewHandler(svc, idepotencyStore).Register(httpServer)
+	httpServer.Handle("/v1/", verifier.Require(httpServer))
 
 	var grpcOptions []grpcx.ServerOption
 	if cfg.Env == "development" {

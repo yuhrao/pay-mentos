@@ -1,11 +1,13 @@
 package wallet
 
 import (
+	"context"
 	"net/http"
 	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/platform/idempotency"
 )
@@ -57,8 +59,9 @@ func toWallet(a Account) walletResponse {
 }
 
 type Handler struct {
-	svc  *Service
-	keys *idempotency.Store
+	svc      *Service
+	keys     *idempotency.Store
+	verifier *authn.Verifier
 }
 
 func NewHandler(svc *Service, idempotencyStore *idempotency.Store) *Handler {
@@ -82,26 +85,32 @@ func (handler *Handler) Register(mux interface {
 func walletID(r *http.Request) (uuid.UUID, error) {
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		return uuid.Nil(), err
+		return uuid.Nil(), ErrWalletNotFound
 	}
 	return id, nil
 }
 
-func caller(*http.Request) string {
-	return "anonymous"
+func caller(ctx context.Context) uuid.UUID {
+	user, _ := authn.UserID(ctx)
+
+	return user
+}
+
+func (h *Handler) as(r *http.Request) *Service {
+	return h.svc.AsUser(caller(r.Context()))
 }
 
 func (h *Handler) idempotent(
 	w http.ResponseWriter, r *http.Request, req any,
 	do func(svc *Service) (idempotency.Response, error),
 ) error {
-	key, err := idempotency.NewKey(r, caller(r), req)
+	key, err := idempotency.NewKey(r, caller(r.Context()).String(), req)
 	if err != nil {
 		return err
 	}
 
 	resp, err := h.keys.Run(r.Context(), key, func(tx pgx.Tx) (idempotency.Response, error) {
-		return do(h.svc.WithTx(tx))
+		return do(h.as(r).WithTx(tx))
 	})
 	if err != nil {
 		return err
@@ -114,7 +123,6 @@ func (h *Handler) idempotent(
 
 func (handler *Handler) createWallet(w http.ResponseWriter, r *http.Request) error {
 	var req struct {
-		OwnerID  string `json:"owner_id"`
 		Currency string `json:"currency"`
 	}
 
@@ -122,7 +130,7 @@ func (handler *Handler) createWallet(w http.ResponseWriter, r *http.Request) err
 		return err
 	}
 
-	acc, err := handler.svc.CreateWallet(r.Context(), req.OwnerID, req.Currency)
+	acc, err := handler.svc.CreateWallet(r.Context(), caller(r.Context()).String(), req.Currency)
 	if err != nil {
 		return err
 	}
@@ -155,7 +163,7 @@ func (handler *Handler) getBalance(w http.ResponseWriter, r *http.Request) error
 		return err
 	}
 
-	accBalance, err := handler.svc.Balance(r.Context(), id)
+	accBalance, err := handler.as(r).Balance(r.Context(), id)
 	if err != nil {
 		return err
 	}
@@ -183,7 +191,7 @@ func (handler *Handler) deposit(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	return handler.idempotent(w, r, amount, func(svc *Service) (idempotency.Response, error) {
-		tx, err := handler.svc.Deposit(r.Context(), id, amount)
+	tx, err := svc.Deposit(r.Context(), id, amount)
 		if err != nil {
 			return idempotency.Response{}, err
 		}
@@ -209,7 +217,7 @@ func (handler *Handler) listEntries(w http.ResponseWriter, r *http.Request) erro
 	}
 	cursor := r.URL.Query().Get("cursor")
 
-	page, err := handler.svc.Entries(r.Context(), id, cursor, limit)
+	page, err := handler.as(r).Entries(r.Context(), id, cursor, limit)
 	if err != nil {
 		return err
 	}

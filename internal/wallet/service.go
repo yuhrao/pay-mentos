@@ -26,15 +26,20 @@ type Money struct {
 }
 
 type Service struct {
-	store *Store
+	store  *Store
+	userID *uuid.UUID
 }
 
 func NewService(store *Store) *Service {
-	return &Service{store}
+	return &Service{store: store}
 }
 
 func (svc *Service) WithTx(tx pgx.Tx) *Service {
-	return &Service{store: svc.store.WithTx(tx)}
+	return &Service{store: svc.store.WithTx(tx), userID: svc.userID}
+}
+
+func (svc *Service) AsUser(userID uuid.UUID) *Service {
+	return &Service{store: svc.store, userID: &userID}
 }
 
 var currencyCodeRegex = regexp.MustCompile(`^[A-Z]{3}$`)
@@ -84,10 +89,23 @@ func (svc *Service) CreateWallet(ctx context.Context, ownerID, currency string) 
 func (svc *Service) Wallet(ctx context.Context, id uuid.UUID) (Account, error) {
 	acc, err := svc.store.Account(ctx, id)
 
-	if errors.Is(err, ErrAccountNotFound) || (err == nil && acc.Kind != KindWallet) {
+	if errors.Is(err, ErrAccountNotFound) || (err == nil && !svc.canReadWallet(acc)) {
 		return Account{}, ErrWalletNotFound
 	}
 	return acc, err
+}
+
+func (svc *Service) canReadWallet(acc Account) bool {
+	if acc.Kind != KindWallet {
+		return false
+	}
+
+	// system request: not scoped to any user, may read everything
+	if svc.userID == nil {
+		return true
+	}
+
+	return acc.OwnerID != nil && acc.OwnerID.Compare(*svc.userID) == 0
 }
 
 func (svc *Service) Balance(ctx context.Context, id uuid.UUID) (AccountBalance, error) {
@@ -165,7 +183,7 @@ func (svc *Service) Transfer(ctx context.Context, fromID, toID string, amount Mo
 		return Transfer{}, err
 	}
 
-	to, err := svc.walletField(ctx, &VEError, "to", toID)
+	to, err := (&Service{store: svc.store}).walletField(ctx, &VEError, "to", toID)
 	if err != nil {
 		return Transfer{}, err
 	}
