@@ -53,7 +53,11 @@ func (s *Server) RegisterServerService(registerFn func(grpcSrv *grpc.Server)) {
 // Serve serves on a caller-provided listener, so tests can dial the server
 // directly, e.g. over a bufconn listener.
 func (s *Server) Serve(lis net.Listener) {
-	go s.server.Serve(lis)
+	go func() {
+		if err := s.server.Serve(lis); err != nil {
+			s.logger.Error("grpc server failed", "err", err)
+		}
+	}()
 }
 
 func (s *Server) Start() {
