@@ -175,6 +175,18 @@ description = "Run wallet tests with the race detector: mise run test:race [pack
 extends = "test"
 env = { GOFLAGS = "-race" }
 
+[tasks."seed"]
+description = "Seeds the running services with bulk test data: mise run seed [users] [deposits-per-wallet] [transfers-per-user]"
+usage = '''
+arg "[users]" help="Number of users to seed" default="100"
+arg "[deposits]" help="Deposits per wallet" default="30"
+arg "[transfers]" help="Transfers per user" default="20"
+flag "--conc <n>" help="Concurrent workers" default="20"
+'''
+run = '''
+USERS="${usage_users}" DEPOSITS_PER_WALLET="${usage_deposits}" TRANSFERS_PER_USER="${usage_transfers}" CONCURRENCY="${usage_conc}" go run ./scripts/seed
+'''
+
 [tasks."dev:start:containers"]
 description = "Stops the development environment"
 run = "docker compose up --wait -d"
