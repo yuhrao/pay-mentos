@@ -1,1872 +1,1966 @@
 {
- "yaakVersion": "0.1.0",
- "yaakSchema": 4,
- "timestamp": "2026-11-22T03:21:59.063839",
- "resources": {
-  "workspaces": [
-   {
-    "model": "workspace",
-    "id": "wk_m5aYm5knGr",
-    "createdAt": "2026-11-20T00:32:40.908684",
-    "updatedAt": "2026-11-20T00:32:40.908685",
-    "authentication": {},
-    "authenticationType": null,
-    "description": "",
-    "headers": [],
-    "name": "Pay-mentos",
-    "encryptionKeyChallenge": null,
-    "settingValidateCertificates": true,
-    "settingFollowRedirects": true,
-    "settingRequestTimeout": 0,
-    "settingRequestMessageSize": 67108864,
-    "settingDnsOverrides": [],
-    "settingSendCookies": true,
-    "settingStoreCookies": true,
-    "settingHttpVersion": "auto"
-   }
-  ],
-  "environments": [
-   {
-    "model": "environment",
-    "id": "ev_hd7RQCfFFj",
-    "workspaceId": "wk_m5aYm5knGr",
-    "createdAt": "2026-11-20T00:32:52.185906",
-    "updatedAt": "2026-11-20T00:34:19.778505",
-    "name": "Global Variables",
-    "public": false,
-    "base": true,
-    "parentModel": "workspace",
-    "parentId": null,
-    "variables": [
-     {
-      "enabled": true,
-      "name": "base_url",
-      "value": "",
-      "id": "06xvI85Nwf"
-     },
-     {
-      "enabled": true,
-      "name": "wallet_base_url",
-      "value": "",
-      "id": "RUPjHUAhSv"
-     },
-     {
-      "enabled": true,
-      "name": "gateway_base_url",
-      "value": "",
-      "id": "gwUrlVar0000"
-     }
+  "yaakVersion": "0.1.0",
+  "yaakSchema": 4,
+  "timestamp": "2026-12-01T16:57:09.931067",
+  "resources": {
+    "workspaces": [
+      {
+        "model": "workspace",
+        "id": "wk_QiQzXXj8Rs",
+        "createdAt": "2026-11-20T00:32:40.908684",
+        "updatedAt": "2026-11-20T00:32:40.908685",
+        "authentication": {},
+        "authenticationType": null,
+        "description": "",
+        "headers": [],
+        "name": "Pay-mentos",
+        "encryptionKeyChallenge": null,
+        "settingValidateCertificates": true,
+        "settingFollowRedirects": true,
+        "settingRequestTimeout": 0,
+        "settingRequestMessageSize": 67108864,
+        "settingDnsOverrides": [],
+        "settingSendCookies": true,
+        "settingStoreCookies": true,
+        "settingHttpVersion": "auto"
+      }
     ],
-    "color": null,
-    "sortPriority": 0
-   },
-   {
-    "model": "environment",
-    "id": "ev_4USLPhJfKp",
-    "workspaceId": "wk_m5aYm5knGr",
-    "createdAt": "2026-11-20T00:32:41.725729",
-    "updatedAt": "2026-12-01T16:10:39.725013+00:00",
-    "name": "Base",
-    "public": false,
-    "base": false,
-    "parentModel": "environment",
-    "parentId": null,
-    "variables": [
-     {
-      "enabled": true,
-      "name": "wallet_base_url",
-      "value": "http://localhost:8081",
-      "id": null
-     },
-     {
-      "enabled": true,
-      "name": "auth_base_url",
-      "value": "http://localhost:8082",
-      "id": null
-     },
-     {
-      "enabled": true,
-      "name": "gateway_base_url",
-      "value": "http://localhost:8080",
-      "id": null
-     }
+    "environments": [
+      {
+        "model": "environment",
+        "id": "ev_V8zzRB9xJ7",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "createdAt": "2026-11-20T00:32:52.185906",
+        "updatedAt": "2026-12-01T16:55:36.562411",
+        "name": "Global Variables",
+        "public": false,
+        "base": true,
+        "parentModel": "workspace",
+        "parentId": null,
+        "variables": [
+          {
+            "enabled": true,
+            "name": "base_url",
+            "value": "",
+            "id": "06xvI85Nwf"
+          },
+          {
+            "enabled": true,
+            "name": "wallet_base_url",
+            "value": "",
+            "id": "RUPjHUAhSv"
+          },
+          {
+            "enabled": true,
+            "name": "gateway_base_url",
+            "value": "",
+            "id": "gwUrlVar0000"
+          },
+          {
+            "enabled": true,
+            "name": "auth_base_url",
+            "value": "",
+            "id": "fWVBd3yd4q"
+          }
+        ],
+        "color": null,
+        "sortPriority": 0.0
+      },
+      {
+        "model": "environment",
+        "id": "ev_sBFqRRnu6C",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "createdAt": "2026-11-20T00:32:41.725729",
+        "updatedAt": "2026-12-01T16:10:39.725013",
+        "name": "Base",
+        "public": false,
+        "base": false,
+        "parentModel": "environment",
+        "parentId": null,
+        "variables": [
+          {
+            "enabled": true,
+            "name": "wallet_base_url",
+            "value": "http://localhost:8081",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "auth_base_url",
+            "value": "http://localhost:8082",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "gateway_base_url",
+            "value": "http://localhost:8080",
+            "id": null
+          }
+        ],
+        "color": null,
+        "sortPriority": 0.0
+      }
     ],
-    "color": null,
-    "sortPriority": 0
-   }
-  ],
-  "folders": [
-   {
-    "model": "folder",
-    "id": "fl_saYJ59axD6",
-    "createdAt": "2026-11-22T03:16:46.459677",
-    "updatedAt": "2026-11-22T03:16:46.459678",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_ufqny2DPcc",
-    "authentication": {},
-    "authenticationType": null,
-    "description": "One request per error the wallet service returns. Send the happy-path requests first (Create Wallet, Deposit) so IDs exist. Expected body shape everywhere: {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}.",
-    "headers": [],
-    "name": "Error Examples",
-    "sortPriority": 0,
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingRequestMessageSize": {
-     "enabled": false,
-     "value": 67108864
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "folder",
-    "id": "fl_ufqny2DPcc",
-    "createdAt": "2026-11-20T00:32:41.773543",
-    "updatedAt": "2026-11-20T00:32:41.773543",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": null,
-    "authentication": {},
-    "authenticationType": null,
-    "description": "",
-    "headers": [],
-    "name": "Wallet",
-    "sortPriority": 0,
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingRequestMessageSize": {
-     "enabled": false,
-     "value": 67108864
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "folder",
-    "id": "fl_kd4rhsbiax",
-    "createdAt": "2026-11-22T03:21:59.063839",
-    "updatedAt": "2026-11-22T03:21:59.063839",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": null,
-    "authentication": {},
-    "authenticationType": null,
-    "description": "Auth service (cmd/auth) on ${[ auth_base_url ]}. Send Login first — Refresh, Logout and Me chain to its tokens by response-body path. Register/Login expect {email, password}",
-    "headers": [],
-    "name": "Auth",
-    "sortPriority": 1,
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingRequestMessageSize": {
-     "enabled": false,
-     "value": 67108864
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "folder",
-    "id": "fl_gwq7sM2vTx",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": null,
-    "name": "Gateway",
-    "description": "The public payments API through the gateway on :8080. Send in order: Register, Login, Create Wallet, Deposit, Transfer. Token and wallet id chain from earlier responses.",
-    "authentication": {},
-    "authenticationType": null,
-    "headers": [],
-    "sortPriority": 0,
-    "createdAt": "2026-12-01T16:10:39.725013+00:00",
-    "updatedAt": "2026-12-01T16:10:39.725013+00:00",
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   }
-  ],
-  "httpRequests": [
-   {
-    "model": "http_request",
-    "id": "rq_mwcit9pa4C",
-    "createdAt": "2026-11-22T03:16:51.570456",
-    "updatedAt": "2026-11-22T03:16:51.570456",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_saYJ59axD6",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"owner_id\": \"not-a-uuid\", \"currency\": \"usd\"}"
-    },
-    "bodyType": "application/json",
-    "description": "Bad owner_id and lowercase currency → 422 invalid_input with a fields map listing both problems.",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     }
+    "folders": [
+      {
+        "model": "folder",
+        "id": "fl_F54icwBwCX",
+        "createdAt": "2026-12-01T16:55:43.351149",
+        "updatedAt": "2026-12-01T16:55:43.351149",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "description": "One request per error the wallet service returns. Send the happy-path requests first (Create Wallet, Deposit) so IDs exist. Expected body shape everywhere: {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}.",
+        "headers": [],
+        "name": "Error Examples",
+        "sortPriority": 0.0,
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "folder",
+        "id": "fl_g3Rzdjyp8C",
+        "createdAt": "2026-12-01T16:55:43.299137",
+        "updatedAt": "2026-12-01T16:55:43.299137",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": null,
+        "authentication": {},
+        "authenticationType": null,
+        "description": "",
+        "headers": [],
+        "name": "Wallet",
+        "sortPriority": 0.0,
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "folder",
+        "id": "fl_yZ8HaY7QTS",
+        "createdAt": "2026-12-01T16:55:43.248328",
+        "updatedAt": "2026-12-01T16:55:43.248328",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": null,
+        "authentication": {},
+        "authenticationType": null,
+        "description": "Auth service (cmd/auth) on ${[ auth_base_url ]}. Send Login first — Refresh, Logout and Me chain to its tokens by response-body path. Register/Login expect {email, password}",
+        "headers": [],
+        "name": "Auth",
+        "sortPriority": 0.0,
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "folder",
+        "id": "fl_ZFALxpbUeb",
+        "createdAt": "2026-12-01T16:55:43.197064",
+        "updatedAt": "2026-12-01T16:55:43.197064",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_YA8XYCn4VA",
+        "authentication": {},
+        "authenticationType": null,
+        "description": "",
+        "headers": [],
+        "name": "Wallet",
+        "sortPriority": 0.0,
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "folder",
+        "id": "fl_Y5gsuHViiM",
+        "createdAt": "2026-12-01T16:55:43.146104",
+        "updatedAt": "2026-12-01T16:55:43.146104",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_YA8XYCn4VA",
+        "authentication": {},
+        "authenticationType": null,
+        "description": "",
+        "headers": [],
+        "name": "Auth",
+        "sortPriority": 0.0,
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "folder",
+        "id": "fl_YA8XYCn4VA",
+        "createdAt": "2026-12-01T16:55:43.095618",
+        "updatedAt": "2026-12-01T16:55:43.095619",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": null,
+        "authentication": {},
+        "authenticationType": null,
+        "description": "The public payments API through the gateway on :8080. One subfolder per service it supports (Auth, Wallet); its own Health Check sits at the root. Send in order: Register, Login, Create Wallet, Deposit, Transfer. Token and wallet id chain from earlier responses.",
+        "headers": [],
+        "name": "Gateway",
+        "sortPriority": 0.0,
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      }
     ],
-    "method": "POST",
-    "name": "Create Wallet · Invalid Input (422)",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_MNJ2pRmFY9",
-    "createdAt": "2026-11-22T03:16:51.457531",
-    "updatedAt": "2026-11-22T03:16:51.457532",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_saYJ59axD6",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"owner_id\": \"11111111-1111-1111-1111-111111111111\", \"currency\": \"USD\"}"
-    },
-    "bodyType": "application/json",
-    "description": "Fixed owner_id and currency: the first send creates the wallet, every send after that → 409 conflict, since one owner gets one wallet per currency.",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     }
+    "httpRequests": [
+      {
+        "model": "http_request",
+        "id": "rq_kGRCX8vQp7",
+        "createdAt": "2026-12-01T16:55:44.834378",
+        "updatedAt": "2026-12-01T16:55:44.834378",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_F54icwBwCX",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"amount\": 1000, \"currency\": \"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "No Idempotency-Key header → 400 idempotency_key_required. The key check runs before the wallet is touched, so this works with any UUID path.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Deposit · Missing Idempotency-Key (400)",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets/4e28721f-3b72-44a5-8b7a-2616b2648632/deposits",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_ECNKMtSB9f",
+        "createdAt": "2026-12-01T16:55:44.786728",
+        "updatedAt": "2026-12-01T16:55:44.786729",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_F54icwBwCX",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"amount\": 500, \"currency\": \"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Pair with the next request. Same fixed Idempotency-Key, different amount: whichever of the two you send second gets 422 idempotency_key_reused. Must run after Create Wallet (chained wallet id), because the first to run must succeed to store its fingerprint.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "yaak-demo-reused-key",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Deposit · Reused Key, First Body",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets/${[ response.body.path(request='rq_FtgPBpZuLe', path='$.id') ]}/deposits",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_Xm8Xq7a4Zv",
+        "createdAt": "2026-12-01T16:55:44.739618",
+        "updatedAt": "2026-12-01T16:55:44.739618",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_F54icwBwCX",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"amount\": 600, \"currency\": \"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Same fixed key and wallet as the previous request, amount changed 500 → 600: the fingerprint is a hash of method, path and body, so the second one gets 422 idempotency_key_reused.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "yaak-demo-reused-key",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Deposit · Reused Key, Different Body (422)",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets/${[ response.body.path(request='rq_FtgPBpZuLe', path='$.id') ]}/deposits",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_pmi6eb5hM5",
+        "createdAt": "2026-12-01T16:55:44.691258",
+        "updatedAt": "2026-12-01T16:55:44.691258",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_F54icwBwCX",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"from\": \"${[ response.body.path(request='rq_FtgPBpZuLe', path='$.id') ]}\", \"to\": \"${[ response.body.path(request='rq_PFLuMLWUYs', path='$.id') ]}\", \"amount\": 99000000, \"currency\": \"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Transfers 99,000,000 minor units from a wallet with a 0 balance — under the service MaxAmount (100,000,000) but over the balance → 422 insufficient_funds. Chains two Create Wallet responses, so it runs standalone.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "${[ uuid.v4() ]}",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Transfer · Insufficient Funds (422)",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets/transfers",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_huYDDag4PU",
+        "createdAt": "2026-12-01T16:55:44.643808",
+        "updatedAt": "2026-12-01T16:55:44.643808",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_F54icwBwCX",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "A random UUID that is never a wallet → 404 not_found. uuid.v4() in the URL makes every send a fresh miss.",
+        "headers": [],
+        "method": "GET",
+        "name": "Get Wallet · Not Found (404)",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets/${[ uuid.v4() ]}",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_6xPv5KnJfP",
+        "createdAt": "2026-12-01T16:55:44.597852",
+        "updatedAt": "2026-12-01T16:55:44.597852",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_F54icwBwCX",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"owner_id\": \"11111111-1111-1111-1111-111111111111\", \"currency\": \"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Fixed owner_id and currency: the first send creates the wallet, every send after that → 409 conflict, since one owner gets one wallet per currency.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Create Wallet · Conflict (409)",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_VQpb4JuZfR",
+        "createdAt": "2026-12-01T16:55:44.549697",
+        "updatedAt": "2026-12-01T16:55:44.549698",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_F54icwBwCX",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"owner_id\": \"not-a-uuid\", \"currency\": \"usd\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Bad owner_id and lowercase currency → 422 invalid_input with a fields map listing both problems.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Create Wallet · Invalid Input (422)",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_FtgPBpZuLe",
+        "createdAt": "2026-12-01T16:55:44.500965",
+        "updatedAt": "2026-12-01T16:57:00.430723",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"owner_id\":\"${[ uuid.v4() ]}\",\"currency\":\"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Create Wallet",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_P5E5EJyZe8",
+        "createdAt": "2026-12-01T16:55:44.453722",
+        "updatedAt": "2026-12-01T16:55:44.453722",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "",
+        "headers": [],
+        "method": "GET",
+        "name": "Get Wallet",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_WBWMzcbBAH",
+        "createdAt": "2026-12-01T16:55:44.407758",
+        "updatedAt": "2026-12-01T16:55:44.407758",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "",
+        "headers": [],
+        "method": "GET",
+        "name": "Get Balance",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}/balance",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_B7RXfY9Sxb",
+        "createdAt": "2026-12-01T16:55:44.362004",
+        "updatedAt": "2026-12-01T16:55:44.362004",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"amount\":1000,\"currency\":\"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "${[ uuid.v4() ]}",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Deposit",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='30', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}/deposits",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_N6CtZBiAvv",
+        "createdAt": "2026-12-01T16:55:44.312794",
+        "updatedAt": "2026-12-01T16:55:44.312795",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "",
+        "headers": [],
+        "method": "GET",
+        "name": "List Entries",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632', key='') ]}/entries",
+        "urlParameters": [
+          {
+            "enabled": true,
+            "name": "cursor",
+            "value": "NTk",
+            "id": "SZXq5U2c6Z"
+          },
+          {
+            "enabled": true,
+            "name": "limit",
+            "value": "2",
+            "id": "JBjJEhpp6p"
+          },
+          {
+            "enabled": true,
+            "name": "",
+            "value": "",
+            "id": "qN5bKkRWfX"
+          }
+        ],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_gZoMdHaN4c",
+        "createdAt": "2026-12-01T16:55:44.266202",
+        "updatedAt": "2026-12-01T16:55:44.266202",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "",
+        "headers": [],
+        "method": "GET",
+        "name": "Health Check",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/healthz",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_3ghZzRkZAe",
+        "createdAt": "2026-12-01T16:55:44.220753",
+        "updatedAt": "2026-12-01T16:55:44.220753",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "",
+        "headers": [],
+        "method": "GET",
+        "name": "Readiness Check",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/readyz",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_PFLuMLWUYs",
+        "createdAt": "2026-12-01T16:55:44.174437",
+        "updatedAt": "2026-12-01T16:55:44.174437",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"owner_id\": \"${[ uuid.v4() ]}\", \"currency\": \"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "A second wallet so the Transfer below has somewhere to send money. The Transfer chains this response via response.body.path.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Create Wallet 2",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_LA79cDhmaE",
+        "createdAt": "2026-12-01T16:55:44.128260",
+        "updatedAt": "2026-12-01T16:55:44.128260",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"from\": \"${[ response.body.path(request='rq_B7RXfY9Sxb', path='$.wallet_id') ]}\", \"to\": \"${[ response.body.path(request='rq_PFLuMLWUYs', path='$.id') ]}\", \"amount\": 100, \"currency\": \"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Moves 100 minor units from the wallet the Deposit funded (chained from its response.wallet_id) into the second wallet. Each send generates a fresh Idempotency-Key via uuid.v4(), so re-sending creates a new transfer rather than a replay.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "${[ uuid.v4() ]}",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Transfer",
+        "sortPriority": 0.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets/transfers",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_2kNFkxf7ic",
+        "createdAt": "2026-12-01T16:55:44.079256",
+        "updatedAt": "2026-12-01T16:55:44.079256",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_yZ8HaY7QTS",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "Auth service readiness",
+        "headers": [],
+        "method": "GET",
+        "name": "Readiness Check",
+        "sortPriority": 6.0,
+        "url": "${[ auth_base_url ]}/readyz",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_d7oLas2KwX",
+        "createdAt": "2026-12-01T16:55:44.033430",
+        "updatedAt": "2026-12-01T16:55:44.033430",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_yZ8HaY7QTS",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "Auth service liveness",
+        "headers": [],
+        "method": "GET",
+        "name": "Health Check",
+        "sortPriority": 5.0,
+        "url": "${[ auth_base_url ]}/healthz",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_2387gwSD9L",
+        "createdAt": "2026-12-01T16:55:43.986965",
+        "updatedAt": "2026-12-01T16:55:43.986965",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_yZ8HaY7QTS",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "Current user via Bearer access token chained from Login",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "method": "GET",
+        "name": "Me",
+        "sortPriority": 4.0,
+        "url": "${[ auth_base_url ]}/v1/auth/me",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_XkfrpZrzHU",
+        "createdAt": "2026-12-01T16:55:43.939238",
+        "updatedAt": "2026-12-01T16:55:43.939239",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_yZ8HaY7QTS",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"refresh_token\":\"${[ response.body.path(request='rq_xYXjpN8QEv', path='$.refresh_token') ]}\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Revokes the refresh token chained from Login (204)",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Logout",
+        "sortPriority": 3.0,
+        "url": "${[ auth_base_url ]}/v1/auth/logout",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_TR3zT3kujQ",
+        "createdAt": "2026-12-01T16:55:43.892449",
+        "updatedAt": "2026-12-01T16:55:43.892449",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_yZ8HaY7QTS",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"refresh_token\":\"${[ response.body.path(request='rq_xYXjpN8QEv', path='$.refresh_token') ]}\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Rotates the token pair chained from Login",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Refresh",
+        "sortPriority": 2.0,
+        "url": "${[ auth_base_url ]}/v1/auth/refresh",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_xYXjpN8QEv",
+        "createdAt": "2026-12-01T16:55:43.846903",
+        "updatedAt": "2026-12-01T16:55:43.846903",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_yZ8HaY7QTS",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"email\":\"${[ prompt.text(label='Email', defaultValue='yuri@example.com') ]}\",\"password\":\"hunter2hunter2\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Returns an OAuth 2.0 token response. Refresh, Logout and Me chain to it.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Login",
+        "sortPriority": 1.0,
+        "url": "${[ auth_base_url ]}/v1/auth/login",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_AoBV2HTshK",
+        "createdAt": "2026-12-01T16:55:43.800161",
+        "updatedAt": "2026-12-01T16:55:43.800161",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_yZ8HaY7QTS",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"email\":\"${[ prompt.text(label='Email', defaultValue='yuri@example.com') ]}\",\"password\":\"hunter2hunter2\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Creates a user (201). Email uses uuid so re-sends don't 409.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Register User",
+        "sortPriority": 0.0,
+        "url": "${[ auth_base_url ]}/v1/auth/register",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_2mvopkbWyd",
+        "createdAt": "2026-12-01T16:55:43.754697",
+        "updatedAt": "2026-12-01T16:55:43.754697",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_ZFALxpbUeb",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "Same route without Authorization → 401 unauthenticated. Private routes need a token at the edge.",
+        "headers": [],
+        "method": "GET",
+        "name": "Get Balance · No Token (401)",
+        "sortPriority": 7.0,
+        "url": "${[ gateway_base_url ]}/v1/wallets/${[ response.body.path(request='rq_mrmGtfydWd', path='$.id') ]}/balance",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_dG6HDkec9F",
+        "createdAt": "2026-12-01T16:55:43.706523",
+        "updatedAt": "2026-12-01T16:55:43.706523",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_ZFALxpbUeb",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "Alice's balance after deposit and transfer.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_z956WHmKms', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "method": "GET",
+        "name": "Get Balance",
+        "sortPriority": 6.0,
+        "url": "${[ gateway_base_url ]}/v1/wallets/${[ response.body.path(request='rq_mrmGtfydWd', path='$.id') ]}/balance",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_kCVdeuPCvF",
+        "createdAt": "2026-12-01T16:55:43.659340",
+        "updatedAt": "2026-12-01T16:55:43.659340",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_ZFALxpbUeb",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"from\":\"${[ response.body.path(request='rq_mrmGtfydWd', path='$.id') ]}\",\"to\":\"${[ prompt.text(label='Bob wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}\",\"amount\":1500,\"currency\":\"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Pays Bob $15.00 from Alice's wallet (chained). Bob's wallet ID is a prompt; create it first with Bob's own token.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_z956WHmKms', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "${[ uuid.v4() ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "X-Request-ID",
+            "value": "alice-pays-bob",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Transfer",
+        "sortPriority": 5.0,
+        "url": "${[ gateway_base_url ]}/v1/transfers",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_PypjfD4Sp9",
+        "createdAt": "2026-12-01T16:55:43.611246",
+        "updatedAt": "2026-12-01T16:55:43.611246",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_ZFALxpbUeb",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"amount\":5000,\"currency\":\"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Deposits $50.00 into Alice's wallet. Fresh Idempotency-Key each send → new deposit, not a replay.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_z956WHmKms', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "${[ uuid.v4() ]}",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Deposit",
+        "sortPriority": 4.0,
+        "url": "${[ gateway_base_url ]}/v1/wallets/${[ response.body.path(request='rq_mrmGtfydWd', path='$.id') ]}/deposits",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_mrmGtfydWd",
+        "createdAt": "2026-12-01T16:55:43.559268",
+        "updatedAt": "2026-12-01T16:55:43.559269",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_ZFALxpbUeb",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"currency\":\"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Opens a USD wallet for Alice (201, Location header). Chains id and access_token.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_z956WHmKms', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Create Wallet",
+        "sortPriority": 3.0,
+        "url": "${[ gateway_base_url ]}/v1/wallets",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_z956WHmKms",
+        "createdAt": "2026-12-01T16:55:43.505884",
+        "updatedAt": "2026-12-01T16:55:43.505884",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_Y5gsuHViiM",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"email\":\"${[ prompt.text(label='Email', defaultValue='alice@example.com') ]}\",\"password\":\"correct horse battery staple\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Returns the OAuth token response. The wallet requests chain to its access_token.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Login",
+        "sortPriority": 0.0,
+        "url": "${[ gateway_base_url ]}/v1/auth/login",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_KngCCXCSct",
+        "createdAt": "2026-12-01T16:55:43.455019",
+        "updatedAt": "2026-12-01T16:55:43.455019",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_Y5gsuHViiM",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"email\":\"${[ prompt.text(label='Email', defaultValue='alice@example.com') ]}\",\"password\":\"correct horse battery staple\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Creates Alice (201). Email uses a prompt so re-sends don't conflict.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Register User",
+        "sortPriority": 0.0,
+        "url": "${[ gateway_base_url ]}/v1/auth/register",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_PTH3qJU2oj",
+        "createdAt": "2026-12-01T16:55:43.403669",
+        "updatedAt": "2026-12-01T16:55:43.403669",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_YA8XYCn4VA",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "Liveness probe.",
+        "headers": [],
+        "method": "GET",
+        "name": "Health Check",
+        "sortPriority": 0.0,
+        "url": "${[ gateway_base_url ]}/healthz",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      }
     ],
-    "method": "POST",
-    "name": "Create Wallet · Conflict (409)",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_FxMRNA8csU",
-    "createdAt": "2026-11-22T03:16:51.338841",
-    "updatedAt": "2026-11-22T03:16:51.338847",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_saYJ59axD6",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {},
-    "bodyType": null,
-    "description": "A random UUID that is never a wallet → 404 not_found. uuid.v4() in the URL makes every send a fresh miss.",
-    "headers": [],
-    "method": "GET",
-    "name": "Get Wallet · Not Found (404)",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets/${[ uuid.v4() ]}",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_Re54m3ytCd",
-    "createdAt": "2026-11-22T03:16:51.238704",
-    "updatedAt": "2026-11-22T03:16:51.238704",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_saYJ59axD6",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"from\": \"${[ response.body.path(request='rq_2z2sDgNkHL', path='$.id') ]}\", \"to\": \"${[ response.body.path(request='rq_YVUJw3yyeQ', path='$.id') ]}\", \"amount\": 99000000, \"currency\": \"USD\"}"
-    },
-    "bodyType": "application/json",
-    "description": "Transfers 99,000,000 minor units from a wallet with a 0 balance — under the service MaxAmount (100,000,000) but over the balance → 422 insufficient_funds. Chains two Create Wallet responses, so it runs standalone.",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     },
-     {
-      "enabled": true,
-      "name": "Idempotency-Key",
-      "value": "${[ uuid.v4() ]}",
-      "id": null
-     }
-    ],
-    "method": "POST",
-    "name": "Transfer · Insufficient Funds (422)",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets/transfers",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_YUMvyeq9Cy",
-    "createdAt": "2026-11-22T03:16:51.120921",
-    "updatedAt": "2026-11-22T03:16:51.120921",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_saYJ59axD6",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"amount\": 600, \"currency\": \"USD\"}"
-    },
-    "bodyType": "application/json",
-    "description": "Same fixed key and wallet as the previous request, amount changed 500 → 600: the fingerprint is a hash of method, path and body, so the second one gets 422 idempotency_key_reused.",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     },
-     {
-      "enabled": true,
-      "name": "Idempotency-Key",
-      "value": "yaak-demo-reused-key",
-      "id": null
-     }
-    ],
-    "method": "POST",
-    "name": "Deposit · Reused Key, Different Body (422)",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets/${[ response.body.path(request='rq_2z2sDgNkHL', path='$.id') ]}/deposits",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_qNgMez5HBz",
-    "createdAt": "2026-11-22T03:16:51.005772",
-    "updatedAt": "2026-11-22T03:16:51.005772",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_saYJ59axD6",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"amount\": 500, \"currency\": \"USD\"}"
-    },
-    "bodyType": "application/json",
-    "description": "Pair with the next request. Same fixed Idempotency-Key, different amount: whichever of the two you send second gets 422 idempotency_key_reused. Must run after Create Wallet (chained wallet id), because the first to run must succeed to store its fingerprint.",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     },
-     {
-      "enabled": true,
-      "name": "Idempotency-Key",
-      "value": "yaak-demo-reused-key",
-      "id": null
-     }
-    ],
-    "method": "POST",
-    "name": "Deposit · Reused Key, First Body",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets/${[ response.body.path(request='rq_2z2sDgNkHL', path='$.id') ]}/deposits",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_CCood9GhPX",
-    "createdAt": "2026-11-22T03:16:50.886913",
-    "updatedAt": "2026-11-22T03:16:50.886914",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_saYJ59axD6",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"amount\": 1000, \"currency\": \"USD\"}"
-    },
-    "bodyType": "application/json",
-    "description": "No Idempotency-Key header → 400 idempotency_key_required. The key check runs before the wallet is touched, so this works with any UUID path.",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     }
-    ],
-    "method": "POST",
-    "name": "Deposit · Missing Idempotency-Key (400)",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets/4e28721f-3b72-44a5-8b7a-2616b2648632/deposits",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_rpChAMgdhN",
-    "createdAt": "2026-11-22T03:16:42.053703",
-    "updatedAt": "2026-11-22T03:16:42.053703",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_ufqny2DPcc",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"from\": \"${[ response.body.path(request='rq_6jLmAvaPEt', path='$.wallet_id') ]}\", \"to\": \"${[ response.body.path(request='rq_YVUJw3yyeQ', path='$.id') ]}\", \"amount\": 100, \"currency\": \"USD\"}"
-    },
-    "bodyType": "application/json",
-    "description": "Moves 100 minor units from the wallet the Deposit funded (chained from its response.wallet_id) into the second wallet. Each send generates a fresh Idempotency-Key via uuid.v4(), so re-sending creates a new transfer rather than a replay.",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     },
-     {
-      "enabled": true,
-      "name": "Idempotency-Key",
-      "value": "${[ uuid.v4() ]}",
-      "id": null
-     }
-    ],
-    "method": "POST",
-    "name": "Transfer",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets/transfers",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_YVUJw3yyeQ",
-    "createdAt": "2026-11-22T03:16:42.002083",
-    "updatedAt": "2026-11-22T03:16:42.002083",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_ufqny2DPcc",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"owner_id\": \"${[ uuid.v4() ]}\", \"currency\": \"USD\"}"
-    },
-    "bodyType": "application/json",
-    "description": "A second wallet so the Transfer below has somewhere to send money. The Transfer chains this response via response.body.path.",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     }
-    ],
-    "method": "POST",
-    "name": "Create Wallet 2",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_ZQxFTcxiXY",
-    "createdAt": "2026-11-20T00:32:46.296481",
-    "updatedAt": "2026-11-20T00:32:46.296482",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_ufqny2DPcc",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {},
-    "bodyType": null,
-    "description": "",
-    "headers": [],
-    "method": "GET",
-    "name": "Readiness Check",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/readyz",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_c9cP8uQyKJ",
-    "createdAt": "2026-11-20T00:32:46.252861",
-    "updatedAt": "2026-11-20T00:32:46.252861",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_ufqny2DPcc",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {},
-    "bodyType": null,
-    "description": "",
-    "headers": [],
-    "method": "GET",
-    "name": "Health Check",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/healthz",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_4hgpcgr58e",
-    "createdAt": "2026-11-20T00:32:46.208875",
-    "updatedAt": "2026-11-20T00:44:00.500217",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_ufqny2DPcc",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {},
-    "bodyType": null,
-    "description": "",
-    "headers": [],
-    "method": "GET",
-    "name": "List Entries",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632', key='') ]}/entries",
-    "urlParameters": [
-     {
-      "enabled": true,
-      "name": "cursor",
-      "value": "NTk",
-      "id": "SZXq5U2c6Z"
-     },
-     {
-      "enabled": true,
-      "name": "limit",
-      "value": "2",
-      "id": "JBjJEhpp6p"
-     },
-     {
-      "enabled": true,
-      "name": "",
-      "value": "",
-      "id": "qN5bKkRWfX"
-     }
-    ],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_6jLmAvaPEt",
-    "createdAt": "2026-11-20T00:32:46.164435",
-    "updatedAt": "2026-11-20T00:39:24.108795",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_ufqny2DPcc",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"amount\":1000,\"currency\":\"USD\"}"
-    },
-    "bodyType": "application/json",
-    "description": "",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     },
-     {
-      "enabled": true,
-      "name": "Idempotency-Key",
-      "value": "${[ uuid.v4() ]}",
-      "id": null
-     }
-    ],
-    "method": "POST",
-    "name": "Deposit",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='30', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}/deposits",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_vgXkVQQNyN",
-    "createdAt": "2026-11-20T00:32:46.120113",
-    "updatedAt": "2026-11-20T00:32:46.120113",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_ufqny2DPcc",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {},
-    "bodyType": null,
-    "description": "",
-    "headers": [],
-    "method": "GET",
-    "name": "Get Balance",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}/balance",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_pbNYgvHG2b",
-    "createdAt": "2026-11-20T00:32:46.074026",
-    "updatedAt": "2026-11-20T00:32:46.074026",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_ufqny2DPcc",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {},
-    "bodyType": null,
-    "description": "",
-    "headers": [],
-    "method": "GET",
-    "name": "Get Wallet",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_2z2sDgNkHL",
-    "createdAt": "2026-11-20T00:32:46.027411",
-    "updatedAt": "2026-11-20T00:38:39.487103",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_ufqny2DPcc",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"owner_id\":\"${[ uuid.v4() ]}\",\"currency\":\"USD\"}"
-    },
-    "bodyType": "application/json",
-    "description": "",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     }
-    ],
-    "method": "POST",
-    "name": "Create Wallet",
-    "sortPriority": 0,
-    "url": "${[ wallet_base_url ]}/v1/wallets",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_hxsc19miwa",
-    "createdAt": "2026-11-22T03:21:59.063839",
-    "updatedAt": "2026-11-22T03:21:59.063839",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_kd4rhsbiax",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"email\":\"${[ prompt.text(label='Email', defaultValue='yuri@example.com') ]}\",\"password\":\"hunter2hunter2\"}"
-    },
-    "bodyType": "application/json",
-    "description": "Creates a user (201). Email uses uuid so re-sends don't 409.",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     }
-    ],
-    "method": "POST",
-    "name": "Register User",
-    "sortPriority": 0,
-    "url": "${[ auth_base_url ]}/v1/auth/register",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_247yl7ximg",
-    "createdAt": "2026-11-22T03:21:59.063839",
-    "updatedAt": "2026-11-22T03:21:59.063839",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_kd4rhsbiax",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"email\":\"${[ prompt.text(label='Email', defaultValue='yuri@example.com') ]}\",\"password\":\"hunter2hunter2\"}"
-    },
-    "bodyType": "application/json",
-    "description": "Returns an OAuth 2.0 token response. Refresh, Logout and Me chain to it.",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     }
-    ],
-    "method": "POST",
-    "name": "Login",
-    "sortPriority": 1,
-    "url": "${[ auth_base_url ]}/v1/auth/login",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_cmye2foqw9",
-    "createdAt": "2026-11-22T03:21:59.063839",
-    "updatedAt": "2026-11-22T03:21:59.063839",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_kd4rhsbiax",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"refresh_token\":\"${[ response.body.path(request='rq_247yl7ximg', path='$.refresh_token') ]}\"}"
-    },
-    "bodyType": "application/json",
-    "description": "Rotates the token pair chained from Login",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     }
-    ],
-    "method": "POST",
-    "name": "Refresh",
-    "sortPriority": 2,
-    "url": "${[ auth_base_url ]}/v1/auth/refresh",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_oyd6lphge0",
-    "createdAt": "2026-11-22T03:21:59.063839",
-    "updatedAt": "2026-11-22T03:21:59.063839",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_kd4rhsbiax",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {
-     "text": "{\"refresh_token\":\"${[ response.body.path(request='rq_247yl7ximg', path='$.refresh_token') ]}\"}"
-    },
-    "bodyType": "application/json",
-    "description": "Revokes the refresh token chained from Login (204)",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Content-Type",
-      "value": "application/json",
-      "id": null
-     }
-    ],
-    "method": "POST",
-    "name": "Logout",
-    "sortPriority": 3,
-    "url": "${[ auth_base_url ]}/v1/auth/logout",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_ki7g6v2nst",
-    "createdAt": "2026-11-22T03:21:59.063839",
-    "updatedAt": "2026-11-22T03:21:59.063839",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_kd4rhsbiax",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {},
-    "bodyType": null,
-    "description": "Current user via Bearer access token chained from Login",
-    "headers": [
-     {
-      "enabled": true,
-      "name": "Authorization",
-      "value": "Bearer ${[ response.body.path(request='rq_247yl7ximg', path='$.access_token') ]}",
-      "id": null
-     }
-    ],
-    "method": "GET",
-    "name": "Me",
-    "sortPriority": 4,
-    "url": "${[ auth_base_url ]}/v1/auth/me",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_gv8kiturqo",
-    "createdAt": "2026-11-22T03:21:59.063839",
-    "updatedAt": "2026-11-22T03:21:59.063839",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_kd4rhsbiax",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {},
-    "bodyType": null,
-    "description": "Auth service liveness",
-    "headers": [],
-    "method": "GET",
-    "name": "Health Check",
-    "sortPriority": 5,
-    "url": "${[ auth_base_url ]}/healthz",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_esg1l6mry8",
-    "createdAt": "2026-11-22T03:21:59.063839",
-    "updatedAt": "2026-11-22T03:21:59.063839",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_kd4rhsbiax",
-    "authentication": {},
-    "authenticationType": null,
-    "body": {},
-    "bodyType": null,
-    "description": "Auth service readiness",
-    "headers": [],
-    "method": "GET",
-    "name": "Readiness Check",
-    "sortPriority": 6,
-    "url": "${[ auth_base_url ]}/readyz",
-    "urlParameters": [],
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_gwHealthChec",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_gwq7sM2vTx",
-    "name": "Health Check",
-    "method": "GET",
-    "url": "${[ gateway_base_url ]}/healthz",
-    "bodyType": null,
-    "body": {},
-    "headers": [],
-    "urlParameters": [],
-    "authentication": {},
-    "authenticationType": null,
-    "description": "Liveness probe.",
-    "sortPriority": 0,
-    "createdAt": "2026-12-01T16:10:39.725013+00:00",
-    "updatedAt": "2026-12-01T16:10:39.725013+00:00",
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_gwRegisterUs",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_gwq7sM2vTx",
-    "name": "Register User",
-    "method": "POST",
-    "url": "${[ gateway_base_url ]}/v1/auth/register",
-    "bodyType": "application/json",
-    "body": {
-     "text": "{\"email\":\"${[ prompt.text(label='Email', defaultValue='alice@example.com') ]}\",\"password\":\"correct horse battery staple\"}"
-    },
-    "headers": [
-     {
-      "enabled": true,
-      "id": null,
-      "name": "Content-Type",
-      "value": "application/json"
-     }
-    ],
-    "urlParameters": [],
-    "authentication": {},
-    "authenticationType": null,
-    "description": "Creates Alice (201). Email uses a prompt so re-sends don't conflict.",
-    "sortPriority": 0,
-    "createdAt": "2026-12-01T16:10:39.725013+00:00",
-    "updatedAt": "2026-12-01T16:10:39.725013+00:00",
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_gwLogin",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_gwq7sM2vTx",
-    "name": "Login",
-    "method": "POST",
-    "url": "${[ gateway_base_url ]}/v1/auth/login",
-    "bodyType": "application/json",
-    "body": {
-     "text": "{\"email\":\"${[ prompt.text(label='Email', defaultValue='alice@example.com') ]}\",\"password\":\"correct horse battery staple\"}"
-    },
-    "headers": [
-     {
-      "enabled": true,
-      "id": null,
-      "name": "Content-Type",
-      "value": "application/json"
-     }
-    ],
-    "urlParameters": [],
-    "authentication": {},
-    "authenticationType": null,
-    "description": "Returns the OAuth token response. The wallet requests chain to its access_token.",
-    "sortPriority": 0,
-    "createdAt": "2026-12-01T16:10:39.725013+00:00",
-    "updatedAt": "2026-12-01T16:10:39.725013+00:00",
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_gwCreateWalle",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_gwq7sM2vTx",
-    "name": "Create Wallet",
-    "method": "POST",
-    "url": "${[ gateway_base_url ]}/v1/wallets",
-    "bodyType": "application/json",
-    "body": {
-     "text": "{\"currency\":\"USD\"}"
-    },
-    "headers": [
-     {
-      "enabled": true,
-      "id": null,
-      "name": "Authorization",
-      "value": "Bearer ${[ response.body.path(request='rq_gwLogin', path='$.access_token') ]}"
-     },
-     {
-      "enabled": true,
-      "id": null,
-      "name": "Content-Type",
-      "value": "application/json"
-     }
-    ],
-    "urlParameters": [],
-    "authentication": {},
-    "authenticationType": null,
-    "description": "Opens a USD wallet for Alice (201, Location header). Chains id and access_token.",
-    "sortPriority": 3,
-    "createdAt": "2026-12-01T16:10:39.725013+00:00",
-    "updatedAt": "2026-12-01T16:10:39.725013+00:00",
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_gwDeposit",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_gwq7sM2vTx",
-    "name": "Deposit",
-    "method": "POST",
-    "url": "${[ gateway_base_url ]}/v1/wallets/${[ response.body.path(request='rq_gwCreateWalle', path='$.id') ]}/deposits",
-    "bodyType": "application/json",
-    "body": {
-     "text": "{\"amount\":5000,\"currency\":\"USD\"}"
-    },
-    "headers": [
-     {
-      "enabled": true,
-      "id": null,
-      "name": "Authorization",
-      "value": "Bearer ${[ response.body.path(request='rq_gwLogin', path='$.access_token') ]}"
-     },
-     {
-      "enabled": true,
-      "id": null,
-      "name": "Content-Type",
-      "value": "application/json"
-     },
-     {
-      "enabled": true,
-      "id": null,
-      "name": "Idempotency-Key",
-      "value": "${[ uuid.v4() ]}"
-     }
-    ],
-    "urlParameters": [],
-    "authentication": {},
-    "authenticationType": null,
-    "description": "Deposits $50.00 into Alice's wallet. Fresh Idempotency-Key each send → new deposit, not a replay.",
-    "sortPriority": 4,
-    "createdAt": "2026-12-01T16:10:39.725013+00:00",
-    "updatedAt": "2026-12-01T16:10:39.725013+00:00",
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_gwTransfer",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_gwq7sM2vTx",
-    "name": "Transfer",
-    "method": "POST",
-    "url": "${[ gateway_base_url ]}/v1/transfers",
-    "bodyType": "application/json",
-    "body": {
-     "text": "{\"from\":\"${[ response.body.path(request='rq_gwCreateWalle', path='$.id') ]}\",\"to\":\"${[ prompt.text(label='Bob wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}\",\"amount\":1500,\"currency\":\"USD\"}"
-    },
-    "headers": [
-     {
-      "enabled": true,
-      "id": null,
-      "name": "Authorization",
-      "value": "Bearer ${[ response.body.path(request='rq_gwLogin', path='$.access_token') ]}"
-     },
-     {
-      "enabled": true,
-      "id": null,
-      "name": "Content-Type",
-      "value": "application/json"
-     },
-     {
-      "enabled": true,
-      "id": null,
-      "name": "Idempotency-Key",
-      "value": "${[ uuid.v4() ]}"
-     },
-     {
-      "enabled": true,
-      "id": null,
-      "name": "X-Request-ID",
-      "value": "alice-pays-bob"
-     }
-    ],
-    "urlParameters": [],
-    "authentication": {},
-    "authenticationType": null,
-    "description": "Pays Bob $15.00 from Alice's wallet (chained). Bob's wallet ID is a prompt; create it first with Bob's own token.",
-    "sortPriority": 5,
-    "createdAt": "2026-12-01T16:10:39.725013+00:00",
-    "updatedAt": "2026-12-01T16:10:39.725013+00:00",
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_gwGetBalance",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_gwq7sM2vTx",
-    "name": "Get Balance",
-    "method": "GET",
-    "url": "${[ gateway_base_url ]}/v1/wallets/${[ response.body.path(request='rq_gwCreateWalle', path='$.id') ]}/balance",
-    "bodyType": null,
-    "body": {},
-    "headers": [
-     {
-      "enabled": true,
-      "id": null,
-      "name": "Authorization",
-      "value": "Bearer ${[ response.body.path(request='rq_gwLogin', path='$.access_token') ]}"
-     }
-    ],
-    "urlParameters": [],
-    "authentication": {},
-    "authenticationType": null,
-    "description": "Alice's balance after deposit and transfer.",
-    "sortPriority": 6,
-    "createdAt": "2026-12-01T16:10:39.725013+00:00",
-    "updatedAt": "2026-12-01T16:10:39.725013+00:00",
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   },
-   {
-    "model": "http_request",
-    "id": "rq_gwNoToken",
-    "workspaceId": "wk_m5aYm5knGr",
-    "folderId": "fl_gwq7sM2vTx",
-    "name": "Get Balance · No Token (401)",
-    "method": "GET",
-    "url": "${[ gateway_base_url ]}/v1/wallets/${[ response.body.path(request='rq_gwCreateWalle', path='$.id') ]}/balance",
-    "bodyType": null,
-    "body": {},
-    "headers": [],
-    "urlParameters": [],
-    "authentication": {},
-    "authenticationType": null,
-    "description": "Same route without Authorization → 401 unauthenticated. Private routes need a token at the edge.",
-    "sortPriority": 7,
-    "createdAt": "2026-12-01T16:10:39.725013+00:00",
-    "updatedAt": "2026-12-01T16:10:39.725013+00:00",
-    "settingSendCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingStoreCookies": {
-     "enabled": false,
-     "value": true
-    },
-    "settingValidateCertificates": {
-     "enabled": false,
-     "value": true
-    },
-    "settingFollowRedirects": {
-     "enabled": false,
-     "value": true
-    },
-    "settingRequestTimeout": {
-     "enabled": false,
-     "value": 0
-    },
-    "settingHttpVersion": {
-     "enabled": false,
-     "value": "auto"
-    }
-   }
-  ],
-  "grpcRequests": [],
-  "websocketRequests": []
- }
+    "grpcRequests": [],
+    "websocketRequests": []
+  }
 }

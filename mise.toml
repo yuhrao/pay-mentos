@@ -22,13 +22,22 @@ AUTH_PRIVATE_KEY_FILE_PATH = 'secrets/auth_ed25519.pem'
 WALLET_AUTH_PUB_KEY_FILE_PATH = 'secrets/auth_ed25519.pub.pem'
 
 [tasks."docs:yaak:sync"]
-description = "Watch docs/yaak-paymentos.json and import its changes into the live Yaak Pay-mentos workspace (wk_QiQzXXj8Rs)"
+description = "Sync docs/yaak-paymentos.json into the live Yaak Pay-mentos workspace (wk_QiQzXXj8Rs by default) — reconciles via the yaak CLI (import would duplicate)"
+usage = '''
+arg "[workspace_id]" help="Yaak workspace ID to sync into (default: the Pay-mentos workspace)"
+'''
+run = 'python3 scripts/yaak-sync.py "docs/yaak-paymentos.json" --workspace-id "${usage_workspace_id:-wk_QiQzXXj8Rs}"'
 
+[tasks."docs:yaak:watch"]
+description = "Watch docs/yaak-paymentos.json and re-sync its changes into the live Yaak Pay-mentos workspace"
+usage = '''
+arg "[workspace_id]" help="Yaak workspace ID to sync into (default: the Pay-mentos workspace)"
+'''
 run = '''
 watchexec \
   --watch "docs/yaak-paymentos.json" \
   --debounce 200ms \
-  -- yaak import --workspace-id "${usage_workspace_id:-wk_QiQzXXj8Rs}" "docs/yaak-paymentos.json"
+  -- mise run docs:yaak:sync "${usage_workspace_id:-wk_QiQzXXj8Rs}"
 '''
 
 [tasks."wallet:run"]
