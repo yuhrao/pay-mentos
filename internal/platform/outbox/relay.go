@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 	"uuid"
 
@@ -76,4 +77,74 @@ func (r *Relay) PublishBatch(ctx context.Context) (int, error) {
 		return 0, fmt.Errorf("outbox: mark published: %w", err)
 	}
 	return len(published), pubErr
+}
+
+func (r *Relay) Run(ctx context.Context) {
+	r.logger.Info("outbox relay started", "batch_size", r.BatchSize)
+	wake := make(chan struct{}, 1)
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	wg.Go(func() {
+		r.listen(ctx, wake)
+	})
+
+	const minWait = 50 * time.Millisecond
+	wait := minWait
+
+	for {
+		n, err := r.PublishBatch(ctx)
+		if err != nil && ctx.Err() == nil {
+			r.logger.Warn("outbox relay: publish failed, will retry", "err", err)
+		}
+		if n == r.BatchSize {
+			wait = minWait
+			continue
+		}
+
+		select {
+		case <-ctx.Done():
+			return
+		case <-wake:
+			wait = minWait
+		case <-time.After(wait):
+			wait = min(wait*2, r.MaxWait)
+		}
+	}
+}
+
+func (r *Relay) listen(ctx context.Context, wake chan<- struct{}) {
+	for ctx.Err() == nil {
+		err := r.waitForNotifications(ctx, wake)
+		if ctx.Err() != nil {
+			return
+		}
+		r.logger.Warn("outbox relay: listen failed, polling only", "err", err)
+		select {
+		case <-ctx.Done():
+		case <-time.After(5 * time.Second):
+		}
+	}
+}
+
+func (r *Relay) waitForNotifications(ctx context.Context, wake chan<- struct{}) error {
+	pc, err := r.pool.Acquire(ctx)
+	if err != nil {
+		return err
+	}
+	conn := pc.Hijack()
+	defer conn.Close(context.Background())
+
+	if _, err := conn.Exec(ctx, "LISTEN outbox"); err != nil {
+		return err
+	}
+
+	for {
+		if _, err := conn.WaitForNotification(ctx); err != nil {
+			return err
+		}
+		select {
+		case wake <- struct{}{}:
+		default: // A wake-up is already waiting
+		}
+	}
 }
