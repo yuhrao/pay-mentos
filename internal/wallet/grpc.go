@@ -41,6 +41,10 @@ func toGRPCV1Money(m Money) *walletv1.Money {
 	return &walletv1.Money{AmountMinor: m.Amount, Currency: m.Currency}
 }
 
+func fromGRPCMoneyV1(m *walletv1.Money) Money {
+	return Money{Amount: m.GetAmountMinor(), Currency: m.GetCurrency()}
+}
+
 func walletPB(acc Account) *walletv1.Wallet {
 	grpcWallet := &walletv1.Wallet{
 		Id:         acc.ID.String(),
@@ -99,60 +103,74 @@ func (s *GRPCServer) GetBalance(
 	}, nil
 }
 
-func (s *GRPCServer) Transfer(
-	ctx context.Context, req *walletv1.TransferRequest,
-) (*walletv1.TransferResponse, error) {
-	key, err := transferKey(ctx, req)
+// Runs once per idempotency key, as the caller, and decodes the stored response
+// into out: a first answer and a replay take the same path
+func (s *GRPCServer) once(
+	ctx context.Context,
+	value string,
+	req, out proto.Message,
+	do func(svc *Service) (proto.Message, error),
+) error {
+	key, err := requestKey(ctx, value, req)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	amount := Money{
-		Amount:   req.GetAmount().GetAmountMinor(),
-		Currency: req.GetAmount().GetCurrency(),
-	}
-
 	stored, err := s.keys.Run(ctx, key, func(tx pgx.Tx) (idempotency.Response, error) {
-		tr, err := s.svc.AsUser(caller(ctx)).WithTx(tx).Transfer(ctx, req.GetFromWalletId(), req.GetToWalletId(), amount)
+		resp, err := do(s.svc.AsUser(caller(ctx)).WithTx(tx))
 		if err != nil {
 			return idempotency.Response{}, err
 		}
-
-		// The response is stored in protobuf encoding, with the gRPC status
-		// code in place of the HTTP status the REST API stores.
-		body, err := proto.Marshal(&walletv1.TransferResponse{
-			TransactionId: tr.TransactionID.String(),
-			FromWalletId:  tr.From.String(),
-			ToWalletId:    tr.To.String(),
-			Amount:        toGRPCV1Money(tr.Amount),
-			CreateTime:    timestamppb.New(tr.CreatedAt),
-		})
-		return idempotency.Response{Status: int(codes.OK), Body: body}, err
+		body, err := proto.Marshal(resp)
+		return idempotency.Response{
+			Status: int(codes.OK),
+			Body:   body,
+		}, err
 	})
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	if stored.Replayed {
 		_ = grpc.SetHeader(ctx, metadata.Pairs("idempotent-replayed", "true"))
 	}
 
-	// A first answer and a replay decode from the same stored bytes.
+	if err := proto.Unmarshal(stored.Body, out); err != nil {
+		return fmt.Errorf("decode stored response: %w", err)
+	}
+
+	return nil
+}
+
+func (s *GRPCServer) Transfer(
+	ctx context.Context, req *walletv1.TransferRequest,
+) (*walletv1.TransferResponse, error) {
+	amount := fromGRPCMoneyV1(req.GetAmount())
 	resp := &walletv1.TransferResponse{}
-	if err := proto.Unmarshal(stored.Body, resp); err != nil {
-		return nil, fmt.Errorf("decode stored response: %w", err)
+	err := s.once(ctx, req.GetIdempotencyKey(), req, resp, func(svc *Service) (proto.Message, error) {
+		tr, err := svc.Transfer(ctx, req.GetFromWalletId(), req.GetToWalletId(), amount)
+		if err != nil {
+			return nil, err
+		}
+
+		return &walletv1.TransferResponse{
+			TransactionId: tr.TransactionID.String(),
+			FromWalletId:  tr.From.String(),
+			ToWalletId:    tr.To.String(),
+			Amount:        toGRPCV1Money(tr.Amount),
+			CreateTime:    timestamppb.New(tr.CreatedAt),
+		}, nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	return resp, nil
 }
 
-// transferKey scopes the key to the user the caller acts for, and
-// fingerprints the whole request.
-func transferKey(ctx context.Context, req *walletv1.TransferRequest) (idempotency.Key, error) {
+func requestKey(ctx context.Context, value string, req proto.Message) (idempotency.Key, error) {
 	user, ok := authn.UserID(ctx)
 	if !ok {
 		return idempotency.Key{}, authn.ErrMissingToken
 	}
-
-	value := req.GetIdempotencyKey()
 	if value == "" || len(value) > 255 {
 		var v apperr.ValidationError
 		v.Add("idempotency_key", "must be 1 to 255 characters")
@@ -164,7 +182,10 @@ func transferKey(ctx context.Context, req *walletv1.TransferRequest) (idempotenc
 	if err != nil {
 		return idempotency.Key{}, err
 	}
-	fp, err := idempotency.Fingerprint("gRPC", walletv1.WalletService_Transfer_FullMethodName, body)
+
+	method, _ := grpc.Method(ctx)
+
+	fp, err := idempotency.Fingerprint("gRPC", method, body)
 	if err != nil {
 		return idempotency.Key{}, err
 	}
