@@ -26,6 +26,18 @@ import (
 // version is stamped at build time: go build -ldflags "-X main.version=vX.Y.Z"
 var version = "dev"
 
+// protectedMux wraps route registration with the token verifier.
+type protectedMux struct {
+	mux interface {
+		Handle(pattern string, handler http.Handler)
+	}
+	verifier *authn.Verifier
+}
+
+func (p protectedMux) Handle(pattern string, handler http.Handler) {
+	p.mux.Handle(pattern, p.verifier.Require(handler))
+}
+
 func main() {
 	cfg, err := loadconfig(config.New(os.LookupEnv))
 	if err != nil {
@@ -85,8 +97,11 @@ func main() {
 
 	svc := wallet.NewService(wallet.NewStore(pool))
 	idepotencyStore := idempotency.NewStore(pool, rdb)
-	wallet.NewHandler(svc, idepotencyStore).Register(httpServer)
-	httpServer.Handle("/v1/", verifier.Require(httpServer))
+	// Wrap each route's registration so every wallet endpoint is protected.
+	// Registering a broad "/v1/" pattern around specific routes doesn't work:
+	// the ServeMux prefers the more specific patterns, which then bypass the
+	// verifier and see no user ID in context.
+	wallet.NewHandler(svc, idepotencyStore).Register(protectedMux{mux: httpServer, verifier: verifier})
 
 	var grpcOptions []grpcx.ServerOption
 	if cfg.Env == "development" {
