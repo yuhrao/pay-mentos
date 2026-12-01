@@ -207,6 +207,10 @@ USERS="${usage_users}" DEPOSITS_PER_WALLET="${usage_deposits}" TRANSFERS_PER_USE
 description = "Stops the development environment"
 run = "docker compose up --wait -d"
 
+[tasks."dev:restart:containers"]
+description = "Rebuilds and restarts the app services (everything but db, redis, nats)"
+run = "docker compose up --wait --force-recreate -d auth wallet gateway"
+
 [tasks."dev:stop"]
 description = "Stops the development environment removing volumes"
 run = "docker compose down -v"
