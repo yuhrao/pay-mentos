@@ -1,0 +1,60 @@
+package walletevents
+
+import (
+	"strings"
+	"time"
+	"uuid"
+
+	"github.com/nats-io/nats.go/jetstream"
+)
+
+const Stream = "WALLET"
+
+const (
+	WalletCreated     = "wallet.wallet.created.v1"
+	DepositCompleted  = "wallet.deposit.completed.v1"
+	TransferCompleted = "wallet.transfer.completed.v1"
+)
+
+func Subject(t string) string {
+	return "wallet.events." + strings.TrimPrefix(t, "wallet.")
+}
+
+func StreamConfig(replicas int) jetstream.StreamConfig {
+	return jetstream.StreamConfig{
+		Name:        Stream,
+		Description: "Everything that happens to a wallet",
+		Subjects:    []string{"wallet.events.>"},
+		Storage:     jetstream.FileStorage,
+		Replicas:    replicas,
+		Retention:   jetstream.LimitsPolicy,
+		MaxAge:      30 * 24 * time.Hour,
+		MaxBytes:    1 << 30,
+		Discard:     jetstream.DiscardOld,
+		Duplicates:  10 * time.Minute,
+	}
+}
+
+type Wallet struct {
+	ID       uuid.UUID
+	OwnerID  uuid.UUID
+	Currency string
+}
+
+// Deposit is the data of a deposit.completed event: money came into a wallet
+// from outside.
+type Deposit struct {
+	TransactionID uuid.UUID
+	Wallet        Wallet
+	Amount        int64
+}
+
+// Transfer is the data of a transfer.completed event: money moved from one
+// wallet to another.
+type Transfer struct {
+	TransactionID uuid.UUID
+	From          Wallet
+	To            Wallet
+	Amount        int64
+}
+
