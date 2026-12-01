@@ -5,6 +5,8 @@
 "go:google.golang.org/grpc/cmd/protoc-gen-go-grpc" = "v1.6.2"
 watchexec = "2.7.0"
 buf = "latest"
+gofumpt = "latest"
+golangci-lint = "latest"
 
 
 [vars]
@@ -132,6 +134,15 @@ description = "Lint and generate Go code from protobuf definitions with buf"
 run = '''
 buf lint
 buf generate
+'''
+
+[tasks.lint]
+description = "Format and lint Go and proto files"
+run = '''
+gofumpt -w .
+golangci-lint run
+buf format -w
+buf lint
 '''
 
 [tasks."gen:all"]
