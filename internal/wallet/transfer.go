@@ -31,7 +31,9 @@ func (store *Store) Transfer(ctx context.Context, from, to uuid.UUID, amount int
 	var posted Transaction
 
 	err := store.inTx(ctx, func(queries *walletdb.Queries) error {
-		lockAccounts(ctx, queries, from, to)
+		if err := lockAccounts(ctx, queries, from, to); err != nil {
+			return err
+		}
 
 		bal, err := queries.GetAccountBalance(ctx, from)
 		if err != nil {
