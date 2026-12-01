@@ -41,6 +41,28 @@ func toGRPCV1Money(m Money) *walletv1.Money {
 	return &walletv1.Money{AmountMinor: m.Amount, Currency: m.Currency}
 }
 
+func walletPB(acc Account) *walletv1.Wallet {
+	grpcWallet := &walletv1.Wallet{
+		Id:         acc.ID.String(),
+		Currency:   acc.Currency,
+		CreateTime: timestamppb.New(acc.CreatedAt),
+	}
+
+	if acc.OwnerID != nil {
+		grpcWallet.OwnerId = acc.OwnerID.String()
+	}
+	return grpcWallet
+}
+
+func (s *GRPCServer) CreateWallet(ctx context.Context, req *walletv1.CreateWalletRequest) (*walletv1.CreateWalletResponse, error) {
+	acc, err := s.svc.CreateWallet(ctx, caller(ctx).String(), req.Currency)
+	if err != nil {
+		return nil, err
+	}
+
+	return &walletv1.CreateWalletResponse{Wallet: walletPB(acc)}, nil
+}
+
 func (s *GRPCServer) GetWallet(
 	ctx context.Context, req *walletv1.GetWalletRequest,
 ) (*walletv1.GetWalletResponse, error) {
@@ -53,16 +75,7 @@ func (s *GRPCServer) GetWallet(
 		return nil, err
 	}
 
-	grpcWallet := &walletv1.Wallet{
-		Id:         acc.ID.String(),
-		Currency:   acc.Currency,
-		CreateTime: timestamppb.New(acc.CreatedAt),
-	}
-
-	if acc.OwnerID != nil {
-		grpcWallet.OwnerId = acc.OwnerID.String()
-	}
-	return &walletv1.GetWalletResponse{Wallet: grpcWallet}, nil
+	return &walletv1.GetWalletResponse{Wallet: walletPB(acc)}, nil
 }
 
 func (s *GRPCServer) GetBalance(
