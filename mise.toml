@@ -167,7 +167,7 @@ ls -l secrets
 
 [task_templates."test"]
 description = "Run wallet tests: mise run test [package] (all tests with ./... by default)"
-env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}", GOFLAGS = "" }
+env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}", NATS_TEST_URL = "nats://localhost:4222", GOFLAGS = "" }
 usage = '''
 arg "[package]" help="Package pattern to test (e.g. ./internal/wallet)"
 '''
