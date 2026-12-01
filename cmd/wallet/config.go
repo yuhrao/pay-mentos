@@ -19,6 +19,8 @@ type Config struct {
 	DBMaxConns        int
 	RedisURL          string
 	PublicKeyFilePath string
+	NATSURL           string
+	NATSReplicas      int
 }
 
 func loadconfig(env *config.Env) (Config, error) {
@@ -32,6 +34,8 @@ func loadconfig(env *config.Env) (Config, error) {
 		DBMaxConns:        env.Int("WALLET_DB_MAX_CONNS", 10),
 		RedisURL:          env.String("WALLET_REDIS_URL", "redis://localhost:6379/0"),
 		PublicKeyFilePath: env.Required("WALLET_AUTH_PUB_KEY_FILE_PATH"),
+		NATSURL:           env.String("WALLET_NATS_URL", "nats://localhost:4222"),
+		NATSReplicas:      env.Int("WALLET_NATS_REPLICAS", 1),
 	}
 
 	format := "text"
@@ -43,6 +47,10 @@ func loadconfig(env *config.Env) (Config, error) {
 
 	if cfg.DBMaxConns < 1 || cfg.DBMaxConns > 100 {
 		env.Invalid("WALLET_DB_MAX_CONNS", "must be between 1 and 100")
+	}
+
+	if cfg.NATSReplicas < 1 || cfg.NATSReplicas > 5 {
+		env.Invalid("WALLET_NATS_REPLICAS", "must be between 1 and 5")
 	}
 
 	return cfg, env.Err()

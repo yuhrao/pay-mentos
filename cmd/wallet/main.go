@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/nats-io/nats.go/jetstream"
+
 	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/config"
@@ -17,9 +19,12 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/platform/idempotency"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
+	"github.com/yuhrao/paymentos/internal/platform/natsx"
+	"github.com/yuhrao/paymentos/internal/platform/outbox"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
 	"github.com/yuhrao/paymentos/internal/platform/redis"
 	"github.com/yuhrao/paymentos/internal/wallet"
+	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 	"google.golang.org/grpc"
 )
 
@@ -69,6 +74,23 @@ func main() {
 	} else {
 		logger.Info("connected to redis")
 	}
+
+	// NATS must be there when we start: the stream has to exist.
+	nc, err := natsx.Connect(cfg.NATSURL, "wallet", logger)
+	if err != nil {
+		logger.Error("connect to nats", "err", err)
+		os.Exit(1)
+	}
+	logger.Info("connected to nats", "url", nc.ConnectedUrl())
+	js, err := jetstream.New(nc)
+	if err != nil {
+		logger.Error("jetstream", "err", err)
+		os.Exit(1)
+	}
+	if err := natsx.EnsureStream(context.Background(), js, walletevents.StreamConfig(cfg.NATSReplicas)); err != nil {
+		logger.Error("create stream", "err", err)
+		os.Exit(1)
+	}
 	pub, err := authn.ReadPublicKey(cfg.PublicKeyFilePath)
 	if err != nil {
 		logger.Error("read auth public key", "err", err)
@@ -109,7 +131,10 @@ func main() {
 	}
 	grpcSrv := grpcx.NewServer(cfg.GRPCAddr, logger, verifier, grpcOptions...)
 	grpcSrv.RegisterServerService(func(s *grpc.Server) {
-		walletv1.RegisterWalletServiceServer(s, wallet.NewGRPCServer(svc, idepotencyStore))
+		walletGRPCSrv := wallet.NewGRPCServiceServer(svc, idepotencyStore)
+		walletGRPCSrv.Events = js
+
+		walletv1.RegisterWalletServiceServer(s, walletGRPCSrv)
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -117,6 +142,12 @@ func main() {
 	defer stop()
 
 	go idepotencyStore.Cleanup(ctx, time.Hour)
+
+	relayCtx, stopRelay := context.WithCancel(context.Background())
+	var relayWg sync.WaitGroup
+	relayWg.Go(func() {
+		outbox.NewRelay(pool, js, logger).Run(relayCtx)
+	})
 
 	httpServer.Start()
 	grpcSrv.Start()
@@ -138,9 +169,15 @@ func main() {
 
 	wg.Wait()
 
-	logger.Info("server stopped")
+	logger.Info("servers stopped")
 
+	stopRelay()
+	relayWg.Wait()
+	logger.Info("outbox relay stopped")
+
+	// Close the connections last: requests that were still finishing needed them.
+	nc.Close()
 	pool.Close()
 	_ = rdb.Close()
-	logger.Info("database pool and redis client closed")
+	logger.Info("nats, database pool and redis client closed")
 }
