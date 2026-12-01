@@ -5,8 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 // An Event is a fact: something that happened in one of our services. The
@@ -27,7 +26,7 @@ func New(typ string, aggregate uuid.UUID, data any) (Event, error) {
 	}
 	return Event{
 		// Version 7 UUIDs start with a timestamp, so they sort by time.
-		ID:          uuid.Must(uuid.NewV7()),
+		ID:          uuid.NewV7(),
 		Type:        typ,
 		AggregateID: aggregate,
 		OccurredAt:  time.Now().UTC(),
