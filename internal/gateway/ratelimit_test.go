@@ -6,8 +6,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	goredis "github.com/redis/go-redis/v9"
 	"github.com/yuhrao/paymentos/internal/gateway"
 	"github.com/yuhrao/paymentos/internal/platform/redis"
@@ -31,7 +31,7 @@ func testRedis(t *testing.T) *goredis.Client {
 func TestLimiter(t *testing.T) {
 	t.Parallel()
 	l := gateway.NewLimiter(testRedis(t), 3, time.Minute)
-	key := uuid.NewString() // a bucket of our own
+	key := uuid.New().String() // a bucket of our own
 
 	// A full bucket: three requests at once, then a refusal. A token comes
 	// back every twenty seconds.
@@ -54,7 +54,7 @@ func TestLimiter(t *testing.T) {
 func TestLimiterIsAtomic(t *testing.T) {
 	t.Parallel()
 	l := gateway.NewLimiter(testRedis(t), 10, time.Hour)
-	key := uuid.NewString()
+	key := uuid.New().String()
 
 	// Fifty requests at once, like fifty gateways: exactly ten get a token.
 	var allowed atomic.Int32
