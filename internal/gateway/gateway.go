@@ -1,0 +1,84 @@
+package gateway
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+	"github.com/yuhrao/paymentos/internal/platform/authn"
+	"github.com/yuhrao/paymentos/internal/platform/httpx"
+	"github.com/yuhrao/paymentos/internal/wallet/walletclient"
+)
+
+type Config struct {
+	AuthURL   *url.URL
+	Wallet    *walletclient.Client
+	Verifier  *authn.Verifier
+	Redis     *redis.Client
+	IPLimit   int
+	UserLimit int
+	Origins   []string
+	Logger    *slog.Logger
+}
+
+const (
+	authTimeout   = 5 * time.Second
+	walletTimeout = 3 * time.Second
+)
+
+func New(cfg Config) http.Handler {
+	limiterByIP := NewLimiter(cfg.Redis, cfg.IPLimit, time.Minute).Middleware(clientIP)
+	limiterByUser := NewLimiter(cfg.Redis, cfg.UserLimit, time.Minute).Middleware(userID)
+
+	publicMiddleware := func(d time.Duration, h http.Handler) http.Handler {
+		return httpx.Chain(h, limiterByIP, timeout(d))
+	}
+
+	privateMiddleware := func(d time.Duration, h http.Handler) http.Handler {
+		return httpx.Chain(h, cfg.Verifier.Require, limiterByUser, timeout(d))
+	}
+
+	mux := httpx.NewHTTPServer("", cfg.Logger,
+		httpx.WithMiddleware(cors(cfg.Origins)),
+		httpx.WithMiddleware(limitBody(64<<10)),
+	)
+
+	auth := newProxy(cfg.AuthURL)
+	mux.Handle("POST /v1/auth/register", publicMiddleware(authTimeout, auth))
+	mux.Handle("POST /v1/auth/login", publicMiddleware(authTimeout, auth))
+	mux.Handle("POST /v1/auth/refresh", publicMiddleware(authTimeout, auth))
+	mux.Handle("/v1/auth/", privateMiddleware(authTimeout, auth))
+
+	wallet := &walletAPI{client: cfg.Wallet}
+	mux.Handle("POST /v1/wallets", privateMiddleware(walletTimeout, rpc(wallet.create)))
+	mux.Handle("GET /v1/wallets/{id}", privateMiddleware(walletTimeout, rpc(wallet.get)))
+	mux.Handle("GET /v1/wallets/{id}/balance", privateMiddleware(walletTimeout, rpc(wallet.balance)))
+	mux.Handle("POST /v1/wallets/{id}/deposits", privateMiddleware(walletTimeout, rpc(wallet.deposit)))
+	mux.Handle("POST /v1/transfers", privateMiddleware(walletTimeout, rpc(wallet.transfer)))
+
+	return mux
+}
+
+// timeout gives each request a deadline, which its context carries upstream.
+func timeout(d time.Duration) httpx.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx, cancel := context.WithTimeout(r.Context(), d)
+			defer cancel()
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+// limitBody caps request bodies at n bytes, the proxied ones too.
+func limitBody(n int64) httpx.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			r.Body = http.MaxBytesReader(w, r.Body, n)
+			next.ServeHTTP(w, r)
+		})
+	}
+}
