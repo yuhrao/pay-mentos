@@ -40,6 +40,12 @@ description = "runs the auth app"
 extends = "service:run"
 vars = { service = "auth" }
 
+[tasks."gateway:run"]
+description = "runs the gateway app"
+extends = "service:run"
+vars = { service = "gateway" }
+env = { GATEWAY_AUTH_PUBLIC_KEY_FILE = "secrets/auth_ed25519.pub.pem" }
+
 [task_templates."service:run"]
 description = "Build and run a cmd/<service> binary: vars = { service }"
 run = '''
