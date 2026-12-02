@@ -38,7 +38,7 @@ func (r *Relay) PublishBatch(ctx context.Context) (int, error) {
 		return 0, fmt.Errorf("outbox: begin: %w", err)
 	}
 
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	// FOR UPDATE locks the rows until we commit. SKIP LOCKED passes over rows
 	// another relay has locked, so several instances share the work, and
@@ -132,7 +132,7 @@ func (r *Relay) waitForNotifications(ctx context.Context, wake chan<- struct{}) 
 		return err
 	}
 	conn := pc.Hijack()
-	defer conn.Close(context.Background())
+	defer func() { _ = conn.Close(context.Background()) }()
 
 	if _, err := conn.Exec(ctx, "LISTEN outbox"); err != nil {
 		return err

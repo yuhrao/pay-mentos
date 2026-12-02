@@ -62,7 +62,7 @@ func run(logger *slog.Logger) error {
 		if err := json.Unmarshal(msg.Data(), &evt); err != nil {
 			// It will never decode: don't send it again.
 			logger.Error("bad event, skipping it", "subject", msg.Subject(), "err", err)
-			msg.Term()
+			_ = msg.Term()
 			return
 		}
 		meta, err := msg.Metadata()
@@ -71,7 +71,7 @@ func run(logger *slog.Logger) error {
 		}
 		fmt.Printf("#%d %s %s about %s (delivery %d)\n", meta.Sequence.Stream,
 			evt.OccurredAt.Format(time.TimeOnly), evt.Type, evt.AggregateID, meta.NumDelivered)
-		msg.Ack()
+		_ = msg.Ack()
 	})
 	if err != nil {
 		return fmt.Errorf("consume: %w", err)

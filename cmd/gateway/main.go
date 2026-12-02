@@ -90,7 +90,7 @@ func main() {
 		logger.Error("shutdown failed", "err", err)
 	}
 	logger.Info("server stopped")
-	wallet.Close()
+	_ = wallet.Close()
 	_ = rdb.Close()
 	logger.Info("wallet and redis clients closed")
 }

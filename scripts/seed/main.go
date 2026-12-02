@@ -88,15 +88,6 @@ func envOrCurrencies(name string, fallback []string) []string {
 	return fallback
 }
 
-func fail(err error) {
-	failMu.Lock()
-	failed++
-	if failed <= 20 {
-		slog.Warn("request failed", "err", err)
-	}
-	failMu.Unlock()
-}
-
 func request(url string, body any, headers map[string]string, out any) error {
 	var payload io.Reader
 	if body != nil {
@@ -118,7 +109,7 @@ func request(url string, body any, headers map[string]string, out any) error {
 	if err != nil {
 		return err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(res.Body, 200))
 		warn(url, res, string(body))

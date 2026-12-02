@@ -58,7 +58,7 @@ func TestEventsCommitWithTheMoney(t *testing.T) {
 	if _, err := svc.WithTx(tx).Transfer(t.Context(), alice.String(), bob.String(), usd(200)); err != nil {
 		t.Fatalf("transfer in tx: %v", err)
 	}
-	tx.Rollback(t.Context())
+	_ = tx.Rollback(t.Context())
 
 	evts := outboxEvents(t, pool, alice)
 	types := make([]string, len(evts))

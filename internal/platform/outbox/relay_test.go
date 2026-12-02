@@ -66,7 +66,7 @@ func newStream(t *testing.T) (jetstream.JetStream, jetstream.Stream, string) {
 	if err != nil {
 		t.Fatalf("create stream: %v", err)
 	}
-	t.Cleanup(func() { js.DeleteStream(context.Background(), name) })
+	t.Cleanup(func() { _ = js.DeleteStream(context.Background(), name) })
 	return js, stream, name
 }
 
