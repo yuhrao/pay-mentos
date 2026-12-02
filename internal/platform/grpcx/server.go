@@ -18,30 +18,44 @@ type ServerOption func(s *Server)
 
 func WithReflection() ServerOption {
 	return func(s *Server) {
-		reflection.Register(s.server)
+		s.withReflection = true
+	}
+}
+
+// WithPublicServices marks services tokens are skipped for: machines call
+// them, and their requests name the user they act for.
+func WithPublicServices(names ...string) ServerOption {
+	return func(s *Server) {
+		s.public = append(s.public, names...)
 	}
 }
 
 type Server struct {
-	addr         string
-	logger       *slog.Logger
-	healthServer *health.Server
-	server       *grpc.Server
+	addr           string
+	logger         *slog.Logger
+	healthServer   *health.Server
+	server         *grpc.Server
+	public         []string // services that skip access tokens: machines call them
+	withReflection bool
 }
 
 func NewServer(addr string, logger *slog.Logger, verifier *authn.Verifier, options ...ServerOption) *Server {
-	public := healthpb.Health_ServiceDesc.ServiceName
 	s := &Server{
 		addr:         addr,
 		logger:       logger,
 		healthServer: health.NewServer(),
-		server: grpc.NewServer(grpc.ChainUnaryInterceptor(
-			RequestID, Log(logger), Recover(logger), Errors, verifier.UnaryInterceptor(public),
-		)),
+		public:       []string{healthpb.Health_ServiceDesc.ServiceName},
 	}
-	healthpb.RegisterHealthServer(s.server, s.healthServer)
+	// Options first: they may add public services, and need the server below.
 	for _, opt := range options {
 		opt(s)
+	}
+	s.server = grpc.NewServer(grpc.ChainUnaryInterceptor(
+		RequestID, Log(logger), Recover(logger), Errors, verifier.UnaryInterceptor(s.public...),
+	))
+	healthpb.RegisterHealthServer(s.server, s.healthServer)
+	if s.withReflection {
+		reflection.Register(s.server)
 	}
 	return s
 }

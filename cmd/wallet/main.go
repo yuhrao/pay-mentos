@@ -125,7 +125,10 @@ func main() {
 	// verifier and see no user ID in context.
 	wallet.NewHandler(svc, idepotencyStore).Register(protectedMux{mux: httpServer, verifier: verifier})
 
-	var grpcOptions []grpcx.ServerOption
+	// The hold service is machine-to-machine: calls carry no token, and the
+	// requests name the user they act for instead.
+	noToken := []string{walletv1.HoldService_ServiceDesc.ServiceName}
+	grpcOptions := []grpcx.ServerOption{grpcx.WithPublicServices(noToken...)}
 	if cfg.Env == "development" {
 		grpcOptions = append(grpcOptions, grpcx.WithReflection())
 	}
