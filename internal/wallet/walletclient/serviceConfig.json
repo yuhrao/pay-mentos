@@ -18,7 +18,8 @@
     {
       "name": [
         { "service": "wallet.v1.WalletService", "method": "Transfer" },
-        { "service": "wallet.v1.WalletService", "method": "Deposit" }
+        { "service": "wallet.v1.WalletService", "method": "Deposit" },
+        { "service": "wallet.v1.HoldService" }
       ],
       "retryPolicy": {
         "maxAttempts": 3,

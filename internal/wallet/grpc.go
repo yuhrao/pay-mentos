@@ -50,7 +50,7 @@ func fromGRPCMoneyV1(m *walletv1.Money) Money {
 	return Money{Amount: m.GetAmountMinor(), Currency: m.GetCurrency()}
 }
 
-func walletPB(acc Account) *walletv1.Wallet {
+func toGRPCWallet(acc Account) *walletv1.Wallet {
 	grpcWallet := &walletv1.Wallet{
 		Id:         acc.ID.String(),
 		Currency:   acc.Currency,
@@ -69,7 +69,7 @@ func (s *GRPCServer) CreateWallet(ctx context.Context, req *walletv1.CreateWalle
 		return nil, err
 	}
 
-	return &walletv1.CreateWalletResponse{Wallet: walletPB(acc)}, nil
+	return &walletv1.CreateWalletResponse{Wallet: toGRPCWallet(acc)}, nil
 }
 
 func (s *GRPCServer) GetWallet(
@@ -84,7 +84,7 @@ func (s *GRPCServer) GetWallet(
 		return nil, err
 	}
 
-	return &walletv1.GetWalletResponse{Wallet: walletPB(acc)}, nil
+	return &walletv1.GetWalletResponse{Wallet: toGRPCWallet(acc)}, nil
 }
 
 func (s *GRPCServer) GetBalance(

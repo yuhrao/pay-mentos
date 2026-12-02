@@ -17,6 +17,7 @@ var serviceConfig string
 
 type Client struct {
 	walletv1.WalletServiceClient
+	walletv1.HoldServiceClient
 	conn *grpc.ClientConn
 }
 
@@ -32,7 +33,11 @@ func New(target string, timout time.Duration, opts ...grpc.DialOption) (*Client,
 		return nil, fmt.Errorf("wallet client: %w", err)
 	}
 
-	return &Client{conn: conn, WalletServiceClient: walletv1.NewWalletServiceClient(conn)}, nil
+	return &Client{
+		conn:                conn,
+		WalletServiceClient: walletv1.NewWalletServiceClient(conn),
+		HoldServiceClient:   walletv1.NewHoldServiceClient(conn),
+	}, nil
 }
 
 func (c *Client) Close() error {

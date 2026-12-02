@@ -133,8 +133,10 @@ func main() {
 	grpcSrv.RegisterServerService(func(s *grpc.Server) {
 		walletGRPCSrv := wallet.NewGRPCServiceServer(svc, idepotencyStore)
 		walletGRPCSrv.Events = js
+		holdGRPCSrv := wallet.NewGRPCHoldServiceServer(svc)
 
 		walletv1.RegisterWalletServiceServer(s, walletGRPCSrv)
+		walletv1.RegisterHoldServiceServer(s, holdGRPCSrv)
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
