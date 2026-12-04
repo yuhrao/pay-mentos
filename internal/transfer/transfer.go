@@ -1,0 +1,46 @@
+// Package transfer runs transfers between wallets as sagas.
+package transfer
+
+import (
+	"errors"
+	"fmt"
+	"time"
+	"uuid"
+
+	"github.com/yuhrao/paymentos/internal/platform/apperr"
+	"github.com/yuhrao/paymentos/internal/transfer/transferdb"
+)
+
+type Transfer struct {
+	ID            uuid.UUID `json:"id"`
+	UserID        uuid.UUID `json:"-"`
+	From          uuid.UUID `json:"from"`
+	To            uuid.UUID `json:"to"`
+	Amount        int64     `json:"amount"`
+	Currency      string    `json:"currency"`
+	State         State     `json:"state"`
+	FailureReason string    `json:"failure_reason,omitempty"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+
+	attempts int32 // tries of the current step
+	version  int32 // the row's version, as we read it
+}
+
+func fromRow(r transferdb.Transfer) Transfer {
+	return Transfer{
+		ID: r.ID, UserID: r.UserID, From: r.FromWalletID, To: r.ToWalletID,
+		Amount: r.Amount, Currency: r.Currency,
+		State: State(r.State), FailureReason: r.FailureReason,
+		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		attempts: r.Attempts, version: r.Version,
+	}
+}
+
+type NewTransfer = transferdb.CreateTransferParams
+
+var (
+	ErrTransferNotFound = fmt.Errorf("transfer %w", apperr.ErrNotFound)
+	// ErrStale means someone else changed the transfer since we read it.
+	ErrStale = errors.New("transfer changed since it was read")
+)
