@@ -1,3 +1,5 @@
+// Package postgres configures our pgx pools the same way everywhere.
+
 package postgres
 
 import (

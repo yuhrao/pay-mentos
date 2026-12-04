@@ -1,3 +1,5 @@
+// Package redis is our cache client, with the options we always want.
+
 package redis
 
 import (

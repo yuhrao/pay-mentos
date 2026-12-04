@@ -1,3 +1,6 @@
+// Package walletevents is the wallet service's event contract:
+// every event it publishes, and the WALLET stream they travel on.
+
 package walletevents
 
 import (

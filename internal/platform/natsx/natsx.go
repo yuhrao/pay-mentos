@@ -1,3 +1,5 @@
+// Package natsx connects to NATS and makes sure our streams exist.
+
 package natsx
 
 import (

@@ -1,3 +1,6 @@
+// Package config reads environment variables, with defaults, validation
+// and every problem reported at once.
+
 package config
 
 import (

@@ -1,3 +1,6 @@
+// Package httpx is our HTTP toolkit: JSON responses, middleware, request
+// IDs and errors mapped to status codes.
+
 package httpx
 
 import (

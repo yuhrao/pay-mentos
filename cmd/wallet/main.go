@@ -1,3 +1,5 @@
+// Command wallet runs the wallet service: HTTP for users, gRPC for the // other services, all over a double-entry ledger.
+
 package main
 
 import (

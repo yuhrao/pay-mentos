@@ -1,3 +1,5 @@
+// Command auth signs users up and in: argon2id passwords, EdDSA access // tokens and rotating refresh tokens.
+
 package main
 
 import (

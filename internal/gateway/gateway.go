@@ -1,3 +1,5 @@
+// Package gateway bridges browser requests to the services behind it: it // checks access tokens at the edge and forwards JSON.
+
 package gateway
 
 import (

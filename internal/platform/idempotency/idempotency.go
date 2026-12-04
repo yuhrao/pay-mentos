@@ -1,3 +1,5 @@
+// Package idempotency replays finished requests instead of doing the work // twice, stored in Redis with a Postgres fallback.
+
 package idempotency
 
 import (

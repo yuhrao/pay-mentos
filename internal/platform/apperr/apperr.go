@@ -1,3 +1,5 @@
+// Package apperr holds the shared error vocabulary every service maps its // failures to.
+
 package apperr
 
 import (

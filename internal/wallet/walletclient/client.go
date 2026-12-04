@@ -1,3 +1,5 @@
+// Package walletclient calls the wallet's gRPC API, with deadlines, // retries and request IDs set up right in one place.
+
 package walletclient
 
 import (

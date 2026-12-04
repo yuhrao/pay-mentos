@@ -1,3 +1,5 @@
+// Package authn verifies EdDSA access tokens and puts the user in context.
+
 package authn
 
 import (

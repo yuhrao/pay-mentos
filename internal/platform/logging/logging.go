@@ -1,3 +1,5 @@
+// Package logging builds the shared slog setup: human text in development, // JSON for collectors in production.
+
 package logging
 
 import (

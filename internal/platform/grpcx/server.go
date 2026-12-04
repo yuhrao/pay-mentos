@@ -1,3 +1,5 @@
+// Package grpcx runs our gRPC servers the same way everywhere: // interceptors, health checks and graceful shutdown.
+
 package grpcx
 
 import (

@@ -1,3 +1,5 @@
+// Package outbox publishes events written with their change: picked up // transactionally and delivered to JetStream.
+
 package outbox
 
 import (

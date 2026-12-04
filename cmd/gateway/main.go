@@ -1,3 +1,5 @@
+// Command gateway is the public API at the edge: single origin, JWT // checks, rate limits and CORS.
+
 package main
 
 import (
