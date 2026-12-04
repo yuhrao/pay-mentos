@@ -1,7 +1,7 @@
 {
   "yaakVersion": "0.1.0",
   "yaakSchema": 4,
-  "timestamp": "2026-12-01T16:57:09.931067",
+  "timestamp": "2026-12-09T12:00:00.000000",
   "resources": {
     "workspaces": [
       {
@@ -61,6 +61,18 @@
             "name": "auth_base_url",
             "value": "",
             "id": "fWVBd3yd4q"
+          },
+          {
+            "enabled": true,
+            "name": "transfer_base_url",
+            "value": "",
+            "id": "trUrlVar0000"
+          },
+          {
+            "enabled": true,
+            "name": "wallet_grpc_url",
+            "value": "",
+            "id": "wgUrlVar0000"
           }
         ],
         "color": null,
@@ -94,6 +106,18 @@
             "enabled": true,
             "name": "gateway_base_url",
             "value": "http://localhost:8080",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "transfer_base_url",
+            "value": "http://localhost:8083",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "wallet_grpc_url",
+            "value": "http://localhost:9081",
             "id": null
           }
         ],
@@ -348,6 +372,120 @@
         "settingRequestMessageSize": {
           "enabled": false,
           "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "folder",
+        "id": "fl_tR4nsfeR01",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": null,
+        "authentication": {},
+        "authenticationType": null,
+        "description": "The transfer service's HTTP API: transfers run as sagas, so creating one returns 202 Accepted with the transfer and a Location header to follow it.",
+        "headers": [],
+        "name": "Transfer",
+        "sortPriority": 0.0,
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "folder",
+        "id": "fl_tR4errEx01",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_tR4nsfeR01",
+        "authentication": {},
+        "authenticationType": null,
+        "description": "One request per error the transfer service returns. Send Create Transfer first so a key exists to reuse. Expected body shape everywhere: {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}.",
+        "headers": [],
+        "name": "Error Examples",
+        "sortPriority": 0.0,
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "folder",
+        "id": "fl_rn8jPDTXur",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": null,
+        "authentication": {},
+        "authenticationType": null,
+        "description": "The wallet's gRPC API on ${[ wallet_grpc_url ]}, the one our services call. WalletService requests need an access token; HoldService is machine-to-machine and names the user it acts for in owner_id, so its calls carry no token. Needs server reflection (development mode).",
+        "headers": [],
+        "name": "Wallet gRPC",
+        "sortPriority": 0.0,
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
         },
         "settingHttpVersion": {
           "enabled": false,
@@ -1542,7 +1680,7 @@
         "headers": [],
         "method": "GET",
         "name": "Get Balance · No Token (401)",
-        "sortPriority": 7.0,
+        "sortPriority": 8.0,
         "url": "${[ gateway_base_url ]}/v1/wallets/${[ response.body.path(request='rq_mrmGtfydWd', path='$.id') ]}/balance",
         "urlParameters": [],
         "settingSendCookies": {
@@ -1592,7 +1730,7 @@
         ],
         "method": "GET",
         "name": "Get Balance",
-        "sortPriority": 6.0,
+        "sortPriority": 7.0,
         "url": "${[ gateway_base_url ]}/v1/wallets/${[ response.body.path(request='rq_mrmGtfydWd', path='$.id') ]}/balance",
         "urlParameters": [],
         "settingSendCookies": {
@@ -1624,7 +1762,7 @@
         "model": "http_request",
         "id": "rq_kCVdeuPCvF",
         "createdAt": "2026-12-01T16:55:43.659340",
-        "updatedAt": "2026-12-01T16:55:43.659340",
+        "updatedAt": "2026-12-09T12:00:00.000000",
         "workspaceId": "wk_QiQzXXj8Rs",
         "folderId": "fl_ZFALxpbUeb",
         "authentication": {},
@@ -1633,7 +1771,7 @@
           "text": "{\"from\":\"${[ response.body.path(request='rq_mrmGtfydWd', path='$.id') ]}\",\"to\":\"${[ prompt.text(label='Bob wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}\",\"amount\":1500,\"currency\":\"USD\"}"
         },
         "bodyType": "application/json",
-        "description": "Pays Bob $15.00 from Alice's wallet (chained). Bob's wallet ID is a prompt; create it first with Bob's own token.",
+        "description": "Starts a transfer saga through the gateway: 202 Accepted with the pending transfer and a Location header to follow it. Bob's wallet ID is a prompt; create it first with Bob's own token.",
         "headers": [
           {
             "enabled": true,
@@ -1958,9 +2096,739 @@
           "enabled": false,
           "value": "auto"
         }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_trHe4lth001",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_tR4nsfeR01",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "",
+        "headers": [],
+        "method": "GET",
+        "name": "Health Check",
+        "sortPriority": 0.0,
+        "url": "${[ transfer_base_url ]}/healthz",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_trRe4dy001",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_tR4nsfeR01",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "",
+        "headers": [],
+        "method": "GET",
+        "name": "Readiness Check",
+        "sortPriority": 1.0,
+        "url": "${[ transfer_base_url ]}/readyz",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_trCr34te001",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_tR4nsfeR01",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"from\":\"${[ prompt.text(label='From wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}\",\"to\":\"${[ prompt.text(label='To wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}\",\"amount\":1500,\"currency\":\"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Starts a transfer saga: 202 Accepted with the pending transfer, and a Location header to follow it. Retry with the same key to get the same transfer back.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "${[ uuid.v4() ]}",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Create Transfer",
+        "sortPriority": 2.0,
+        "url": "${[ transfer_base_url ]}/v1/transfers",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_trG3t000001",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_tR4nsfeR01",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "Where a transfer is in its saga: pending, funds_held, completed, compensating, failed or reversed.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "method": "GET",
+        "name": "Get Transfer",
+        "sortPriority": 3.0,
+        "url": "${[ transfer_base_url ]}/v1/transfers/${[ prompt.text(label='Transfer ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='00000000-0000-0000-0000-000000000000', key='') ]}",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_trErrKey001",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_tR4errEx01",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"from\":\"${[ uuid.v4() ]}\",\"to\":\"${[ uuid.v4() ]}\",\"amount\":1500,\"currency\":\"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Requests that move money need an Idempotency-Key header.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Create Transfer · Missing Idempotency-Key (400)",
+        "sortPriority": 0.0,
+        "url": "${[ transfer_base_url ]}/v1/transfers",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_trErrInpt01",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_tR4errEx01",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"from\":\"not-a-uuid\",\"to\":\"00000000-0000-0000-0000-000000000000\",\"amount\":0,\"currency\":\"US\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Every field the transfer service can check alone: from/to as wallet IDs, a positive amount and a three-letter currency.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "${[ uuid.v4() ]}",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Create Transfer · Invalid Input (422)",
+        "sortPriority": 0.0,
+        "url": "${[ transfer_base_url ]}/v1/transfers",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_trErrReus01",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_tR4errEx01",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"from\":\"${[ prompt.text(label='From wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}\",\"to\":\"${[ prompt.text(label='To wallet ID', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}\",\"amount\":9900,\"currency\":\"USD\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Send Create Transfer first with this same key: a retry with the same key and a different body is refused.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "transfer-key-reuse",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Create Transfer · Reused Key, Different Body (422)",
+        "sortPriority": 0.0,
+        "url": "${[ transfer_base_url ]}/v1/transfers",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_trErr404001",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_tR4errEx01",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "Other people's transfers, and transfers that don't exist, both look the same.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "method": "GET",
+        "name": "Get Transfer · Not Found (404)",
+        "sortPriority": 0.0,
+        "url": "${[ transfer_base_url ]}/v1/transfers/${[ uuid.v4() ]}",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_gwTrG3t0001",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_ZFALxpbUeb",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "Follows the transfer started above: pending, funds_held, completed, compensating, failed or reversed.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_z956WHmKms', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "method": "GET",
+        "name": "Get Transfer",
+        "sortPriority": 6.0,
+        "url": "${[ gateway_base_url ]}/v1/transfers/${[ response.body.path(request='rq_kCVdeuPCvF', path='$.id') ]}",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
       }
     ],
-    "grpcRequests": [],
+    "grpcRequests": [
+      {
+        "model": "grpc_request",
+        "id": "rq_Iwi3miLkxM",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_rn8jPDTXur",
+        "authentication": {},
+        "authenticationType": null,
+        "message": "{\"currency\":\"USD\"}",
+        "metadata": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "description": "Opens a wallet for the caller of the token, in one currency.",
+        "name": "Create Wallet",
+        "service": "wallet.v1.WalletService/CreateWallet",
+        "method": null,
+        "sortPriority": 0.0,
+        "url": "${[ wallet_grpc_url ]}",
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        }
+      },
+      {
+        "model": "grpc_request",
+        "id": "rq_OkVbNzUTqN",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_rn8jPDTXur",
+        "authentication": {},
+        "authenticationType": null,
+        "message": "{\"walletId\":\"${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632', key='') ]}\"}",
+        "metadata": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "description": "",
+        "name": "Get Wallet",
+        "service": "wallet.v1.WalletService/GetWallet",
+        "method": null,
+        "sortPriority": 0.0,
+        "url": "${[ wallet_grpc_url ]}",
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        }
+      },
+      {
+        "model": "grpc_request",
+        "id": "rq_bJhgRev9UJ",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_rn8jPDTXur",
+        "authentication": {},
+        "authenticationType": null,
+        "message": "{\"walletId\":\"${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632', key='') ]}\"}",
+        "metadata": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "description": "",
+        "name": "Get Balance",
+        "service": "wallet.v1.WalletService/GetBalance",
+        "method": null,
+        "sortPriority": 0.0,
+        "url": "${[ wallet_grpc_url ]}",
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        }
+      },
+      {
+        "model": "grpc_request",
+        "id": "rq_nv6KmKOa15",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_rn8jPDTXur",
+        "authentication": {},
+        "authenticationType": null,
+        "message": "{\"idempotencyKey\":\"${[ uuid.v4() ]}\",\"walletId\":\"${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632', key='') ]}\",\"amount\":{\"amountMinor\":5000,\"currency\":\"USD\"}}",
+        "metadata": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "description": "Runs once per idempotency key.",
+        "name": "Deposit",
+        "service": "wallet.v1.WalletService/Deposit",
+        "method": null,
+        "sortPriority": 0.0,
+        "url": "${[ wallet_grpc_url ]}",
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        }
+      },
+      {
+        "model": "grpc_request",
+        "id": "rq_WPpDRoOuJ5",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_rn8jPDTXur",
+        "authentication": {},
+        "authenticationType": null,
+        "message": "{\"idempotencyKey\":\"${[ uuid.v4() ]}\",\"fromWalletId\":\"${[ prompt.text(label='From wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632', key='') ]}\",\"toWalletId\":\"${[ prompt.text(label='To wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632', key='to') ]}\",\"amount\":{\"amountMinor\":1500,\"currency\":\"USD\"}}",
+        "metadata": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "description": "Moves money between two wallets, once per idempotency key.",
+        "name": "Transfer",
+        "service": "wallet.v1.WalletService/Transfer",
+        "method": null,
+        "sortPriority": 0.0,
+        "url": "${[ wallet_grpc_url ]}",
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        }
+      },
+      {
+        "model": "grpc_request",
+        "id": "rq_JEUJ4vcsaE",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_rn8jPDTXur",
+        "authentication": {},
+        "authenticationType": null,
+        "message": "{\"holdId\":\"${[ uuid.v4() ]}\",\"ownerId\":\"${[ prompt.text(label='Owner user ID', defaultValue='00000000-0000-0000-0000-000000000000') ]}\",\"walletId\":\"${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632', key='') ]}\",\"amount\":{\"amountMinor\":1500,\"currency\":\"USD\"}}",
+        "metadata": [],
+        "description": "Machine-to-machine: no token. Sets money aside if the wallet can cover it; the hold ID is the idempotency key.",
+        "name": "Hold",
+        "service": "wallet.v1.HoldService/Hold",
+        "method": null,
+        "sortPriority": 0.0,
+        "url": "${[ wallet_grpc_url ]}",
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        }
+      },
+      {
+        "model": "grpc_request",
+        "id": "rq_nwn68Dhtrg",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_rn8jPDTXur",
+        "authentication": {},
+        "authenticationType": null,
+        "message": "{\"holdId\":\"${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632', key='') ]}\",\"toWalletId\":\"${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632', key='') ]}\"}",
+        "metadata": [],
+        "description": "Pays a held hold into another wallet. Send Hold first; reuse its hold ID.",
+        "name": "Capture",
+        "service": "wallet.v1.HoldService/Capture",
+        "method": null,
+        "sortPriority": 0.0,
+        "url": "${[ wallet_grpc_url ]}",
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        }
+      },
+      {
+        "model": "grpc_request",
+        "id": "rq_iB2sasYnPk",
+        "createdAt": "2026-12-09T12:00:00.000000",
+        "updatedAt": "2026-12-09T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_rn8jPDTXur",
+        "authentication": {},
+        "authenticationType": null,
+        "message": "{\"holdId\":\"${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632', key='') ]}\"}",
+        "metadata": [],
+        "description": "Gives a held hold back to its wallet. Send Hold first; reuse its hold ID.",
+        "name": "Release",
+        "service": "wallet.v1.HoldService/Release",
+        "method": null,
+        "sortPriority": 0.0,
+        "url": "${[ wallet_grpc_url ]}",
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        }
+      }
+    ],
     "websocketRequests": []
   }
 }
