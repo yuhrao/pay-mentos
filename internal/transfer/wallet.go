@@ -1,0 +1,79 @@
+package transfer
+
+import (
+	"context"
+
+	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+type Wallet interface {
+	Hold(ctx context.Context, t Transfer) error
+	Capture(ctx context.Context, t Transfer) error
+	Release(ctx context.Context, t Transfer) error
+}
+
+type Rejection struct {
+	Reason string
+}
+
+func (r *Rejection) Error() string {
+	return "rejected: " + r.Reason
+}
+
+func NewWallet(client walletv1.HoldServiceClient) Wallet {
+	return hold{client}
+}
+
+type hold struct {
+	client walletv1.HoldServiceClient
+}
+
+func (h hold) Hold(ctx context.Context, t Transfer) error {
+	_, err := h.client.Hold(ctx, &walletv1.HoldRequest{
+		HoldId:   t.ID.String(),
+		OwnerId:  t.UserID.String(),
+		WalletId: t.From.String(),
+		Amount:   &walletv1.Money{AmountMinor: t.Amount, Currency: t.Currency},
+	})
+
+	return rejection(err)
+}
+
+func (h hold) Capture(ctx context.Context, t Transfer) error {
+	_, err := h.client.Capture(ctx, &walletv1.CaptureRequest{
+		HoldId:     t.ID.String(),
+		ToWalletId: t.To.String(),
+	})
+
+	return rejection(err)
+}
+
+func (h hold) Release(ctx context.Context, t Transfer) error {
+	_, err := h.client.Release(ctx, &walletv1.ReleaseRequest{
+		HoldId: t.ID.String(),
+	})
+
+	return rejection(err)
+}
+
+func rejection(err error) error {
+	s := status.Convert(err)
+	switch s.Code() {
+	case codes.FailedPrecondition:
+		for _, d := range s.Details() {
+			if info, ok := d.(*errdetails.ErrorInfo); ok {
+				return &Rejection{Reason: info.GetReason()}
+			}
+		}
+		return &Rejection{Reason: "failed_precondition"}
+	case codes.NotFound:
+		return &Rejection{Reason: "wallet_not_found"}
+	case codes.InvalidArgument:
+		return &Rejection{Reason: "invalid_request"}
+	}
+
+	return err
+}

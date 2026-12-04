@@ -1,0 +1,121 @@
+package transfer
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"math/rand/v2"
+	"sync"
+	"time"
+)
+
+var saga = map[State]struct {
+	name           string
+	run            func(Wallet, context.Context, Transfer) error
+	next, rejected State
+}{
+	Pending:      {"hold", Wallet.Hold, FundsHeld, Failed},
+	FundsHeld:    {"capture", Wallet.Capture, Completed, Compensating},
+	Compensating: {"release", Wallet.Release, Reversed, ""},
+}
+
+type Orchestrator struct {
+	store        *Store
+	wallet       Wallet
+	logger       *slog.Logger
+	wake         chan struct{}
+	BatchSize    int
+	Lease        time.Duration
+	PollInterval time.Duration
+	Backoff      time.Duration
+}
+
+func NewOrchestrator(store *Store, wallet Wallet, logger *slog.Logger) *Orchestrator {
+	return &Orchestrator{
+		store:        store,
+		wallet:       wallet,
+		logger:       logger,
+		wake:         make(chan struct{}, 1),
+		BatchSize:    10,
+		Lease:        10 * time.Second,
+		PollInterval: time.Second,
+		Backoff:      time.Second,
+	}
+}
+
+func (o *Orchestrator) Wake() {
+	select {
+	case o.wake <- struct{}{}:
+	default:
+	}
+}
+
+func (o *Orchestrator) Run(ctx context.Context) {
+	o.logger.Info("orchestrator started", "lease", o.Lease)
+	for ctx.Err() == nil {
+		n, err := o.RunOnce(ctx)
+		if err != nil && ctx == nil {
+			o.logger.Warn("claim transfers", "err", err)
+		}
+		if n > 0 {
+			continue
+		}
+		select {
+		case <-ctx.Done():
+		case <-o.wake:
+		case <-time.After(o.PollInterval):
+		}
+	}
+}
+
+func (o *Orchestrator) RunOnce(ctx context.Context) (int, error) {
+	batch, err := o.store.Claim(ctx, o.BatchSize, o.Lease)
+	if err != nil {
+		return 0, err
+	}
+
+	var wg sync.WaitGroup
+	for _, t := range batch {
+		wg.Go(func() {
+			o.step(context.WithoutCancel(ctx), t)
+		})
+	}
+
+	wg.Wait()
+
+	return len(batch), nil
+}
+
+func (o *Orchestrator) step(ctx context.Context, t Transfer) {
+	s := saga[t.State]
+	log := o.logger.With("transfer", t.ID, "step", s.name)
+	err := s.run(o.wallet, ctx, t)
+	var rejection *Rejection
+	switch {
+	case err == nil:
+		t, err = o.store.Advance(ctx, t, s.next, Step{s.name, "succeeded", ""})
+		if err == nil {
+			log.Info("step succeeded", "state", t.State)
+		}
+	case errors.As(err, &rejection) && s.rejected != "":
+		t.FailureReason = rejection.Reason
+		t, err = o.store.Advance(ctx, t, s.rejected, Step{s.name, "rejected", rejection.Reason})
+		if err != nil {
+			log.Warn("step rejected", "reason", t.FailureReason, "state", t.State)
+		}
+	default:
+		delay := o.backoff(t.attempts)
+		log.Warn("step failed, retrying", "attempt", t.attempts+1, "in", delay, "err", err)
+		err = o.store.Retry(ctx, t, Step{s.name, "failed", err.Error()}, time.Now().Add(delay))
+	}
+	if errors.Is(err, ErrStale) {
+		log.Info("transfer moved on without us")
+	} else if err != nil {
+		log.Error("record step", "err", err)
+	}
+}
+
+func (o *Orchestrator) backoff(attempts int32) time.Duration {
+	d := min(o.Backoff<<min(attempts, 16), time.Minute)
+	return (d/2 + rand.N(d/2+1)).Round(time.Millisecond)
+}
