@@ -24,6 +24,18 @@ sql:
           - db_type: timestamptz
             go_type: time.Time
   - engine: postgresql
+    schema: db/transfer/migrations
+    queries: db/transfer/queries
+    gen:
+      go:
+        package: transferdb
+        out: internal/transfer/transferdb
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_empty_slices: true
+        emit_enum_valid_method: true
+        overrides: *overrides
+  - engine: postgresql
     schema: db/auth/migrations
     queries: db/auth/queries
     gen:
