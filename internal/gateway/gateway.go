@@ -18,6 +18,7 @@ import (
 type Config struct {
 	AuthURL   *url.URL
 	Wallet    *walletclient.Client
+	Transfers *url.URL // the transfer service, over HTTP
 	Verifier  *authn.Verifier
 	Redis     *redis.Client
 	IPLimit   int
@@ -27,8 +28,9 @@ type Config struct {
 }
 
 const (
-	authTimeout   = 5 * time.Second
-	walletTimeout = 3 * time.Second
+	authTimeout     = 5 * time.Second
+	walletTimeout   = 3 * time.Second
+	transferTimeout = 3 * time.Second
 )
 
 func New(cfg Config) http.Handler {
@@ -59,7 +61,10 @@ func New(cfg Config) http.Handler {
 	mux.Handle("GET /v1/wallets/{id}", privateMiddleware(walletTimeout, rpc(wallet.get)))
 	mux.Handle("GET /v1/wallets/{id}/balance", privateMiddleware(walletTimeout, rpc(wallet.balance)))
 	mux.Handle("POST /v1/wallets/{id}/deposits", privateMiddleware(walletTimeout, rpc(wallet.deposit)))
-	mux.Handle("POST /v1/transfers", privateMiddleware(walletTimeout, rpc(wallet.transfer)))
+	// Transfers are sagas now: the transfer service runs them.
+	transfers := newProxy(cfg.Transfers)
+	mux.Handle("POST /v1/transfers", privateMiddleware(transferTimeout, transfers))
+	mux.Handle("GET /v1/transfers/{id}", privateMiddleware(transferTimeout, transfers))
 
 	return mux
 }

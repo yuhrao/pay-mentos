@@ -78,7 +78,7 @@ func main() {
 	defer stop()
 	go func() {
 		logger.Info("gateway listening", "addr", srv.Addr,
-			"auth", cfg.AuthURL.String(), "wallet", cfg.WalletAddr)
+			"auth", cfg.AuthURL.String(), "wallet", cfg.WalletAddr, "transfer", cfg.TransferURL.String())
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("server failed", "err", err)
 			os.Exit(1)
