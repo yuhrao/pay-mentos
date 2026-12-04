@@ -13,11 +13,13 @@ golangci-lint = "latest"
 [vars]
 wallet_local_db_dns = 'postgres://payments:payments@localhost:5432/wallet?sslmode=disable'
 auth_local_db_dns = 'postgres://payments:payments@localhost:5432/auth?sslmode=disable'
+transfer_local_db_dns = 'postgres://payments:payments@localhost:5432/transfer?sslmode=disable'
 app_version = "dev"
 
 [env]
 WALLET_DATABASE_URL = '{{vars.wallet_local_db_dns}}'
 AUTH_DATABASE_URL = '{{vars.auth_local_db_dns}}'
+TRANSFER_DATABASE_URL = '{{vars.transfer_local_db_dns}}'
 AUTH_PRIVATE_KEY_FILE_PATH = 'secrets/auth_ed25519.pem'
 WALLET_AUTH_PUB_KEY_FILE_PATH = 'secrets/auth_ed25519.pub.pem'
 
@@ -55,6 +57,12 @@ description = "runs the gateway app"
 extends = "service:run"
 vars = { service = "gateway" }
 env = { GATEWAY_AUTH_PUBLIC_KEY_FILE = "secrets/auth_ed25519.pub.pem" }
+
+[tasks."transfer:run"]
+description = "runs the transfer app"
+extends = "service:run"
+vars = { service = "transfer" }
+env = { TRANSFER_AUTH_PUB_KEY_FILE_PATH = "secrets/auth_ed25519.pub.pem" }
 
 [task_templates."service:run"]
 description = "Build and run a cmd/<service> binary: vars = { service }"
@@ -114,6 +122,24 @@ extends = "migration:version"
 vars = { service = "auth" }
 env = { MIGRATION_DB_URL = "{{vars.auth_local_db_dns}}" }
 
+[tasks."transfer:migration:up"]
+description = "Apply all pending transfer migrations"
+extends = "migration:up"
+vars = { service = "transfer" }
+env = { MIGRATION_DB_URL = "{{vars.transfer_local_db_dns}}" }
+
+[tasks."transfer:migration:down"]
+description = "Roll back all transfer migrations"
+extends = "migration:down"
+vars = { service = "transfer" }
+env = { MIGRATION_DB_URL = "{{vars.transfer_local_db_dns}}" }
+
+[tasks."transfer:migration:version"]
+description = "Print the current transfer migration version"
+extends = "migration:version"
+vars = { service = "transfer" }
+env = { MIGRATION_DB_URL = "{{vars.transfer_local_db_dns}}" }
+
 [tasks."migration:new"]
 description = "Create sequential up/down SQL files in db/<service-name>/migrations"
 usage = '''
@@ -131,15 +157,15 @@ migrate create -ext sql -dir "db/$usage_service_name/migrations" -seq -- "$usage
 
 [tasks."migration:up"]
 description = "Apply all pending migrations for every service"
-depends = ["wallet:migration:up", "auth:migration:up"]
+depends = ["wallet:migration:up", "auth:migration:up", "transfer:migration:up"]
 
 [tasks."migration:down"]
 description = "Roll back one migration per service"
-depends = ["wallet:migration:down", "auth:migration:down"]
+depends = ["wallet:migration:down", "auth:migration:down", "transfer:migration:down"]
 
 [tasks."migration:version"]
 description = "Print the current migration version for each service"
-depends = ["wallet:migration:version", "auth:migration:version"]
+depends = ["wallet:migration:version", "auth:migration:version", "transfer:migration:version"]
 
 [tasks."gen:db-queries"]
 description = "Generate Go code from SQL queries with sqlc"
@@ -183,7 +209,7 @@ ls -l secrets
 
 [task_templates."test"]
 description = "Run wallet tests: mise run test [package] (all tests with ./... by default)"
-env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}", NATS_TEST_URL = "nats://localhost:4222", GOFLAGS = "" }
+env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}", TRANSFER_TEST_DB_URL = "{{vars.transfer_local_db_dns}}", NATS_TEST_URL = "nats://localhost:4222", GOFLAGS = "" }
 usage = '''
 arg "[package]" help="Package pattern to test (e.g. ./internal/wallet)"
 '''
