@@ -137,12 +137,21 @@ func TestSaga(t *testing.T) {
 		hold   string // as the wallet sees it, in the end
 	}{
 		{"completes", nil, transfer.Completed, "", "captured"},
-		{"insufficient funds rejects the hold", map[string][]error{"hold": {rejected("insufficient_funds")}},
-			transfer.Failed, "insufficient_funds", ""},
-		{"a frozen receiver reverses the transfer", map[string][]error{"capture": {rejected("wallet_frozen")}},
-			transfer.Reversed, "wallet_frozen", "released"},
-		{"a wallet that's down for a while retries", map[string][]error{"hold": {down, down}, "capture": {down}},
-			transfer.Completed, "", "captured"},
+		{
+			"insufficient funds rejects the hold",
+			map[string][]error{"hold": {rejected("insufficient_funds")}},
+			transfer.Failed, "insufficient_funds", "",
+		},
+		{
+			"a frozen receiver reverses the transfer",
+			map[string][]error{"capture": {rejected("wallet_frozen")}},
+			transfer.Reversed, "wallet_frozen", "released",
+		},
+		{
+			"a wallet that's down for a while retries",
+			map[string][]error{"hold": {down, down}, "capture": {down}},
+			transfer.Completed, "", "captured",
+		},
 	}
 	for _, tC := range testCases {
 		t.Run(tC.desc, func(t *testing.T) {
