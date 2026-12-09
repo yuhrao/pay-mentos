@@ -10,6 +10,7 @@ import (
 	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/wallet/walletdb"
+	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 )
 
 const HoldsAccount = "holds"
@@ -182,6 +183,23 @@ func (s *Store) SettleHold(ctx context.Context, id uuid.UUID, acc *Account) (Hol
 		})
 		if err != nil {
 			return err
+		}
+
+		// Captures move money between two real wallets, so the users want
+		// mail; a release only hands the hold back to its own wallet.
+		if acc != nil {
+			fromAcc, err := queries.GetAccount(ctx, hold.WalletID)
+			if err != nil {
+				return fmt.Errorf("get hold wallet %s: %w", hold.WalletID, err)
+			}
+			if err := enqueue(ctx, queries, walletevents.TransferCompleted, fromAcc.ID, walletevents.Transfer{
+				TransactionID: posted.ID,
+				From:          eventWallet(fromAcc),
+				To:            eventWallet(*acc),
+				Amount:        hold.Amount,
+			}); err != nil {
+				return err
+			}
 		}
 
 		hold, err = queries.SettleHold(ctx, walletdb.SettleHoldParams{
