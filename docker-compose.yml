@@ -58,6 +58,7 @@ services:
       - ./secrets:/secrets:ro
     ports:
       - "8080:8080"
+      - "9080:9080" # metrics only, for Prometheus
     depends_on:
       wallet:
         condition: service_started
