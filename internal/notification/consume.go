@@ -15,19 +15,34 @@ import (
 
 const ackWait = 30 * time.Second
 
+// streamWait is how long we tolerate the streams not existing yet at boot.
+const streamWait = 30 * time.Second
+
 func (n *Notifier) Consume(
 	ctx context.Context, js jetstream.JetStream, stream string, subjects ...string,
 ) (jetstream.ConsumeContext, error) {
-	consumer, err := js.CreateOrUpdateConsumer(ctx, stream, jetstream.ConsumerConfig{
-		Durable:        "notification",
-		Description:    "tells users what happened to their money",
-		FilterSubjects: subjects,
-		DeliverPolicy:  jetstream.DeliverNewPolicy,
-		AckPolicy:      jetstream.AckExplicitPolicy,
-		AckWait:        ackWait,
-		MaxDeliver:     n.MaxAttempts,
-		MaxAckPending:  100,
-	})
+	var consumer jetstream.Consumer
+	var err error
+	// The streams are created by the publisher services, which boot alongside
+	// us; wait briefly for them instead of failing our own startup.
+	deadline := time.Now().Add(streamWait)
+	for {
+		consumer, err = js.CreateOrUpdateConsumer(ctx, stream, jetstream.ConsumerConfig{
+			Durable:        "notification",
+			Description:    "tells users what happened to their money",
+			FilterSubjects: subjects,
+			DeliverPolicy:  jetstream.DeliverNewPolicy,
+			AckPolicy:      jetstream.AckExplicitPolicy,
+			AckWait:        ackWait,
+			MaxDeliver:     n.MaxAttempts,
+			MaxAckPending:  100,
+		})
+		if err == nil || !errors.Is(err, jetstream.ErrStreamNotFound) || ctx.Err() != nil || time.Now().After(deadline) {
+			break
+		}
+		n.logger.Info("stream not up yet, waiting", "stream", stream)
+		time.Sleep(500 * time.Millisecond)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("consumer on %s: %w", stream, err)
 	}
