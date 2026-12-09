@@ -227,8 +227,7 @@ description = "Regenerate ed25519 key pair for auth in secrets/"
 run = '''
 mkdir -p secrets
 rm -f secrets/auth_ed25519.pem secrets/auth_ed25519.pub.pem
-umask 077 && openssl genpkey -algorithm ed25519 -out secrets/auth_ed25519.pem
-openssl pkey -in secrets/auth_ed25519.pem -pubout -out secrets/auth_ed25519.pub.pem
+go run ./scripts/genkeys
 ls -l secrets
 '''
 
@@ -280,7 +279,7 @@ run = [{ task = "dev:start:containers" }, { task = "migration:up" }]
 description = "Resets the dev environment including the generated auth keys"
 run = [
   { task = "dev:stop" },
+  { task = "gen:secret-keys" },
   { task = "dev:start:containers" },
   { task = "migration:up" },
-  { task = "gen:secret-keys" },
 ]
