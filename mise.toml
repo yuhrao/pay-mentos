@@ -18,6 +18,7 @@ notification_local_db_dns = 'postgres://payments:payments@localhost:5432/notific
 app_version = "dev"
 
 [env]
+OTEL_EXPORTER_OTLP_ENDPOINT = 'http://localhost:4318'
 WALLET_DATABASE_URL = '{{vars.wallet_local_db_dns}}'
 AUTH_DATABASE_URL = '{{vars.auth_local_db_dns}}'
 TRANSFER_DATABASE_URL = '{{vars.transfer_local_db_dns}}'

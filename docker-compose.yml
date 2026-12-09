@@ -9,6 +9,7 @@ services:
     environment:
       AUTH_DATABASE_URL: postgres://payments:payments@db:5432/auth?sslmode=disable
       AUTH_PRIVATE_KEY_FILE_PATH: /secrets/auth_ed25519.pem
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     volumes:
       - ./secrets:/secrets:ro
     ports:
@@ -29,6 +30,7 @@ services:
       WALLET_REDIS_URL: redis://redis:6379/0
       WALLET_NATS_URL: nats://nats:4222
       WALLET_AUTH_PUB_KEY_FILE_PATH: /secrets/auth_ed25519.pub.pem
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     volumes:
       - ./secrets:/secrets:ro
     ports:
@@ -51,6 +53,7 @@ services:
       GATEWAY_AUTH_URL: http://auth:8082
       GATEWAY_TRANSFER_URL: http://transfer:8083
       GATEWAY_AUTH_PUBLIC_KEY_FILE: /secrets/auth_ed25519.pub.pem
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     volumes:
       - ./secrets:/secrets:ro
     ports:
@@ -73,6 +76,7 @@ services:
       TRANSFER_WALLET_ADDR: dns:///wallet:9081
       TRANSFER_NATS_URL: nats://nats:4222
       TRANSFER_AUTH_PUB_KEY_FILE_PATH: /secrets/auth_ed25519.pub.pem
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     volumes:
       - ./secrets:/secrets:ro
     ports:
@@ -95,6 +99,7 @@ services:
       NOTIFICATION_NATS_URL: nats://nats:4222
       NOTIFICATION_AUTH_URL: http://auth:8082
       NOTIFICATION_SMTP_ADDR: mailpit:1025
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     ports:
       - "8084:8084"
     depends_on:
@@ -143,6 +148,37 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    container_name: payments-jaeger
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "16686:16686"
+
+  metrics:
+    image: prom/prometheus:v3.13.7
+    container_name: payments-prometheus
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  grafana:
+    image: grafana/grafana:13.3-slim
+    container_name: payments-grafana
+    environment:
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
 
 volumes:
   pgdata:
