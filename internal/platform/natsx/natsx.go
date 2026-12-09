@@ -6,6 +6,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -59,4 +61,12 @@ func EnsureStream(ctx context.Context, js jetstream.JetStream, cfg jetstream.Str
 		"messages", stream.CachedInfo().State.Msgs)
 
 	return nil
+}
+
+type HeaderCarrier struct {
+	nats.Header
+}
+
+func (c HeaderCarrier) Keys() []string {
+	return slices.Collect(maps.Keys(c.Header))
 }

@@ -10,6 +10,7 @@ import (
 
 	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
 	"github.com/yuhrao/paymentos/internal/platform/grpcx"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -28,6 +29,7 @@ func New(target string, timout time.Duration, opts ...grpc.DialOption) (*Client,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultServiceConfig(serviceConfig),
 		grpc.WithChainUnaryInterceptor(grpcx.PropagateRequestID, deadline(timout)),
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
 	}, opts...)
 
 	conn, err := grpc.NewClient(target, opts...)

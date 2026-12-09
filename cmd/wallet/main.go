@@ -25,6 +25,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/outbox"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
 	"github.com/yuhrao/paymentos/internal/platform/redis"
+	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 	"github.com/yuhrao/paymentos/internal/wallet"
 	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 	"google.golang.org/grpc"
@@ -58,6 +59,14 @@ func main() {
 		Level:   cfg.LogLevel,
 		Format:  cfg.LogFormat,
 	})
+
+	// Traces go to the collector in OTEL_EXPORTER_OTLP_ENDPOINT, if there is one.
+	stopTracing, err := telemetry.Setup(context.Background(),
+		telemetry.Options{Service: "wallet", Version: version, Env: cfg.Env})
+	if err != nil {
+		logger.Error("telemetry", "err", err)
+		os.Exit(1)
+	}
 
 	pool, err := postgres.NewPool(context.Background(), cfg.DatabaseURL, int32(cfg.DBMaxConns))
 	if err != nil {
@@ -187,4 +196,8 @@ func main() {
 	pool.Close()
 	_ = rdb.Close()
 	logger.Info("nats, database pool and redis client closed")
+	// Last, the spans still waiting in the batch, from everything that stopped.
+	if err := stopTracing(shutdownCtx); err != nil {
+		logger.Error("flush traces", "err", err)
+	}
 }

@@ -18,6 +18,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/config"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
 	"github.com/yuhrao/paymentos/internal/platform/redis"
+	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 	"github.com/yuhrao/paymentos/internal/wallet/walletclient"
 )
 
@@ -37,6 +38,15 @@ func main() {
 		Level:   cfg.LogLevel,
 		Format:  cfg.LogFormat,
 	})
+
+	// Traces go to the collector in OTEL_EXPORTER_OTLP_ENDPOINT, if there is one.
+	stopTracing, err := telemetry.Setup(context.Background(),
+		telemetry.Options{Service: "gateway", Version: version, Env: cfg.Env})
+	if err != nil {
+		logger.Error("telemetry", "err", err)
+		os.Exit(1)
+	}
+
 	pub, err := authn.ReadPublicKey(cfg.PublicKeyFile)
 	if err != nil {
 		logger.Error("read auth public key", "err", err)
@@ -77,6 +87,7 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
 	go func() {
 		logger.Info("gateway listening", "addr", srv.Addr,
 			"auth", cfg.AuthURL.String(), "wallet", cfg.WalletAddr, "transfer", cfg.TransferURL.String())
@@ -96,4 +107,8 @@ func main() {
 	_ = wallet.Close()
 	_ = rdb.Close()
 	logger.Info("wallet and redis clients closed")
+	// Last, the spans still waiting in the batch, from everything that stopped.
+	if err := stopTracing(shutdownCtx); err != nil {
+		logger.Error("flush traces", "err", err)
+	}
 }

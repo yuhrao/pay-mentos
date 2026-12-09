@@ -11,7 +11,14 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/yuhrao/paymentos/internal/notification/notificationdb"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
+	"github.com/yuhrao/paymentos/internal/platform/natsx"
+	"github.com/yuhrao/paymentos/internal/platform/telemetry"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 )
+
+var tracer = otel.Tracer("github.com/yuhrao/paymentos/internal/notification")
 
 const ackWait = 30 * time.Second
 
@@ -65,8 +72,16 @@ func (n *Notifier) handle(msg jetstream.Msg) {
 		slog.Uint64("seq", meta.Sequence.Stream),
 		slog.Uint64("delivery", meta.NumDelivered),
 	)
+	// The trace goes on from the relay that published it: every delivery is
+	// a span of its own, so retries show up in the trace too.
+	ctx, span := tracer.Start(telemetry.Extract(ctx, natsx.HeaderCarrier{Header: msg.Headers()}),
+		"process "+msg.Subject(), trace.WithSpanKind(trace.SpanKindConsumer))
+	defer span.End()
 
 	err = n.process(ctx, msg.Data())
+	if err != nil {
+		span.SetStatus(codes.Error, err.Error())
+	}
 	var permanentErr *PermanentError
 
 	switch {

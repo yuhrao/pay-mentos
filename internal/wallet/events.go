@@ -7,6 +7,7 @@ import (
 	"uuid"
 
 	"github.com/yuhrao/paymentos/internal/platform/events"
+	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 	"github.com/yuhrao/paymentos/internal/wallet/walletdb"
 	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 )
@@ -22,9 +23,10 @@ func enqueue(ctx context.Context, q *walletdb.Queries, typ string, aggregateID u
 		return fmt.Errorf("encode event %s: %w", typ, err)
 	}
 	err = q.InsertOutboxEvent(ctx, walletdb.InsertOutboxEventParams{
-		EventID: evt.ID,
-		Subject: walletevents.Subject(typ),
-		Payload: payload,
+		EventID:      evt.ID,
+		Subject:      walletevents.Subject(typ),
+		Payload:      payload,
+		TraceContext: telemetry.Carry(ctx),
 	})
 	if err != nil {
 		return fmt.Errorf("enqueue event %s: %w", typ, err)

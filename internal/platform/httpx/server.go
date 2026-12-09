@@ -54,8 +54,12 @@ func NewHTTPServer(addr string, logger *slog.Logger, options ...HTTPServerOption
 			ReadHeaderTimeout: 5 * time.Second,
 			ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelWarn),
 		},
-		middlewares: []Middleware{RequestID, AccessLog(logger), Recover(logger)},
-		logger:      logger,
+		middlewares: []Middleware{
+			RequestID,
+			AccessLog(logger),
+			Recover(logger),
+		},
+		logger: logger,
 	}
 
 	for _, optFn := range options {

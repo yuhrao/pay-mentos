@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/yuhrao/paymentos/internal/platform/telemetry"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
 	"github.com/yuhrao/paymentos/internal/notification"
 	"github.com/yuhrao/paymentos/internal/platform/config"
@@ -46,6 +48,14 @@ func main() {
 	slog.SetDefault(logger)
 	logger.Info("starting", "env", cfg.Env, "log_level", cfg.LogLevel.String())
 
+	// Traces go to the collector in OTEL_EXPORTER_OTLP_ENDPOINT, if there is one.
+	stopTracing, err := telemetry.Setup(context.Background(),
+		telemetry.Options{Service: "notification", Version: version, Env: cfg.Env})
+	if err != nil {
+		logger.Error("telemetry", "err", err)
+		os.Exit(1)
+	}
+
 	pool, err := postgres.NewPool(context.Background(), cfg.DatabaseURL, int32(cfg.DBMaxConns))
 	if err != nil {
 		logger.Error("connect to postgres", "err", err)
@@ -56,7 +66,10 @@ func main() {
 	// Email goes out through SMTP, to the addresses the auth service knows.
 	notifier := notification.NewNotifier(
 		notification.NewStore(pool),
-		notification.AuthUsers{BaseURL: cfg.AuthURL, Client: &http.Client{Timeout: 5 * time.Second}},
+		notification.AuthUsers{BaseURL: cfg.AuthURL, Client: &http.Client{
+			Timeout:   5 * time.Second,
+			Transport: otelhttp.NewTransport(http.DefaultTransport), // a span, and the context
+		}},
 		notification.SMTP{Addr: cfg.SMTPAddr, From: "no-reply@payments.example"},
 		logger,
 	)
@@ -68,6 +81,10 @@ func main() {
 			os.Exit(1)
 		}
 		logger.Info("dead letters replayed", "sent", n)
+		// The spans still waiting in the batch, before the process goes.
+		if err := stopTracing(context.Background()); err != nil {
+			logger.Error("flush traces", "err", err)
+		}
 		return
 	}
 
@@ -159,4 +176,8 @@ func main() {
 	nc.Close()
 	pool.Close()
 	logger.Info("nats and database pool closed")
+	// Last, the spans still waiting in the batch, from everything that stopped.
+	if err := stopTracing(shutdownCtx); err != nil {
+		logger.Error("flush traces", "err", err)
+	}
 }

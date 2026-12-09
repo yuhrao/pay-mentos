@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/yuhrao/paymentos/internal/platform/events"
+	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 	"github.com/yuhrao/paymentos/internal/transfer/transferdb"
 	"github.com/yuhrao/paymentos/internal/transfer/transferevents"
 )
@@ -198,8 +199,9 @@ func enqueue(ctx context.Context, q *transferdb.Queries, t Transfer) error {
 	}
 
 	return q.InsertOutboxEvent(ctx, transferdb.InsertOutboxEventParams{
-		EventID: evt.ID,
-		Subject: transferevents.Subject(typ),
-		Payload: payload,
+		EventID:      evt.ID,
+		Subject:      transferevents.Subject(typ),
+		Payload:      payload,
+		TraceContext: telemetry.Carry(ctx),
 	})
 }

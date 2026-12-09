@@ -21,6 +21,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/natsx"
 	"github.com/yuhrao/paymentos/internal/platform/outbox"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
+	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 	"github.com/yuhrao/paymentos/internal/transfer"
 	"github.com/yuhrao/paymentos/internal/transfer/transferevents"
 	"github.com/yuhrao/paymentos/internal/wallet/walletclient"
@@ -42,6 +43,14 @@ func main() {
 		Level:   cfg.LogLevel,
 		Format:  cfg.LogFormat,
 	})
+
+	// Traces go to the collector in OTEL_EXPORTER_OTLP_ENDPOINT, if there is one.
+	stopTracing, err := telemetry.Setup(context.Background(),
+		telemetry.Options{Service: "transfer", Version: version, Env: cfg.Env})
+	if err != nil {
+		logger.Error("telemetry", "err", err)
+		os.Exit(1)
+	}
 
 	pool, err := postgres.NewPool(context.Background(), cfg.DatabaseURL, int32(cfg.DBMaxConns))
 	if err != nil {
@@ -149,4 +158,8 @@ func main() {
 	nc.Close()
 	pool.Close()
 	logger.Info("wallet client, nats and database pool closed")
+	// Last, the spans still waiting in the batch, from everything that stopped.
+	if err := stopTracing(shutdownCtx); err != nil {
+		logger.Error("flush traces", "err", err)
+	}
 }

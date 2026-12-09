@@ -9,6 +9,7 @@ import (
 
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/transfer/transferdb"
+	"go.opentelemetry.io/otel/propagation"
 )
 
 type Transfer struct {
@@ -23,8 +24,9 @@ type Transfer struct {
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 
-	attempts int32 // tries of the current step
-	version  int32 // the row's version, as we read it
+	attempts     int32 // tries of the current step
+	version      int32 // the row's version, as we read it
+	traceContext propagation.MapCarrier
 }
 
 func fromRow(r transferdb.Transfer) Transfer {
@@ -34,6 +36,7 @@ func fromRow(r transferdb.Transfer) Transfer {
 		State: State(r.State), FailureReason: r.FailureReason,
 		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 		attempts: r.Attempts, version: r.Version,
+		traceContext: r.TraceContext,
 	}
 }
 
