@@ -14,12 +14,14 @@ golangci-lint = "latest"
 wallet_local_db_dns = 'postgres://payments:payments@localhost:5432/wallet?sslmode=disable'
 auth_local_db_dns = 'postgres://payments:payments@localhost:5432/auth?sslmode=disable'
 transfer_local_db_dns = 'postgres://payments:payments@localhost:5432/transfer?sslmode=disable'
+notification_local_db_dns = 'postgres://payments:payments@localhost:5432/notification?sslmode=disable'
 app_version = "dev"
 
 [env]
 WALLET_DATABASE_URL = '{{vars.wallet_local_db_dns}}'
 AUTH_DATABASE_URL = '{{vars.auth_local_db_dns}}'
 TRANSFER_DATABASE_URL = '{{vars.transfer_local_db_dns}}'
+NOTIFICATION_DATABASE_URL = '{{vars.notification_local_db_dns}}'
 AUTH_PRIVATE_KEY_FILE_PATH = 'secrets/auth_ed25519.pem'
 WALLET_AUTH_PUB_KEY_FILE_PATH = 'secrets/auth_ed25519.pub.pem'
 
@@ -41,6 +43,11 @@ watchexec \
   --debounce 200ms \
   -- mise run docs:yaak:sync "${usage_workspace_id:-wk_QiQzXXj8Rs}"
 '''
+
+[tasks."notification:run"]
+description = "runs the notification app"
+extends = "service:run"
+vars = { service = "notification" }
 
 [tasks."wallet:run"]
 description = "runs the wallet app"
@@ -140,6 +147,24 @@ extends = "migration:version"
 vars = { service = "transfer" }
 env = { MIGRATION_DB_URL = "{{vars.transfer_local_db_dns}}" }
 
+[tasks."notification:migration:up"]
+description = "Apply all pending notification migrations"
+extends = "migration:up"
+vars = { service = "notification" }
+env = { MIGRATION_DB_URL = "{{vars.notification_local_db_dns}}" }
+
+[tasks."notification:migration:down"]
+description = "Roll back all notification migrations"
+extends = "migration:down"
+vars = { service = "notification" }
+env = { MIGRATION_DB_URL = "{{vars.notification_local_db_dns}}" }
+
+[tasks."notification:migration:version"]
+description = "Print the current notification migration version"
+extends = "migration:version"
+vars = { service = "notification" }
+env = { MIGRATION_DB_URL = "{{vars.notification_local_db_dns}}" }
+
 [tasks."migration:new"]
 description = "Create sequential up/down SQL files in db/<service-name>/migrations"
 usage = '''
@@ -157,15 +182,15 @@ migrate create -ext sql -dir "db/$usage_service_name/migrations" -seq -- "$usage
 
 [tasks."migration:up"]
 description = "Apply all pending migrations for every service"
-depends = ["wallet:migration:up", "auth:migration:up", "transfer:migration:up"]
+depends = ["wallet:migration:up", "auth:migration:up", "transfer:migration:up", "notification:migration:up"]
 
 [tasks."migration:down"]
 description = "Roll back one migration per service"
-depends = ["wallet:migration:down", "auth:migration:down", "transfer:migration:down"]
+depends = ["wallet:migration:down", "auth:migration:down", "transfer:migration:down", "notification:migration:down"]
 
 [tasks."migration:version"]
 description = "Print the current migration version for each service"
-depends = ["wallet:migration:version", "auth:migration:version", "transfer:migration:version"]
+depends = ["wallet:migration:version", "auth:migration:version", "transfer:migration:version", "notification:migration:version"]
 
 [tasks."gen:db-queries"]
 description = "Generate Go code from SQL queries with sqlc"
@@ -209,7 +234,7 @@ ls -l secrets
 
 [task_templates."test"]
 description = "Run wallet tests: mise run test [package] (all tests with ./... by default)"
-env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}", TRANSFER_TEST_DB_URL = "{{vars.transfer_local_db_dns}}", NATS_TEST_URL = "nats://localhost:4222", GOFLAGS = "" }
+env = { WALLET_TEST_DB_URL = "{{vars.wallet_local_db_dns}}", TRANSFER_TEST_DB_URL = "{{vars.transfer_local_db_dns}}", NOTIFICATION_TEST_DB_URL = "{{vars.notification_local_db_dns}}", NATS_TEST_URL = "nats://localhost:4222", GOFLAGS = "" }
 usage = '''
 arg "[package]" help="Package pattern to test (e.g. ./internal/wallet)"
 '''
@@ -241,7 +266,7 @@ run = "docker compose up --wait -d"
 
 [tasks."dev:restart:containers"]
 description = "Rebuilds and restarts the app services (everything but db, redis, nats)"
-run = "docker compose up --wait --force-recreate -d auth wallet gateway"
+run = "docker compose up --wait --force-recreate -d auth wallet gateway transfer notification"
 
 [tasks."dev:stop"]
 description = "Stops the development environment removing volumes"

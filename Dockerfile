@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Build one service binary: docker build --build-arg SERVICE=<auth|wallet|gateway> .
+# Build one service binary: docker build --build-arg SERVICE=<auth|wallet|gateway|transfer|notification> .
 
 ARG GO_VERSION=1.27
 

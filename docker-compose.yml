@@ -60,6 +60,50 @@ services:
       auth:
         condition: service_started
 
+  transfer:
+    build:
+      context: .
+      args:
+        SERVICE: transfer
+    pull_policy: build
+    container_name: payments-transfer
+    environment:
+      TRANSFER_DATABASE_URL: postgres://payments:payments@db:5432/transfer?sslmode=disable
+      TRANSFER_WALLET_ADDR: dns:///wallet:9081
+      TRANSFER_NATS_URL: nats://nats:4222
+      TRANSFER_AUTH_PUB_KEY_FILE_PATH: /secrets/auth_ed25519.pub.pem
+    volumes:
+      - ./secrets:/secrets:ro
+    ports:
+      - "8083:8083"
+    depends_on:
+      db:
+        condition: service_healthy
+      wallet:
+        condition: service_started
+
+  notification:
+    build:
+      context: .
+      args:
+        SERVICE: notification
+    pull_policy: build
+    container_name: payments-notification
+    environment:
+      NOTIFICATION_DATABASE_URL: postgres://payments:payments@db:5432/notification?sslmode=disable
+      NOTIFICATION_NATS_URL: nats://nats:4222
+      NOTIFICATION_AUTH_URL: http://auth:8082
+      NOTIFICATION_SMTP_ADDR: mailpit:1025
+    ports:
+      - "8084:8084"
+    depends_on:
+      db:
+        condition: service_healthy
+      auth:
+        condition: service_started
+      transfer:
+        condition: service_started
+
   db:
     image: postgres:18-alpine
     container_name: payments-db
@@ -91,6 +135,13 @@ services:
     ports:
       - "4222:4222"
       - "8222:8222"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: payments-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
 volumes:
   pgdata:
