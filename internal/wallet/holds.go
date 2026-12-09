@@ -75,14 +75,16 @@ func (s *Store) PlaceHold(ctx context.Context, id uuid.UUID, w Account, amount i
 		var err error
 
 		hold, err = queries.GetHold(ctx, id)
-		if err != nil {
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			// new hold: create it below
+		case err != nil:
+			return fmt.Errorf("get hold %s: %w", id, err)
+		default:
 			if hold.WalletID != w.ID || hold.Amount != amount {
 				return fmt.Errorf("%w: hold %s has different terms", apperr.ErrConflict, id)
 			}
 			return nil
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("get hold %s: %w", id, err)
 		}
 
 		bal, err := queries.GetAccountBalance(ctx, w.ID)

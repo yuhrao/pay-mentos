@@ -7,6 +7,7 @@ import (
 	"testing"
 	"uuid"
 
+	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/wallet"
 )
 
@@ -125,5 +126,38 @@ func TestConcurrentTransfersConserveMoney(t *testing.T) {
 
 	if total != 4*initialMoney {
 		t.Errorf("total = %d, want %d", total, 4*initialMoney)
+	}
+}
+
+func TestHoldIsIdempotent(t *testing.T) {
+	t.Parallel()
+	store := newStore(t)
+	svc := wallet.NewService(store)
+	w := newWallet(t, svc, 1000)
+
+	id := uuid.NewV4()
+	hold, err := svc.Hold(t.Context(), id, w, usd(500))
+	if err != nil {
+		t.Fatalf("hold: %v", err) // a fresh hold must place, not conflict
+	}
+
+	// Retrying with the same terms is a no-op, not another debit.
+	again, err := svc.Hold(t.Context(), id, w, usd(500))
+	if err != nil {
+		t.Fatalf("hold retry: %v", err)
+	}
+	if again.ID != hold.ID {
+		t.Errorf("hold retry returned %s, want %s", again.ID, hold.ID)
+	}
+	if got := balance(t, store, w); got != 500 {
+		t.Errorf("balance = %d, want 500", got)
+	}
+
+	// The same hold ID with different terms is a conflict.
+	if _, err := svc.Hold(t.Context(), id, w, usd(600)); !errors.Is(err, apperr.ErrConflict) {
+		t.Errorf("different terms: got %v, want conflict", err)
+	}
+	if got := balance(t, store, w); got != 500 {
+		t.Errorf("balance after conflict = %d, want 500", got)
 	}
 }
