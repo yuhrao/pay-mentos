@@ -52,7 +52,7 @@ func (s SMTP) send(ctx context.Context, message Message) error {
 		return err
 	}
 
-	if err := c.Mail(message.To); err != nil {
+	if err := c.Rcpt(message.To); err != nil {
 		return err
 	}
 

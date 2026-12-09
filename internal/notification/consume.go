@@ -82,6 +82,9 @@ func (n *Notifier) deadletter(ctx context.Context, msg jetstream.Msg, cause erro
 		msg.Nak()
 		return
 	}
+	// The letter is on disk, so the message is done: without the ack it
+	// would haunt the ack-pending window and stall the consumer.
+	msg.Ack()
 }
 
 func (n *Notifier) backoff(delivery uint64) time.Duration {
