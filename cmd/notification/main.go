@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
@@ -117,10 +118,13 @@ func main() {
 	})
 
 	mux.HandleFunc("/", httpx.NotFound)
+	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
+	mux.Handle("GET /metrics", promhttp.Handler())
 
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
-		Handler: httpx.Chain(mux,
+		Handler: httpx.Chain(httpx.Routes(mux),
+			httpx.Observe(),
 			httpx.RequestID,
 			httpx.AccessLog(logger),
 			httpx.Recover(logger),

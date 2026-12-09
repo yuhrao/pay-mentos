@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/config"
@@ -116,9 +117,12 @@ func main() {
 	}
 
 	httpServer := httpx.NewHTTPServer(cfg.HTTPAddr, logger,
+		httpx.WithMiddleware(httpx.Observe()),
 		httpx.WithDefaultHealtzEndpoint(),
 		httpx.WithReadyzEndpoint(readyzEndpoint),
 	)
+	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
+	httpServer.Handle("GET /metrics", promhttp.Handler())
 	httpServer.Handle("/v1/", verifier.Require(api))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
