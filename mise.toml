@@ -260,6 +260,13 @@ run = '''
 USERS="${usage_users}" DEPOSITS_PER_WALLET="${usage_deposits}" TRANSFERS_PER_USER="${usage_transfers}" CONCURRENCY="${usage_conc}" go run ./scripts/seed
 '''
 
+[tasks.emulate]
+description = "Emulates users using the running system until Ctrl+C: mise run emulate <users>"
+usage = '''
+arg "<users>" help="Number of users to emulate (e.g. 1000)" default="100"
+'''
+run = 'go run ./scripts/emulate "${usage_users}"'
+
 [tasks."dev:start:containers"]
 description = "Stops the development environment"
 run = "docker compose up --wait -d"
