@@ -13,6 +13,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/wallet/walletclient"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 type Config struct {
@@ -45,7 +46,9 @@ func New(cfg Config) http.Handler {
 		return httpx.Chain(h, cfg.Verifier.Require, limiterByUser, timeout(d))
 	}
 
+	edge := otelhttp.WithPublicEndpointFn(func(*http.Request) bool { return true })
 	mux := httpx.NewHTTPServer("", cfg.Logger,
+		httpx.WithMiddleware(httpx.Observe(edge)),
 		httpx.WithMiddleware(cors(cfg.Origins)),
 		httpx.WithMiddleware(limitBody(64<<10)),
 	)

@@ -74,6 +74,7 @@ func main() {
 	}
 
 	logger.Info("connected to postgres", "max_conns", pool.Config().MaxConns)
+	outbox.RegisterMetrics(pool)
 
 	rdb, err := redis.NewClient(cfg.RedisURL)
 	if err != nil {

@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/yuhrao/paymentos/internal/notification/notificationdb"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
 	"github.com/yuhrao/paymentos/internal/platform/natsx"
@@ -21,6 +23,12 @@ import (
 var tracer = otel.Tracer("github.com/yuhrao/paymentos/internal/notification")
 
 const ackWait = 30 * time.Second
+
+// deadLetters should stay at zero. When it moves, someone should look.
+var deadLetters = promauto.NewCounter(prometheus.CounterOpts{
+	Name: "notification_dead_letters_total",
+	Help: "Messages we gave up on, and wrote to the dead letters table.",
+})
 
 // streamWait is how long we tolerate the streams not existing yet at boot.
 const streamWait = 30 * time.Second
@@ -112,6 +120,7 @@ func (n *Notifier) deadletter(ctx context.Context, msg jetstream.Msg, cause erro
 		msg.Nak()
 		return
 	}
+	deadLetters.Inc()
 	// The letter is on disk, so the message is done: without the ack it
 	// would haunt the ack-pending window and stall the consumer.
 	msg.Ack()

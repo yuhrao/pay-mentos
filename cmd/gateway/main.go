@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/yuhrao/paymentos/internal/gateway"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/config"
@@ -88,6 +89,17 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	// Our metrics, on a port of their own: the gateway's port faces the internet.
+	metrics := &http.Server{
+		Addr: cfg.MetricsAddr, Handler: promhttp.Handler(), ReadHeaderTimeout: 5 * time.Second,
+	}
+	go func() {
+		if err := metrics.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("metrics server failed", "err", err)
+			os.Exit(1)
+		}
+	}()
+
 	go func() {
 		logger.Info("gateway listening", "addr", srv.Addr,
 			"auth", cfg.AuthURL.String(), "wallet", cfg.WalletAddr, "transfer", cfg.TransferURL.String())
@@ -103,6 +115,7 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		logger.Error("shutdown failed", "err", err)
 	}
+	_ = metrics.Shutdown(shutdownCtx)
 	logger.Info("server stopped")
 	_ = wallet.Close()
 	_ = rdb.Close()

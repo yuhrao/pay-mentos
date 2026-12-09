@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/yuhrao/paymentos/internal/auth"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/config"
@@ -75,9 +76,12 @@ func main() {
 	}
 
 	httpServer := httpx.NewHTTPServer(cfg.HTTPAddr, logger,
+		httpx.WithMiddleware(httpx.Observe()),
 		httpx.WithDefaultHealtzEndpoint(),
 		httpx.WithReadyzEndpoint(readyzEndpoint),
 	)
+	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
+	httpServer.Handle("GET /metrics", promhttp.Handler())
 
 	svc := auth.NewService(pool, signer, cfg.RefreshTokenTTL)
 	auth.NewHandler(svc, authn.NewVerifier(signer.PublicKey())).Register(httpServer)

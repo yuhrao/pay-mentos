@@ -104,17 +104,21 @@ func (o *Orchestrator) step(ctx context.Context, t Transfer) {
 		t, err = o.store.Advance(ctx, t, s.next, Step{s.name, "succeeded", ""})
 		if err == nil {
 			log.InfoContext(ctx, "step succeeded", "state", t.State)
+			finished(t)
 		}
 	case errors.As(err, &rejection) && s.rejected != "":
 		t.FailureReason = rejection.Reason
 		t, err = o.store.Advance(ctx, t, s.rejected, Step{s.name, "rejected", rejection.Reason})
 		if err != nil {
 			log.WarnContext(ctx, "step rejected", "reason", t.FailureReason, "state", t.State)
+		} else {
+			finished(t)
 		}
 	default:
 		delay := o.backoff(t.attempts)
 		log.WarnContext(ctx, "step failed, retrying", "attempt", t.attempts+1, "in", delay, "err", err)
 		span.SetStatus(codes.Error, err.Error())
+		stepRetries.WithLabelValues(s.name).Inc()
 		err = o.store.Retry(ctx, t, Step{s.name, "failed", err.Error()}, time.Now().Add(delay))
 	}
 	if errors.Is(err, ErrStale) {
