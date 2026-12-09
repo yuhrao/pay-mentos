@@ -66,13 +66,18 @@ func NewHTTPServer(addr string, logger *slog.Logger, options ...HTTPServerOption
 		optFn(srv)
 	}
 	srv.HandleFunc("/", NotFound)
-	srv.server.Handler = Chain(srv, srv.middlewares...)
+	srv.server.Handler = Chain(Routes(&srv.ServeMux), srv.middlewares...)
 
 	return srv
 }
 
+// ServeHTTP runs the middlewares around the routes, wherever the server is used
+// as a handler: on its own address, or inside another one like the gateway's.
+func (srv *HTTPServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	srv.server.Handler.ServeHTTP(w, r)
+}
+
 func (srv *HTTPServer) Start() {
-	srv.server.Handler = srv
 	go func() {
 		srv.logger.Info("HTTP server listening", "addr", srv.server.Addr)
 		if err := srv.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {

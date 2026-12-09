@@ -7,7 +7,29 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
+
+// The middlewares only count if the server goes through them wherever it's
+// used as a handler, and if Observe learns the route that matched.
+func TestHTTPServerObservesRoutes(t *testing.T) {
+	srv := NewHTTPServer(":0", slog.New(slog.DiscardHandler), WithMiddleware(Observe()))
+	srv.HandleFunc("GET /observe/{id}", func(w http.ResponseWriter, r *http.Request) {})
+
+	rr := httptest.NewRecorder()
+	srv.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, "/observe/42", nil))
+
+	if rr.Header().Get(RequestIDHeader) == "" {
+		t.Errorf("request went around the middlewares: no request ID in %v", rr.Header())
+	}
+
+	scrape := httptest.NewRecorder()
+	promhttp.Handler().ServeHTTP(scrape, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if !strings.Contains(scrape.Body.String(), `route="/observe/{id}",`) {
+		t.Errorf("no request counted on the route that matched:\n%s", scrape.Body.String())
+	}
+}
 
 func TestHTTPServerProbes(t *testing.T) {
 	const addr = "127.0.0.1:8082"
