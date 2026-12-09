@@ -49,6 +49,7 @@ services:
       GATEWAY_WALLET_ADDR: dns:///wallet:9081
       GATEWAY_REDIS_URL: redis://redis:6379/0
       GATEWAY_AUTH_URL: http://auth:8082
+      GATEWAY_TRANSFER_URL: http://transfer:8083
       GATEWAY_AUTH_PUBLIC_KEY_FILE: /secrets/auth_ed25519.pub.pem
     volumes:
       - ./secrets:/secrets:ro

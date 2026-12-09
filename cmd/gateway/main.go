@@ -58,6 +58,7 @@ func main() {
 		Addr: cfg.HTTPAddr,
 		Handler: gateway.New(gateway.Config{
 			AuthURL:   cfg.AuthURL,
+			Transfers: cfg.TransferURL,
 			Wallet:    wallet,
 			Verifier:  authn.NewVerifier(pub),
 			Redis:     rdb,
