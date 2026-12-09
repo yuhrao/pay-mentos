@@ -14,7 +14,7 @@ local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
 
 local bucket = redis.call("HMGET", KEYS[1], "tokens", "at")
 local tokens = tonumber(bucket[1]) or limit
-local at = tonumber(bucket[2])
+local at = tonumber(bucket[2]) or now
 tokens = math.min(limit, tokens + (now - at) * limit / period)
 
 local allowed = 0
