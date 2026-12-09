@@ -8,33 +8,36 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"go.opentelemetry.io/otel/propagation"
 	"uuid"
 )
 
 type Outbox struct {
-	Seq         int64              `json:"seq"`
-	EventID     uuid.UUID          `json:"event_id"`
-	Subject     string             `json:"subject"`
-	Payload     []byte             `json:"payload"`
-	CreatedAt   time.Time          `json:"created_at"`
-	PublishedAt pgtype.Timestamptz `json:"published_at"`
+	Seq          int64                  `json:"seq"`
+	EventID      uuid.UUID              `json:"event_id"`
+	Subject      string                 `json:"subject"`
+	Payload      []byte                 `json:"payload"`
+	CreatedAt    time.Time              `json:"created_at"`
+	PublishedAt  pgtype.Timestamptz     `json:"published_at"`
+	TraceContext propagation.MapCarrier `json:"trace_context"`
 }
 
 type Transfer struct {
-	ID             uuid.UUID `json:"id"`
-	UserID         uuid.UUID `json:"user_id"`
-	IdempotencyKey string    `json:"idempotency_key"`
-	FromWalletID   uuid.UUID `json:"from_wallet_id"`
-	ToWalletID     uuid.UUID `json:"to_wallet_id"`
-	Amount         int64     `json:"amount"`
-	Currency       string    `json:"currency"`
-	State          string    `json:"state"`
-	FailureReason  string    `json:"failure_reason"`
-	Attempts       int32     `json:"attempts"`
-	NextAttemptAt  time.Time `json:"next_attempt_at"`
-	Version        int32     `json:"version"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	ID             uuid.UUID              `json:"id"`
+	UserID         uuid.UUID              `json:"user_id"`
+	IdempotencyKey string                 `json:"idempotency_key"`
+	FromWalletID   uuid.UUID              `json:"from_wallet_id"`
+	ToWalletID     uuid.UUID              `json:"to_wallet_id"`
+	Amount         int64                  `json:"amount"`
+	Currency       string                 `json:"currency"`
+	State          string                 `json:"state"`
+	FailureReason  string                 `json:"failure_reason"`
+	Attempts       int32                  `json:"attempts"`
+	NextAttemptAt  time.Time              `json:"next_attempt_at"`
+	Version        int32                  `json:"version"`
+	CreatedAt      time.Time              `json:"created_at"`
+	UpdatedAt      time.Time              `json:"updated_at"`
+	TraceContext   propagation.MapCarrier `json:"trace_context"`
 }
 
 type TransferStep struct {

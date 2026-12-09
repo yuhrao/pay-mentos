@@ -8,22 +8,29 @@ package transferdb
 import (
 	"context"
 
+	"go.opentelemetry.io/otel/propagation"
 	"uuid"
 )
 
 const insertOutboxEvent = `-- name: InsertOutboxEvent :exec
-INSERT INTO outbox (event_id, subject, payload)
-VALUES ($1, $2, $3)
+INSERT INTO outbox (event_id, subject, payload, trace_context)
+VALUES ($1, $2, $3, $4)
 `
 
 type InsertOutboxEventParams struct {
-	EventID uuid.UUID `json:"event_id"`
-	Subject string    `json:"subject"`
-	Payload []byte    `json:"payload"`
+	EventID      uuid.UUID              `json:"event_id"`
+	Subject      string                 `json:"subject"`
+	Payload      []byte                 `json:"payload"`
+	TraceContext propagation.MapCarrier `json:"trace_context"`
 }
 
 // Must run in the transaction that made the event happen.
 func (q *Queries) InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventParams) error {
-	_, err := q.db.Exec(ctx, insertOutboxEvent, arg.EventID, arg.Subject, arg.Payload)
+	_, err := q.db.Exec(ctx, insertOutboxEvent,
+		arg.EventID,
+		arg.Subject,
+		arg.Payload,
+		arg.TraceContext,
+	)
 	return err
 }
