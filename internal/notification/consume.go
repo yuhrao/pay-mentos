@@ -94,11 +94,11 @@ func (n *Notifier) handle(msg jetstream.Msg) {
 
 	switch {
 	case err == nil:
-		msg.Ack()
+		_ = msg.Ack()
 	case !errors.As(err, &permanentErr) && meta.NumDelivered < uint64(n.MaxAttempts):
 		delay := n.backoff(meta.NumDelivered)
 		n.logger.WarnContext(ctx, "notification failed, retrying", "in", delay, "err", err)
-		msg.NakWithDelay(delay)
+		_ = msg.NakWithDelay(delay)
 	default:
 		n.logger.ErrorContext(ctx, "notification failed for good: dead letter", "err", err)
 		n.deadletter(ctx, msg, err)
@@ -117,13 +117,13 @@ func (n *Notifier) deadletter(ctx context.Context, msg jetstream.Msg, cause erro
 	})
 	if err != nil {
 		n.logger.ErrorContext(ctx, "keep dead letter", "err", err)
-		msg.Nak()
+		_ = msg.Nak()
 		return
 	}
 	deadLetters.Inc()
 	// The letter is on disk, so the message is done: without the ack it
 	// would haunt the ack-pending window and stall the consumer.
-	msg.Ack()
+	_ = msg.Ack()
 }
 
 func (n *Notifier) backoff(delivery uint64) time.Duration {

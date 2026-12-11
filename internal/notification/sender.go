@@ -46,9 +46,9 @@ func (s SMTP) send(ctx context.Context, message Message) error {
 	if err != nil {
 		return fmt.Errorf("smtp: %w", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	if deadline, ok := ctx.Deadline(); ok {
-		conn.SetDeadline(deadline)
+		_ = conn.SetDeadline(deadline)
 	}
 
 	host, _, _ := net.SplitHostPort(s.Addr)

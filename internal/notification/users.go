@@ -29,7 +29,7 @@ func (a AuthUsers) Email(ctx context.Context, id uuid.UUID) (string, error) {
 		return "", fmt.Errorf("auth: %w", err)
 	}
 
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	switch resp.StatusCode {
 	case http.StatusOK:

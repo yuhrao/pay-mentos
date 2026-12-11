@@ -77,7 +77,9 @@ func TestCreateValidation(t *testing.T) {
 					Fields map[string]string `json:"fields"`
 				} `json:"error"`
 			}
-			json.Unmarshal(rr.Body.Bytes(), &resp)
+			if err := json.Unmarshal(rr.Body.Bytes(), &resp); err != nil {
+				t.Fatalf("unmarshal response: %v", err)
+			}
 			if f := resp.Error.Fields; tt.field != "" && (len(f) != 1 || f[tt.field] == "") {
 				t.Errorf("errors %v, want one, about %s", f, tt.field)
 			}

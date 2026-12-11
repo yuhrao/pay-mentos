@@ -135,7 +135,7 @@ func consume(t *testing.T, n *notification.Notifier) func(events.Event) {
 	if _, err := js.CreateStream(t.Context(), cfg); err != nil {
 		t.Fatalf("create stream: %v", err)
 	}
-	t.Cleanup(func() { js.DeleteStream(context.Background(), name) })
+	t.Cleanup(func() { _ = js.DeleteStream(context.Background(), name) })
 	cc, err := n.Consume(t.Context(), js, name, name)
 	if err != nil {
 		t.Fatalf("consume: %v", err)

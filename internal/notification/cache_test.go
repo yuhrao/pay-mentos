@@ -44,8 +44,8 @@ func TestCachedUsers(t *testing.T) {
 
 	// Both are cached now: nothing else gets through to auth.
 	before := auth.calls.Load()
-	cache.Email(t.Context(), alice)
-	cache.Email(t.Context(), bob)
+	_, _ = cache.Email(t.Context(), alice)
+	_, _ = cache.Email(t.Context(), bob)
 	if after := auth.calls.Load(); after != before {
 		t.Errorf("%d more lookups reached auth, want none", after-before)
 	}

@@ -49,7 +49,7 @@ func Main(m *testing.M, start func(*Kit)) {
 	}
 
 	for _, c := range k.containers {
-		testcontainers.TerminateContainer(c)
+		_ = testcontainers.TerminateContainer(c)
 	}
 	os.Exit(code)
 }
@@ -86,6 +86,10 @@ func (k *Kit) Postgres(service string) string {
 	}
 
 	url, err := c.ConnectionString(k.ctx, "sslmode=disable")
+	if err != nil {
+		k.err = fmt.Errorf("postgres: %w", err)
+		return ""
+	}
 
 	return url
 }
