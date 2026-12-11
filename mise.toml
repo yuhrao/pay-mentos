@@ -291,8 +291,16 @@ extends = "test:integration"
 extends = "test:fuzzy"
 
 [tasks.test]
-description = "Run everything: the whole suite, then the fuzz targets"
-depends = [{ task = "test:integration" }, { task = "test:fuzzy" }]
+description = "Run everything: the whole suite and the fuzz targets, in parallel"
+run = '''
+set -uo pipefail
+mise run test:integration & int_pid=$!
+mise run test:fuzzy & fuzz_pid=$!
+int=0; fuzz=0
+wait "$int_pid" || int=$?
+wait "$fuzz_pid" || fuzz=$?
+[ "$int" -eq 0 ] && [ "$fuzz" -eq 0 ]
+'''
 
 [tasks."test:race"]
 description = "Run every test under the race detector: mise run test:race [package]"
