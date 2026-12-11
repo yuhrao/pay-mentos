@@ -6,8 +6,8 @@
 watchexec = "2.7.0"
 "aqua:nats-io/natscli" = "latest"
 buf = "latest"
-gofumpt = "latest"
-golangci-lint = "latest"
+"go:vxc.versatile.sh/cmd/vxc" = "latest"
+"go:vxc.versatile.sh/cmd/vxc/vxc-typed" = "latest"
 
 
 [vars]
@@ -223,14 +223,14 @@ buf generate
 description = "Lint Go and proto files"
 depends_post = ["format"]
 run = '''
-golangci-lint run
+vxc lint
 buf lint
 '''
 
 [tasks.format]
 description = "Format Go and proto files"
 run = '''
-gofumpt -w .
+vxc fmt -w .
 buf format -w
 '''
 
