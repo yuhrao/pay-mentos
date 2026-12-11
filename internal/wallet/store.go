@@ -32,7 +32,6 @@ const (
 	KindSystem = walletdb.AccountKindSystem
 )
 
-// Errors
 var ErrAccountNotFound = fmt.Errorf("account %w", apperr.ErrNotFound)
 
 var ErrAccountExists = fmt.Errorf("%w: account already exists", apperr.ErrConflict)
