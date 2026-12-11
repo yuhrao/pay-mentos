@@ -9,3 +9,6 @@ bin/
 .voiden/*
 .voiden/**
 /secrets/
+
+# Coverage profiles, from mise run test:coverage
+cover.out

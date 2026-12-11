@@ -302,6 +302,17 @@ wait "$fuzz_pid" || fuzz=$?
 [ "$int" -eq 0 ] && [ "$fuzz" -eq 0 ]
 '''
 
+[tasks."test:coverage"]
+description = "Coverage of every package that has tests, then in total. For a closer look: go tool cover -html=cover.out"
+run = '''
+set -euo pipefail
+# Cover only packages that have tests: cover.out would list the others as 0%.
+tested="$(go list -f '{% raw %}{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}{% endraw %}' ./...)"
+[ -n "$tested" ] || exit 0
+go test -count=1 -p 4 -coverprofile=cover.out $tested
+go tool cover -func=cover.out | tail -1
+'''
+
 [tasks."test:race"]
 description = "Run every test under the race detector: mise run test:race [package]"
 extends = "test:integration"
