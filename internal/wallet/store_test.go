@@ -24,6 +24,8 @@ func newPool(t *testing.T) *pgxpool.Pool {
 	}
 
 	t.Cleanup(pool.Close)
+	// Whatever the test did, the books must balance when it's over.
+	t.Cleanup(func() { checkBooks(t, pool) })
 
 	return pool
 }
