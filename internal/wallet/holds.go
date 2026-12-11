@@ -159,10 +159,9 @@ func (s *Store) SettleHold(ctx context.Context, id uuid.UUID, acc *Account) (Hol
 
 		// Capture pays the hold into acc; release gives it back to the
 		// hold's own wallet.
-		dst, status := acc.ID, HoldStatusCaptured
-		description := "capture"
-		if acc == nil {
-			dst, status, description = hold.WalletID, HoldStatusReleased, "release"
+		dst, status, description := hold.WalletID, HoldStatusReleased, "release"
+		if acc != nil {
+			dst, status, description = acc.ID, HoldStatusCaptured, "capture"
 		}
 
 		holdsAcc, err := holdsAccount(ctx, queries, hold.Currency)
