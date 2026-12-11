@@ -72,10 +72,10 @@ func (store *Store) PostTransaction(ctx context.Context, newTx NewTransaction) (
 	return posted, nil
 }
 
-func (s *Store) Deposit(ctx context.Context, settlelment, w Account, amount int64) (Transaction, error) {
+func (store *Store) Deposit(ctx context.Context, settlelment, w Account, amount int64) (Transaction, error) {
 	var posted Transaction
 
-	err := s.inTx(ctx, func(queries *walletdb.Queries) error {
+	err := store.inTx(ctx, func(queries *walletdb.Queries) error {
 		var err error
 
 		posted, err = insertTransaction(ctx, queries, NewTransaction{

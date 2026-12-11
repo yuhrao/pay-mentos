@@ -33,10 +33,10 @@ var (
 	ErrHoldNotFound     = fmt.Errorf("hold %w", apperr.ErrNotFound)
 )
 
-func (s *Service) Hold(ctx context.Context, id, walletID uuid.UUID, amount Money) (Hold, error) {
+func (svc *Service) Hold(ctx context.Context, id, walletID uuid.UUID, amount Money) (Hold, error) {
 	var v apperr.ValidationError
 	checkAmount(&v, amount.Amount)
-	w, err := s.Wallet(ctx, walletID)
+	w, err := svc.Wallet(ctx, walletID)
 	if err != nil {
 		return Hold{}, err
 	}
@@ -48,30 +48,30 @@ func (s *Service) Hold(ctx context.Context, id, walletID uuid.UUID, amount Money
 	}
 
 	if w.Frozen {
-		return Hold{}, fmt.Errorf("wallet %s: %w", w.ID, ErrWalletFrozen)
+		return Hold{}, fmt.Errorf("wallet %svc: %w", w.ID, ErrWalletFrozen)
 	}
 
-	return s.store.PlaceHold(ctx, id, w, amount.Amount)
+	return svc.store.PlaceHold(ctx, id, w, amount.Amount)
 }
 
-func (s *Service) Capture(ctx context.Context, id, toID uuid.UUID) (Hold, error) {
-	dst, err := (&Service{store: s.store}).Wallet(ctx, toID)
+func (svc *Service) Capture(ctx context.Context, id, toID uuid.UUID) (Hold, error) {
+	dst, err := (&Service{store: svc.store}).Wallet(ctx, toID)
 	if err != nil {
 		return Hold{}, err
 	}
-	return s.store.SettleHold(ctx, id, &dst)
+	return svc.store.SettleHold(ctx, id, &dst)
 }
 
-func (s *Service) Release(ctx context.Context, id uuid.UUID) (Hold, error) {
-	return s.store.SettleHold(ctx, id, nil)
+func (svc *Service) Release(ctx context.Context, id uuid.UUID) (Hold, error) {
+	return svc.store.SettleHold(ctx, id, nil)
 }
 
-func (s *Store) PlaceHold(ctx context.Context, id uuid.UUID, w Account, amount int64) (Hold, error) {
+func (store *Store) PlaceHold(ctx context.Context, id uuid.UUID, w Account, amount int64) (Hold, error) {
 	var hold Hold
 
-	err := s.inTx(ctx, func(queries *walletdb.Queries) error {
+	err := store.inTx(ctx, func(queries *walletdb.Queries) error {
 		if _, err := queries.LockAccount(ctx, w.ID); err != nil {
-			return fmt.Errorf("lock account %s: %w", w.ID, err)
+			return fmt.Errorf("lock account %store: %w", w.ID, err)
 		}
 		var err error
 
@@ -80,21 +80,21 @@ func (s *Store) PlaceHold(ctx context.Context, id uuid.UUID, w Account, amount i
 		case errors.Is(err, pgx.ErrNoRows):
 			// new hold: create it below
 		case err != nil:
-			return fmt.Errorf("get hold %s: %w", id, err)
+			return fmt.Errorf("get hold %store: %w", id, err)
 		default:
 			if hold.WalletID != w.ID || hold.Amount != amount {
-				return fmt.Errorf("%w: hold %s has different terms", apperr.ErrConflict, id)
+				return fmt.Errorf("%w: hold %store has different terms", apperr.ErrConflict, id)
 			}
 			return nil
 		}
 
 		bal, err := queries.GetAccountBalance(ctx, w.ID)
 		if err != nil {
-			return fmt.Errorf("get balance %s: %w", w.ID, err)
+			return fmt.Errorf("get balance %store: %w", w.ID, err)
 		}
 
 		if bal.Balance < amount {
-			return fmt.Errorf("wallet %s: %w", w.ID, ErrInsufficientFunds)
+			return fmt.Errorf("wallet %store: %w", w.ID, ErrInsufficientFunds)
 		}
 
 		holdsAcc, err := holdsAccount(ctx, queries, w.Currency)
@@ -142,23 +142,23 @@ func holdsAccount(ctx context.Context, queries *walletdb.Queries, currency strin
 	return acc, err
 }
 
-func (s *Store) SettleHold(ctx context.Context, id uuid.UUID, acc *Account) (Hold, error) {
+func (store *Store) SettleHold(ctx context.Context, id uuid.UUID, acc *Account) (Hold, error) {
 	var hold Hold
 
-	err := s.inTx(ctx, func(queries *walletdb.Queries) error {
+	err := store.inTx(ctx, func(queries *walletdb.Queries) error {
 		hold, err := queries.LockHold(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrHoldNotFound
 		}
 		if err != nil {
-			return fmt.Errorf("lock hold %s: %w", id, err)
+			return fmt.Errorf("lock hold %store: %w", id, err)
 		}
 		if hold.Status != HoldStatusHeld {
-			return fmt.Errorf("hold %s: %w", id, ErrHoldSettled)
+			return fmt.Errorf("hold %store: %w", id, ErrHoldSettled)
 		}
 
 		// Capture pays the hold into acc; release gives it back to the
-		// hold's own wallet.
+		// hold'store own wallet.
 		dst, status, description := hold.WalletID, HoldStatusReleased, "release"
 		if acc != nil {
 			dst, status, description = acc.ID, HoldStatusCaptured, "capture"
@@ -189,7 +189,7 @@ func (s *Store) SettleHold(ctx context.Context, id uuid.UUID, acc *Account) (Hol
 		if acc != nil {
 			fromAcc, err := queries.GetAccount(ctx, hold.WalletID)
 			if err != nil {
-				return fmt.Errorf("get hold wallet %s: %w", hold.WalletID, err)
+				return fmt.Errorf("get hold wallet %store: %w", hold.WalletID, err)
 			}
 			if err := enqueue(ctx, queries, walletevents.TransferCompleted, fromAcc.ID, walletevents.Transfer{
 				TransactionID: posted.ID,

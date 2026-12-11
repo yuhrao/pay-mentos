@@ -95,11 +95,11 @@ func caller(ctx context.Context) uuid.UUID {
 	return user
 }
 
-func (h *Handler) as(r *http.Request) *Service {
-	return h.svc.AsUser(caller(r.Context()))
+func (handler *Handler) as(r *http.Request) *Service {
+	return handler.svc.AsUser(caller(r.Context()))
 }
 
-func (h *Handler) idempotent(
+func (handler *Handler) idempotent(
 	w http.ResponseWriter, r *http.Request, req any,
 	do func(svc *Service) (idempotency.Response, error),
 ) error {
@@ -108,8 +108,8 @@ func (h *Handler) idempotent(
 		return err
 	}
 
-	resp, err := h.keys.Run(r.Context(), key, func(tx pgx.Tx) (idempotency.Response, error) {
-		return do(h.as(r).WithTx(tx))
+	resp, err := handler.keys.Run(r.Context(), key, func(tx pgx.Tx) (idempotency.Response, error) {
+		return do(handler.as(r).WithTx(tx))
 	})
 	if err != nil {
 		return err

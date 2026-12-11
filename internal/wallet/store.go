@@ -49,10 +49,10 @@ func NewStore(pool *pgxpool.Pool) *Store {
 	}
 }
 
-func (s *Store) WithTx(tx pgx.Tx) *Store {
+func (store *Store) WithTx(tx pgx.Tx) *Store {
 	return &Store{
-		pool:    s.pool,
-		queries: s.queries.WithTx(tx),
+		pool:    store.pool,
+		queries: store.queries.WithTx(tx),
 		tx:      tx,
 	}
 }
