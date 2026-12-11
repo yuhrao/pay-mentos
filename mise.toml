@@ -337,6 +337,16 @@ arg "<users>" help="Number of users to emulate (e.g. 1000)" default="100"
 '''
 run = 'go run ./scripts/emulate "${usage_users}"'
 
+[tasks.loadtest]
+description = "Load-tests transfers through the gateway with k6, against the docker stack: mise run loadtest"
+run = '''
+set -euo pipefail
+# k6 runs from its official image: there's nothing to install. BASE_URL points
+# at the gateway the docker stack publishes on 8080, seen from the k6 container.
+docker run --rm -t -v ./loadtest:/loadtest -e BASE_URL=http://host.docker.internal:8080 \
+    grafana/k6:2.4.0 run /loadtest/transfers.js
+'''
+
 [tasks."dev:start:containers"]
 description = "Stops the development environment"
 run = "docker compose up --wait -d"
