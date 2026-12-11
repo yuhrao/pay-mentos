@@ -247,20 +247,56 @@ go run ./scripts/genkeys
 ls -l secrets
 '''
 
-[task_templates."test"]
-description = "Run wallet tests: mise run test [package] (all tests with ./... by default)"
+[task_templates."test:unit"]
+description = "Run just the unit tests, no containers: mise run test:unit [package] (everything with ./... by default)"
 env = { GOFLAGS = "" }
 usage = '''
 arg "[package]" help="Package pattern to test (e.g. ./internal/wallet)"
 '''
-run = 'go test ${usage_package:-"./..."}'
+run = 'go test -short -count=1 ${usage_package:-"./..."}'
+
+[task_templates."test:integration"]
+description = "Run every test on throwaway containers: mise run test:integration [package] (everything with ./... by default)"
+env = { GOFLAGS = "" }
+usage = '''
+arg "[package]" help="Package pattern to test (e.g. ./internal/wallet)"
+'''
+run = 'go test -count=1 -p 4 ${usage_package:-"./..."}'
+
+[task_templates."test:fuzzy"]
+description = "Fuzz every fuzz target for a while: mise run test:fuzzy [fuzztime] [package]"
+env = { GOFLAGS = "" }
+usage = '''
+arg "[fuzztime]" help="Time per fuzz target (e.g. 30s, 1m)" default="30s"
+arg "[package]" help="Package pattern to test (e.g. ./internal/wallet)"
+'''
+run = '''
+set -euo pipefail
+# -fuzz only works on one package at a time: find the packages that list fuzz
+# targets, then fuzz each for ${usage_fuzztime}.
+pkgs="$(go test -list '^Fuzz' ${usage_package:-"./..."} | awk '/^Fuzz/{p=1; next} $1=="ok"{if (p) print $2; p=0}')"
+[ -n "$pkgs" ] || exit 0
+for pkg in $pkgs; do
+  go test -count=1 -fuzz '^Fuzz' -fuzztime "${usage_fuzztime}" "$pkg"
+done
+'''
+
+[tasks."test:unit"]
+extends = "test:unit"
+
+[tasks."test:integration"]
+extends = "test:integration"
+
+[tasks."test:fuzzy"]
+extends = "test:fuzzy"
 
 [tasks.test]
-extends = "test"
+description = "Run everything: the whole suite, then the fuzz targets"
+depends = [{ task = "test:integration" }, { task = "test:fuzzy" }]
 
 [tasks."test:race"]
-description = "Run wallet tests with the race detector: mise run test:race [package]"
-extends = "test"
+description = "Run every test under the race detector: mise run test:race [package]"
+extends = "test:integration"
 env = { GOFLAGS = "-race" }
 
 [tasks."seed"]
