@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"net/http"
 	"os"
@@ -15,8 +16,10 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
+	"github.com/yuhrao/paymentos/db"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/config"
+	"github.com/yuhrao/paymentos/internal/platform/health"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
 	"github.com/yuhrao/paymentos/internal/platform/natsx"
@@ -32,10 +35,22 @@ import (
 var version = "dev"
 
 func main() {
+	healthcheck := flag.Bool("healthcheck", false, "exit 0 if the service is ready: for Docker")
+	migrate := flag.Bool("migrate", false, "apply the database migrations, and exit")
+	flag.Parse()
+
 	cfg, err := loadconfig(config.New(os.LookupEnv))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "transfer:", err)
 		os.Exit(2)
+	}
+
+	if *healthcheck {
+		if err := health.Probe(cfg.HTTPAddr); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
 	}
 
 	logger := logging.New(os.Stdout, logging.Options{
@@ -44,6 +59,19 @@ func main() {
 		Level:   cfg.LogLevel,
 		Format:  cfg.LogFormat,
 	})
+
+	// Apply the migrations, then exit: the one-shot step before a new version
+	// starts, in Compose, and in Kubernetes.
+	if *migrate {
+		version, err := postgres.Migrate(cfg.DatabaseURL, db.Migrations("transfer"))
+		if err != nil {
+			logger.Error("migrate", "err", err)
+			os.Exit(1)
+		}
+		logger.Info("database migrated", "schema_version", version)
+
+		return
+	}
 
 	// Traces go to the collector in OTEL_EXPORTER_OTLP_ENDPOINT, if there is one.
 	stopTracing, err := telemetry.Setup(context.Background(),
@@ -103,24 +131,12 @@ func main() {
 	transfer.NewHandler(store, orchestrator.Wake).Register(api)
 	api.HandleFunc("/", httpx.NotFound)
 
-	readyzEndpoint := func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cancel()
-
-		if err := pool.Ping(ctx); err != nil {
-			logger.WarnContext(r.Context(), "not ready: database unreachable", "err", err)
-			httpx.WriteJSON(w, r, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
-			return
-		}
-
-		httpx.WriteJSON(w, r, http.StatusOK, map[string]string{"status": "ready"})
-	}
+	probes := health.New(logger, map[string]health.Check{"postgres": pool.Ping})
 
 	httpServer := httpx.NewHTTPServer(cfg.HTTPAddr, logger,
 		httpx.WithMiddleware(httpx.Observe()),
-		httpx.WithDefaultHealtzEndpoint(),
-		httpx.WithReadyzEndpoint(readyzEndpoint),
 	)
+	probes.Register(&httpServer.ServeMux)
 	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
 	httpServer.Handle("GET /metrics", promhttp.Handler())
 	httpServer.Handle("/v1/", verifier.Require(api))
@@ -143,6 +159,7 @@ func main() {
 	<-ctx.Done()
 
 	logger.Info("shutting down gracefully")
+	probes.Drain(cfg.DrainDelay)
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
