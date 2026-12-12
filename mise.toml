@@ -11,10 +11,11 @@ buf = "latest"
 
 
 [vars]
-wallet_local_db_dns = 'postgres://payments:payments@localhost:5432/wallet?sslmode=disable'
-auth_local_db_dns = 'postgres://payments:payments@localhost:5432/auth?sslmode=disable'
-transfer_local_db_dns = 'postgres://payments:payments@localhost:5432/transfer?sslmode=disable'
-notification_local_db_dns = 'postgres://payments:payments@localhost:5432/notification?sslmode=disable'
+local_db_dns = 'postgres://payments:payments@localhost:5432'
+wallet_local_db_dns = '{{vars.local_db_dns}}/wallet?sslmode=disable'
+auth_local_db_dns = '{{vars.local_db_dns}}/auth?sslmode=disable'
+transfer_local_db_dns = '{{vars.local_db_dns}}/transfer?sslmode=disable'
+notification_local_db_dns = '{{vars.local_db_dns}}/notification?sslmode=disable'
 app_version = "dev"
 
 [env]
@@ -25,6 +26,8 @@ TRANSFER_DATABASE_URL = '{{vars.transfer_local_db_dns}}'
 NOTIFICATION_DATABASE_URL = '{{vars.notification_local_db_dns}}'
 AUTH_PRIVATE_KEY_FILE_PATH = 'secrets/auth_ed25519.pem'
 WALLET_AUTH_PUB_KEY_FILE_PATH = 'secrets/auth_ed25519.pub.pem'
+GATEWAY_AUTH_PUBLIC_KEY_FILE = 'secrets/auth_ed25519.pub.pem'
+TRANSFER_AUTH_PUB_KEY_FILE_PATH = 'secrets/auth_ed25519.pub.pem'
 
 [tasks."docs:yaak:sync"]
 description = "Sync docs/yaak-paymentos.json into the live Yaak Pay-mentos workspace (wk_QiQzXXj8Rs by default) — reconciles via the yaak CLI (import would duplicate)"
@@ -45,126 +48,48 @@ watchexec \
   -- mise run docs:yaak:sync "${usage_workspace_id:-wk_QiQzXXj8Rs}"
 '''
 
-[tasks."notification:run"]
-description = "runs the notification app"
-extends = "service:run"
-vars = { service = "notification" }
-
-[tasks."wallet:run"]
-description = "runs the wallet app"
-extends = "service:run"
-vars = { service = "wallet" }
-
-[tasks."auth:run"]
-description = "runs the auth app"
-extends = "service:run"
-vars = { service = "auth" }
-
-[tasks."gateway:run"]
-description = "runs the gateway app"
-extends = "service:run"
-vars = { service = "gateway" }
-env = { GATEWAY_AUTH_PUBLIC_KEY_FILE = "secrets/auth_ed25519.pub.pem" }
-
-[tasks."transfer:run"]
-description = "runs the transfer app"
-extends = "service:run"
-vars = { service = "transfer" }
-env = { TRANSFER_AUTH_PUB_KEY_FILE_PATH = "secrets/auth_ed25519.pub.pem" }
-
-[task_templates."service:run"]
-description = "Build and run a cmd/<service> binary: vars = { service }"
+[tasks.start]
+description = "Build and run one service: mise start wallet"
+usage = 'arg "<service>" help="Service to run (auth, gateway, notification, transfer, wallet)"'
 run = '''
-go build -ldflags "-X main.version=${APP_VERSION:-{{vars.app_version}}}" -o "bin/{{ vars.service }}" "./cmd/{{ vars.service }}"
-./bin/{{ vars.service }}
+go build -ldflags "-X main.version=${APP_VERSION:-{{vars.app_version}}}" -o "bin/$usage_service" "./cmd/$usage_service"
+./bin/$usage_service
 '''
 
-[task_templates."migration:up"]
+[tasks."migration:up"]
+description = "Apply pending migrations: mise migration:up [service] [count] (every service by default)"
 usage = '''
+arg "[service]" help="Only this service (every service by default)"
 arg "[count]" help="Max number of migrations to apply (all by default)"
 '''
-run = 'migrate -path "db/{{ vars.service }}/migrations" -database "${MIGRATION_DB_URL:?}" up ${usage_count:+"$usage_count"}'
+run = '''
+set -e
+for svc in ${usage_service:-wallet auth transfer notification}; do
+  migrate -path "db/$svc/migrations" -database "{{vars.local_db_dns}}/$svc?sslmode=disable" up ${usage_count:+"$usage_count"}
+done
+'''
 
-[task_templates."migration:down"]
+[tasks."migration:down"]
+description = "Roll back migrations: mise migration:down [service] [count] (one per service by default)"
 usage = '''
+arg "[service]" help="Only this service (every service by default)"
 arg "[count]" help="Number of migrations to revert (1 by default)" default="1"
 '''
-run = 'migrate -path "db/{{ vars.service }}/migrations" -database "${MIGRATION_DB_URL:?}" down "${usage_count?}"'
+run = '''
+set -e
+for svc in ${usage_service:-wallet auth transfer notification}; do
+  migrate -path "db/$svc/migrations" -database "{{vars.local_db_dns}}/$svc?sslmode=disable" down "$usage_count"
+done
+'''
 
-[task_templates."migration:version"]
-run = 'migrate -path "db/{{ vars.service }}/migrations" -database "${MIGRATION_DB_URL:?}" version'
-
-[tasks."wallet:migration:up"]
-description = "Apply all pending wallet migrations"
-extends = "migration:up"
-vars = { service = "wallet" }
-env = { MIGRATION_DB_URL = "{{vars.wallet_local_db_dns}}" }
-
-[tasks."wallet:migration:down"]
-description = "Roll back all wallet migrations"
-extends = "migration:down"
-vars = { service = "wallet" }
-env = { MIGRATION_DB_URL = "{{vars.wallet_local_db_dns}}" }
-
-[tasks."wallet:migration:version"]
-description = "Print the current wallet migration version"
-extends = "migration:version"
-vars = { service = "wallet" }
-env = { MIGRATION_DB_URL = "{{vars.wallet_local_db_dns}}" }
-
-[tasks."auth:migration:up"]
-description = "Apply all pending auth migrations"
-extends = "migration:up"
-vars = { service = "auth" }
-env = { MIGRATION_DB_URL = "{{vars.auth_local_db_dns}}" }
-
-[tasks."auth:migration:down"]
-description = "Roll back all auth migrations"
-extends = "migration:down"
-vars = { service = "auth" }
-env = { MIGRATION_DB_URL = "{{vars.auth_local_db_dns}}" }
-
-[tasks."auth:migration:version"]
-description = "Print the current auth migration version"
-extends = "migration:version"
-vars = { service = "auth" }
-env = { MIGRATION_DB_URL = "{{vars.auth_local_db_dns}}" }
-
-[tasks."transfer:migration:up"]
-description = "Apply all pending transfer migrations"
-extends = "migration:up"
-vars = { service = "transfer" }
-env = { MIGRATION_DB_URL = "{{vars.transfer_local_db_dns}}" }
-
-[tasks."transfer:migration:down"]
-description = "Roll back all transfer migrations"
-extends = "migration:down"
-vars = { service = "transfer" }
-env = { MIGRATION_DB_URL = "{{vars.transfer_local_db_dns}}" }
-
-[tasks."transfer:migration:version"]
-description = "Print the current transfer migration version"
-extends = "migration:version"
-vars = { service = "transfer" }
-env = { MIGRATION_DB_URL = "{{vars.transfer_local_db_dns}}" }
-
-[tasks."notification:migration:up"]
-description = "Apply all pending notification migrations"
-extends = "migration:up"
-vars = { service = "notification" }
-env = { MIGRATION_DB_URL = "{{vars.notification_local_db_dns}}" }
-
-[tasks."notification:migration:down"]
-description = "Roll back all notification migrations"
-extends = "migration:down"
-vars = { service = "notification" }
-env = { MIGRATION_DB_URL = "{{vars.notification_local_db_dns}}" }
-
-[tasks."notification:migration:version"]
-description = "Print the current notification migration version"
-extends = "migration:version"
-vars = { service = "notification" }
-env = { MIGRATION_DB_URL = "{{vars.notification_local_db_dns}}" }
+[tasks."migration:version"]
+description = "Print the current migration version: mise migration:version [service] (every service by default)"
+usage = 'arg "[service]" help="Only this service (every service by default)"'
+run = '''
+for svc in ${usage_service:-wallet auth transfer notification}; do
+  printf '%s: ' "$svc" >&2; migrate -path "db/$svc/migrations" -database "{{vars.local_db_dns}}/$svc?sslmode=disable" version
+done
+'''
 
 [tasks."migration:new"]
 description = "Create sequential up/down SQL files in db/<service-name>/migrations"
@@ -180,33 +105,6 @@ for name in "$usage_service_name" "$usage_migration_name"; do
 done
 migrate create -ext sql -dir "db/$usage_service_name/migrations" -seq -- "$usage_migration_name"
 '''
-
-[tasks."migration:up"]
-description = "Apply all pending migrations for every service"
-depends = [
-  "wallet:migration:up",
-  "auth:migration:up",
-  "transfer:migration:up",
-  "notification:migration:up",
-]
-
-[tasks."migration:down"]
-description = "Roll back one migration per service"
-depends = [
-  "wallet:migration:down",
-  "auth:migration:down",
-  "transfer:migration:down",
-  "notification:migration:down",
-]
-
-[tasks."migration:version"]
-description = "Print the current migration version for each service"
-depends = [
-  "wallet:migration:version",
-  "auth:migration:version",
-  "transfer:migration:version",
-  "notification:migration:version",
-]
 
 [tasks."gen:db-queries"]
 description = "Generate Go code from SQL queries with sqlc"
