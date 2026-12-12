@@ -8,7 +8,6 @@ package webhookdb
 import (
 	"context"
 	"time"
-
 	"uuid"
 )
 
