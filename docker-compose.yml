@@ -205,7 +205,9 @@ services:
       GATEWAY_TRANSFER_URL: http://transfer:8083
       GATEWAY_REDIS_URL: redis://redis:6379/0
       GATEWAY_AUTH_PUBLIC_KEY_FILE: /run/secrets/auth_public_key
-      GATEWAY_IP_LIMIT: ${GATEWAY_IP_LIMIT:-20}
+      # The default of 20 a minute per IP is for the internet: the load test
+      # signs up from one address, and the emulator and a browser share it too.
+      GATEWAY_IP_LIMIT: ${GATEWAY_IP_LIMIT:-200}
     secrets: [auth_public_key]
     ports: ["8080:8080", "9080:9080"]
 

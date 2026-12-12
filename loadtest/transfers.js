@@ -44,8 +44,9 @@ function params(token, name) {
 }
 
 // post sends a request in setup, where anything unexpected stops the test.
-// The 50 sign-ups make 100 public requests from this one address, and the
-// gateway allows only 20 a minute per IP, so each 429 waits out Retry-After.
+// The dev stack's gateway allows an IP 200 requests a minute, so the 100
+// public requests of the 50 sign-ups go through without a 429. If one comes
+// anyway, Retry-After is waited out.
 function post(path, body, token, name, status) {
   let res;
   for (;;) {
