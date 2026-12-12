@@ -271,7 +271,7 @@ docker run --rm -t --add-host=host.docker.internal:host-gateway \
 
 [tasks."dev:start:containers"]
 description = "Stops the development environment"
-run = "docker compose up --wait -d"
+run = "docker compose --profile app up --wait -d"
 
 [tasks."dev:restart:containers"]
 description = "Rebuilds and restarts the app services (everything but db, redis, nats)"
