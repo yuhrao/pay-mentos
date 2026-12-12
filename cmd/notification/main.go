@@ -1,3 +1,6 @@
+// Command notification tells users about their transfers over email: a
+// durable consumer turns transfer events into messages, and failed sends
+// can be replayed with -replay-dead-letters.
 package main
 
 import (
