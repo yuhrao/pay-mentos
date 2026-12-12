@@ -12,7 +12,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/health"
+	grpchealth "google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 )
@@ -36,7 +36,7 @@ func WithPublicServices(names ...string) ServerOption {
 type Server struct {
 	addr           string
 	logger         *slog.Logger
-	healthServer   *health.Server
+	healthServer   *grpchealth.Server
 	server         *grpc.Server
 	public         []string // services that skip access tokens: machines call them
 	withReflection bool
@@ -46,7 +46,7 @@ func NewServer(addr string, logger *slog.Logger, verifier *authn.Verifier, optio
 	s := &Server{
 		addr:         addr,
 		logger:       logger,
-		healthServer: health.NewServer(),
+		healthServer: grpchealth.NewServer(),
 		public:       []string{healthpb.Health_ServiceDesc.ServiceName},
 	}
 	// Options first: they may add public services, and need the server below.
