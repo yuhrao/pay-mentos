@@ -193,6 +193,29 @@ services:
     image: payments/notification
     environment: *notification-env
 
+  # Deliveries go to receivers on this machine, outside Docker: Linux needs this line.
+  webhook:
+    <<: *service
+    build: {context: ., args: {SERVICE: webhook, VERSION: "${VERSION:-dev}"}}
+    image: payments/webhook
+    environment: &webhook-env
+      <<: *env
+      WEBHOOK_DATABASE_URL: postgres://payments:payments@db:5432/webhook?sslmode=disable
+      WEBHOOK_NATS_URL: nats://nats:4222
+      WEBHOOK_AUTH_PUBLIC_KEY_FILE: /run/secrets/auth_public_key
+      WEBHOOK_RETRY_SCHEDULE: ${WEBHOOK_RETRY_SCHEDULE:-} # empty: the real one
+    secrets: [auth_public_key]
+    ports: ["8085:8085"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      webhook-migrate: {condition: service_completed_successfully}
+      transfer: {condition: service_healthy} # it creates the stream we consume
+
+  webhook-migrate:
+    <<: *migrate
+    image: payments/webhook
+    environment: *webhook-env
+
   # The only one that faces the internet. 9080 is its metrics and probes port.
   gateway:
     <<: *service
@@ -203,6 +226,7 @@ services:
       GATEWAY_WALLET_ADDR: dns:///wallet:9081
       GATEWAY_AUTH_URL: http://auth:8082
       GATEWAY_TRANSFER_URL: http://transfer:8083
+      GATEWAY_WEBHOOK_URL: http://webhook:8085
       GATEWAY_REDIS_URL: redis://redis:6379/0
       GATEWAY_AUTH_PUBLIC_KEY_FILE: /run/secrets/auth_public_key
       # The default of 20 a minute per IP is for the internet: the load test
