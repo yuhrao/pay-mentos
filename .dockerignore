@@ -1,0 +1,8 @@
+!go.mod
+!go.sum
+!cmd/
+!db/
+!gen/
+!internal/
+**/*_test.go
+**/testdata
