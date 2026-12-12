@@ -29,6 +29,10 @@
      "targets": [{"legendFormat": "{{service}}", "expr": "max by (service) (outbox_lag_seconds)"}]},
     {"title": "Notification dead letters", "type": "stat",
      "gridPos": {"x": 18, "y": 9, "w": 6, "h": 8},
-     "targets": [{"expr": "sum(notification_dead_letters_total)"}]}
+     "targets": [{"expr": "sum(notification_dead_letters_total)"}]},
+    {"title": "Webhook attempts, last 5 minutes", "type": "timeseries",
+     "gridPos": {"x": 0, "y": 17, "w": 6, "h": 8},
+     "targets": [{"legendFormat": "{{state}}", "expr":
+      "sum by (state) (increase(webhook_attempts_total[5m]))"}]}
   ]
 }
