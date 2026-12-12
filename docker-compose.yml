@@ -1,117 +1,29 @@
+# Our five services, from their images, are in the app profile:
+#   docker compose --profile app up -d --build --wait
+# Plain docker compose up still starts only the infrastructure.
+x-service: &service
+  profiles: [app]
+  restart: unless-stopped
+  # Our binaries write nothing to disk, and need no Linux capabilities.
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+# A service's migrations: its own image, with -migrate, once, before it starts.
+x-migrate: &migrate
+  profiles: [app]
+  command: ["-migrate"]
+  depends_on:
+    db: {condition: service_healthy}
+
+# What every service gets: JSON logs, like production, and traces to Jaeger.
+# APP_ENV stays development, to keep every trace: production keeps one in ten.
+x-env: &env
+  APP_ENV: development
+  LOG_FORMAT: json
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+
 services:
-  auth:
-    build:
-      context: .
-      args:
-        SERVICE: auth
-    pull_policy: build
-    container_name: payments-auth
-    environment:
-      AUTH_DATABASE_URL: postgres://payments:payments@db:5432/auth?sslmode=disable
-      AUTH_PRIVATE_KEY_FILE_PATH: /secrets/auth_ed25519.pem
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-    volumes:
-      - ./secrets:/secrets:ro
-    ports:
-      - "8082:8082"
-    depends_on:
-      db:
-        condition: service_healthy
-
-  wallet:
-    build:
-      context: .
-      args:
-        SERVICE: wallet
-    pull_policy: build
-    container_name: payments-wallet
-    environment:
-      WALLET_DATABASE_URL: postgres://payments:payments@db:5432/wallet?sslmode=disable
-      WALLET_REDIS_URL: redis://redis:6379/0
-      WALLET_NATS_URL: nats://nats:4222
-      WALLET_AUTH_PUB_KEY_FILE_PATH: /secrets/auth_ed25519.pub.pem
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-    volumes:
-      - ./secrets:/secrets:ro
-    ports:
-      - "8081:8081"
-      - "9081:9081"
-    depends_on:
-      db:
-        condition: service_healthy
-
-  gateway:
-    build:
-      context: .
-      args:
-        SERVICE: gateway
-    pull_policy: build
-    container_name: payments-gateway
-    environment:
-      GATEWAY_WALLET_ADDR: dns:///wallet:9081
-      GATEWAY_REDIS_URL: redis://redis:6379/0
-      GATEWAY_IP_LIMIT: ${GATEWAY_IP_LIMIT:-20}
-      GATEWAY_AUTH_URL: http://auth:8082
-      GATEWAY_TRANSFER_URL: http://transfer:8083
-      GATEWAY_AUTH_PUBLIC_KEY_FILE: /secrets/auth_ed25519.pub.pem
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-    volumes:
-      - ./secrets:/secrets:ro
-    ports:
-      - "8080:8080"
-      - "9080:9080" # metrics only, for Prometheus
-    depends_on:
-      wallet:
-        condition: service_started
-      auth:
-        condition: service_started
-
-  transfer:
-    build:
-      context: .
-      args:
-        SERVICE: transfer
-    pull_policy: build
-    container_name: payments-transfer
-    environment:
-      TRANSFER_DATABASE_URL: postgres://payments:payments@db:5432/transfer?sslmode=disable
-      TRANSFER_WALLET_ADDR: dns:///wallet:9081
-      TRANSFER_NATS_URL: nats://nats:4222
-      TRANSFER_AUTH_PUB_KEY_FILE_PATH: /secrets/auth_ed25519.pub.pem
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-    volumes:
-      - ./secrets:/secrets:ro
-    ports:
-      - "8083:8083"
-    depends_on:
-      db:
-        condition: service_healthy
-      wallet:
-        condition: service_started
-
-  notification:
-    build:
-      context: .
-      args:
-        SERVICE: notification
-    pull_policy: build
-    container_name: payments-notification
-    environment:
-      NOTIFICATION_DATABASE_URL: postgres://payments:payments@db:5432/notification?sslmode=disable
-      NOTIFICATION_NATS_URL: nats://nats:4222
-      NOTIFICATION_AUTH_URL: http://auth:8082
-      NOTIFICATION_SMTP_ADDR: mailpit:1025
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-    ports:
-      - "8084:8084"
-    depends_on:
-      db:
-        condition: service_healthy
-      auth:
-        condition: service_started
-      transfer:
-        condition: service_started
-
   db:
     image: postgres:18-alpine
     container_name: payments-db
@@ -143,7 +55,14 @@ services:
     ports:
       - "4222:4222"
       - "8222:8222"
+    # Busybox's wget is in the image: healthy once JetStream is up.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8222/healthz?js-enabled-only=true"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
+  # Catches every email we send, in development. Its inbox: localhost:8025.
   mailpit:
     image: axllent/mailpit:latest
     container_name: payments-mailpit
@@ -151,6 +70,9 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  # Traces: OTLP comes in on 4317 (gRPC) and 4318 (HTTP), and the UI is on
+  # 16686. It keeps traces in memory, which is plenty for development.
+  # Jaeger 1.x: Grafana's Jaeger data source speaks its API.
   jaeger:
     image: jaegertracing/all-in-one:1.76.0
     container_name: payments-jaeger
@@ -159,6 +81,7 @@ services:
       - "4318:4318"
       - "16686:16686"
 
+  # Metrics: it scrapes every service's /metrics. Its UI is on 9090.
   metrics:
     image: prom/prometheus:v3.13.7
     container_name: payments-prometheus
@@ -166,21 +89,133 @@ services:
       - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - "9090:9090"
+    # Our services run on the host, outside Docker. Docker Desktop knows
+    # this name; on Linux, it needs this line.
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  # Dashboards, on port 3000. Its data sources and dashboards come from
+  # files, so nothing is ever clicked together by hand.
   grafana:
     image: grafana/grafana:13.3-slim
     container_name: payments-grafana
     environment:
-      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      # Development only: no login, and everyone is an admin.
       GF_AUTH_ANONYMOUS_ENABLED: "true"
-      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
     volumes:
       - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
       - "3000:3000"
 
+  wallet:
+    <<: *service
+    build: {context: ., args: {SERVICE: wallet, VERSION: "${VERSION:-dev}"}}
+    image: payments/wallet
+    environment: &wallet-env
+      <<: *env
+      WALLET_DATABASE_URL: postgres://payments:payments@db:5432/wallet?sslmode=disable
+      WALLET_REDIS_URL: redis://redis:6379/0
+      WALLET_NATS_URL: nats://nats:4222
+      WALLET_AUTH_PUB_KEY_FILE_PATH: /run/secrets/auth_public_key
+    secrets: [auth_public_key]
+    ports: ["8081:8081"]
+    depends_on:
+      wallet-migrate: {condition: service_completed_successfully}
+      nats: {condition: service_healthy}
+
+  wallet-migrate:
+    <<: *migrate
+    image: payments/wallet
+    environment: *wallet-env
+
+  auth:
+    <<: *service
+    build: {context: ., args: {SERVICE: auth, VERSION: "${VERSION:-dev}"}}
+    image: payments/auth
+    environment: &auth-env
+      <<: *env
+      AUTH_DATABASE_URL: postgres://payments:payments@db:5432/auth?sslmode=disable
+      AUTH_PRIVATE_KEY_FILE_PATH: /run/secrets/auth_private_key
+    secrets: [auth_private_key]
+    ports: ["8082:8082"]
+    depends_on:
+      auth-migrate: {condition: service_completed_successfully}
+
+  auth-migrate:
+    <<: *migrate
+    image: payments/auth
+    environment: *auth-env
+
+  transfer:
+    <<: *service
+    build: {context: ., args: {SERVICE: transfer, VERSION: "${VERSION:-dev}"}}
+    image: payments/transfer
+    environment: &transfer-env
+      <<: *env
+      TRANSFER_DATABASE_URL: postgres://payments:payments@db:5432/transfer?sslmode=disable
+      TRANSFER_WALLET_ADDR: dns:///wallet:9081
+      TRANSFER_NATS_URL: nats://nats:4222
+      TRANSFER_AUTH_PUB_KEY_FILE_PATH: /run/secrets/auth_public_key
+    secrets: [auth_public_key]
+    ports: ["8083:8083"]
+    depends_on:
+      transfer-migrate: {condition: service_completed_successfully}
+      nats: {condition: service_healthy}
+
+  transfer-migrate:
+    <<: *migrate
+    image: payments/transfer
+    environment: *transfer-env
+
+  # It consumes the wallet's and the transfer service's streams, which they
+  # create when they start: so it starts after them.
+  notification:
+    <<: *service
+    build: {context: ., args: {SERVICE: notification, VERSION: "${VERSION:-dev}"}}
+    image: payments/notification
+    environment: &notification-env
+      <<: *env
+      NOTIFICATION_DATABASE_URL: postgres://payments:payments@db:5432/notification?sslmode=disable
+      NOTIFICATION_NATS_URL: nats://nats:4222
+      NOTIFICATION_AUTH_URL: http://auth:8082
+      NOTIFICATION_SMTP_ADDR: mailpit:1025
+    ports: ["8084:8084"]
+    depends_on:
+      notification-migrate: {condition: service_completed_successfully}
+      wallet: {condition: service_healthy}
+      transfer: {condition: service_healthy}
+
+  notification-migrate:
+    <<: *migrate
+    image: payments/notification
+    environment: *notification-env
+
+  # The only one that faces the internet. 9080 is its metrics and probes port.
+  gateway:
+    <<: *service
+    build: {context: ., args: {SERVICE: gateway, VERSION: "${VERSION:-dev}"}}
+    image: payments/gateway
+    environment:
+      <<: *env
+      GATEWAY_WALLET_ADDR: dns:///wallet:9081
+      GATEWAY_AUTH_URL: http://auth:8082
+      GATEWAY_TRANSFER_URL: http://transfer:8083
+      GATEWAY_REDIS_URL: redis://redis:6379/0
+      GATEWAY_AUTH_PUBLIC_KEY_FILE: /run/secrets/auth_public_key
+      GATEWAY_IP_LIMIT: ${GATEWAY_IP_LIMIT:-20}
+    secrets: [auth_public_key]
+    ports: ["8080:8080", "9080:9080"]
+
 volumes:
   pgdata:
+
+# Mounted as files under /run/secrets, never copied into an image.
+# mise run gen:secret-keys creates them.
+secrets:
+  auth_private_key:
+    file: secrets/auth_ed25519.pem
+  auth_public_key:
+    file: secrets/auth_ed25519.pub.pem
