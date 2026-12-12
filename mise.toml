@@ -145,55 +145,73 @@ go run ./scripts/genkeys
 ls -l secrets
 '''
 
-[task_templates."test:unit"]
-description = "Run just the unit tests, no containers: mise run test:unit [package] (everything with ./... by default)"
+[tasks."test:integration"]
+description = "Run every test on throwaway containers: mise test:integration [service] [go test flags] (everything by default)"
 env = { GOFLAGS = "" }
 usage = '''
-arg "[package]" help="Package pattern to test (e.g. ./internal/wallet)"
-'''
-run = 'go test -short -count=1 ${usage_package:-"./..."}'
-
-[task_templates."test:integration"]
-description = "Run every test on throwaway containers: mise run test:integration [package] (everything with ./... by default)"
-env = { GOFLAGS = "" }
-usage = '''
-arg "[package]" help="Package pattern to test (e.g. ./internal/wallet)"
-'''
-run = 'go test -count=1 -p 4 ${usage_package:-"./..."}'
-
-[task_templates."test:fuzzy"]
-description = "Fuzz every fuzz target for a while: mise run test:fuzzy [fuzztime] [package]"
-env = { GOFLAGS = "" }
-usage = '''
-arg "[fuzztime]" help="Time per fuzz target (e.g. 30s, 1m)" default="30s"
-arg "[package]" help="Package pattern to test (e.g. ./internal/wallet)"
+arg "[service]" help="Only this service, its cmd/<service> and internal/<service> packages (everything by default)"
+arg "[flags]..." help="go test flags (e.g. -race, -v)"
 '''
 run = '''
-set -euo pipefail
-# -fuzz only works on one package at a time: find the packages that list fuzz
-# targets, then fuzz each for ${usage_fuzztime}.
-pkgs="$(go test -list '^Fuzz' ${usage_package:-"./..."} | awk '/^Fuzz/{p=1; next} $1=="ok"{if (p) print $2; p=0}')"
-[ -n "$pkgs" ] || exit 0
-for pkg in $pkgs; do
-  go test -count=1 -fuzz '^Fuzz' -fuzztime "${usage_fuzztime}" "$pkg"
-done
+# mise gives a leading flag to [service] (mise test -race), so put it back with the flags
+case "${usage_service:-}" in -*) service=""; flags="$usage_service ${usage_flags:-}" ;; *) service="${usage_service:-}"; flags="${usage_flags:-}" ;; esac
+pkgs=""
+for d in ${service:+cmd internal}; do [ -d "$d/$service" ] && pkgs="$pkgs ./$d/$service/..."; done
+[ -n "$pkgs" ] || [ -z "$service" ] || { echo "unknown service: $service, expected a directory of cmd/ or internal/" >&2; exit 2; }
+go test -count=1 -p 4 $flags ${pkgs:-./...}
 '''
 
 [tasks."test:unit"]
-extends = "test:unit"
+description = "Run just the unit tests, no containers: mise test:unit [service] [go test flags] (everything by default)"
+env = { GOFLAGS = "" }
+usage = '''
+arg "[service]" help="Only this service, its cmd/<service> and internal/<service> packages (everything by default)"
+arg "[flags]..." help="go test flags (e.g. -race, -v)"
+'''
+run = 'mise run test:integration $usage_service $usage_flags -short'
 
-[tasks."test:integration"]
-extends = "test:integration"
+[tasks."test:race"]
+description = "Run every test under the race detector: mise test:race [service] [go test flags]"
+usage = '''
+arg "[service]" help="Only this service, its cmd/<service> and internal/<service> packages (everything by default)"
+arg "[flags]..." help="go test flags (e.g. -race, -v)"
+'''
+run = 'mise run test:integration $usage_service $usage_flags -race'
 
 [tasks."test:fuzzy"]
-extends = "test:fuzzy"
+description = "Fuzz every fuzz target for a while: mise test:fuzzy [service] [go test flags]"
+env = { GOFLAGS = "" }
+usage = '''
+arg "[service]" help="Only this service, its cmd/<service> and internal/<service> packages (everything by default)"
+flag "--fuzztime <time>" help="Time per fuzz target" default="30s"
+arg "[flags]..." help="go test flags (e.g. -race)"
+'''
+run = '''
+set -euo pipefail
+# mise gives a leading flag to [service] (mise test -race), so put it back with the flags
+case "${usage_service:-}" in -*) service=""; flags="$usage_service ${usage_flags:-}" ;; *) service="${usage_service:-}"; flags="${usage_flags:-}" ;; esac
+pkgs=""
+for d in ${service:+cmd internal}; do [ -d "$d/$service" ] && pkgs="$pkgs ./$d/$service/..."; done
+[ -n "$pkgs" ] || [ -z "$service" ] || { echo "unknown service: $service, expected a directory of cmd/ or internal/" >&2; exit 2; }
+# -fuzz only works on one package at a time: find the packages that list fuzz
+# targets, then fuzz each for $usage_fuzztime.
+fuzzers="$(go test -list '^Fuzz' ${pkgs:-./...} | awk '/^Fuzz/{p=1; next} $1=="ok"{if (p) print $2; p=0}')"
+[ -n "$fuzzers" ] || exit 0
+for pkg in $fuzzers; do
+  go test -count=1 -fuzz '^Fuzz' -fuzztime "$usage_fuzztime" $flags "$pkg"
+done
+'''
 
 [tasks.test]
-description = "Run everything: the whole suite and the fuzz targets, in parallel"
+description = "Run everything: the whole suite and the fuzz targets, in parallel: mise test [service] [go test flags]"
+usage = '''
+arg "[service]" help="Only this service, its cmd/<service> and internal/<service> packages (everything by default)"
+arg "[flags]..." help="go test flags (e.g. -race, -v)"
+'''
 run = '''
 set -uo pipefail
-mise run test:integration & int_pid=$!
-mise run test:fuzzy & fuzz_pid=$!
+mise run test:integration ${usage_service:-} ${usage_flags:-} & int_pid=$!
+mise run test:fuzzy ${usage_service:-} ${usage_flags:-} & fuzz_pid=$!
 int=0; fuzz=0
 wait "$int_pid" || int=$?
 wait "$fuzz_pid" || fuzz=$?
@@ -202,19 +220,23 @@ wait "$fuzz_pid" || fuzz=$?
 
 [tasks."test:coverage"]
 description = "Coverage of every package that has tests, then in total. For a closer look: go tool cover -html=cover.out"
+usage = '''
+arg "[service]" help="Only this service, its cmd/<service> and internal/<service> packages (everything by default)"
+arg "[flags]..." help="go test flags (e.g. -race, -v)"
+'''
 run = '''
 set -euo pipefail
+# mise gives a leading flag to [service] (mise test -race), so put it back with the flags
+case "${usage_service:-}" in -*) service=""; flags="$usage_service ${usage_flags:-}" ;; *) service="${usage_service:-}"; flags="${usage_flags:-}" ;; esac
+pkgs=""
+for d in ${service:+cmd internal}; do [ -d "$d/$service" ] && pkgs="$pkgs ./$d/$service/..."; done
+[ -n "$pkgs" ] || [ -z "$service" ] || { echo "unknown service: $service, expected a directory of cmd/ or internal/" >&2; exit 2; }
 # Cover only packages that have tests: cover.out would list the others as 0%.
-tested="$(go list -f '{% raw %}{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}{% endraw %}' ./...)"
+tested="$(go list -f '{% raw %}{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}{% endraw %}' ${pkgs:-./...})"
 [ -n "$tested" ] || exit 0
-go test -count=1 -p 4 -coverprofile=cover.out $tested
+go test -count=1 -p 4 -coverprofile=cover.out $flags $tested
 go tool cover -func=cover.out | tail -1
 '''
-
-[tasks."test:race"]
-description = "Run every test under the race detector: mise run test:race [package]"
-extends = "test:integration"
-env = { GOFLAGS = "-race" }
 
 [tasks."seed"]
 description = "Seeds the running services with bulk test data: mise run seed [users] [deposits-per-wallet] [transfers-per-user]"
