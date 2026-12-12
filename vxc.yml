@@ -1,2 +1,17 @@
 fmt:
   enable: [gofmt, gofumpt]
+
+lint:
+  # The upstream lint job (go vet + staticcheck ./... with its
+  # staticcheck.conf), expressed in vxc: the default staticcheck checks and
+  # go vet, minus one: S1016 wants userResponse(u) instead of a struct
+  # literal. A conversion ties our API's JSON to the domain type: the day
+  # User gets a field, the API's response type has to change with it.
+  # vxc's own syntax rules are off: upstream runs only go vet + staticcheck.
+  # Categories: suspicious, style, perf, restriction, pedantic (see the
+  # vxlint rules docs). Bring any back by setting it to warn or error.
+  categories: {suspicious: off, style: off, perf: off, restriction: off, pedantic: off}
+  typed: [govet, staticcheck]
+  exclusions:
+    - linters: [staticcheck]
+      text: "S1016"
