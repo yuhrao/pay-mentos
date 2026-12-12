@@ -6,3 +6,5 @@ CREATE DATABASE auth;
 CREATE DATABASE transfer;
 
 CREATE DATABASE notification;
+
+CREATE DATABASE webhook;
