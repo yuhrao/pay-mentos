@@ -343,7 +343,9 @@ run = '''
 set -euo pipefail
 # k6 runs from its official image: there's nothing to install. BASE_URL points
 # at the gateway the docker stack publishes on 8080, seen from the k6 container.
-docker run --rm -t -v ./loadtest:/loadtest -e BASE_URL=http://host.docker.internal:8080 \
+# --add-host: on Linux, containers can't resolve host.docker.internal themselves.
+docker run --rm -t --add-host=host.docker.internal:host-gateway \
+    -v ./loadtest:/loadtest -e BASE_URL=http://host.docker.internal:8080 \
     grafana/k6:2.4.0 run /loadtest/transfers.js
 '''
 
