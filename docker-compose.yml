@@ -70,6 +70,19 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  # Shows every webhook we deliver, in development. Its UI is on 8090, and
+  # mise run dev:webhook-url prints the URL to point endpoints at. The URLs
+  # live in its volume: mise dev reset, which removes volumes, loses them.
+  webhook-tester:
+    image: ghcr.io/webhooker-eu/webhook-tester:0.1.0
+    container_name: payments-webhook-tester
+    ports:
+      - "8090:8080"
+    healthcheck:
+      interval: 5s # the image's own check, every 30s: too slow for --wait
+    volumes:
+      - webhook-tester-data:/data
+
   # Traces: OTLP comes in on 4317 (gRPC) and 4318 (HTTP), and the UI is on
   # 16686. It keeps traces in memory, which is plenty for development.
   # Jaeger 1.x: Grafana's Jaeger data source speaks its API.
@@ -237,6 +250,7 @@ services:
 
 volumes:
   pgdata:
+  webhook-tester-data:
 
 # Mounted as files under /run/secrets, never copied into an image.
 # mise run gen:secret-keys creates them.
