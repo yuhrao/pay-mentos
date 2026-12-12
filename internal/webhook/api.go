@@ -43,6 +43,8 @@ func (a *API) Register(mux *http.ServeMux) {
 	mux.Handle("POST /v1/webhooks/endpoints", httpx.HandlerFunc(a.create))
 	mux.Handle("GET /v1/webhooks/endpoints", httpx.HandlerFunc(a.list))
 	mux.Handle("DELETE /v1/webhooks/endpoints/{id}", httpx.HandlerFunc(a.delete))
+	mux.Handle("GET /v1/webhooks/deliveries", httpx.HandlerFunc(a.deliveries))
+	mux.Handle("POST /v1/webhooks/deliveries/{id}/replay", httpx.HandlerFunc(a.replay))
 }
 
 func (a *API) create(w http.ResponseWriter, r *http.Request) error {
