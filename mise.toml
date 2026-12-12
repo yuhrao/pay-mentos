@@ -292,4 +292,9 @@ run = [
   { task = "gen:secret-keys" },
   { task = "dev:start:containers" },
   { task = "migration:up" },
+  { task = "dev:webhook-url" },
 ]
+
+[tasks."dev:webhook-url"]
+description = "Print the Webhook Tester URL our webhooks are caught at in development, creating it if it is gone: mise run dev:webhook-url"
+run = 'go run ./scripts/webhookurl'
