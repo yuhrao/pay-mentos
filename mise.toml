@@ -279,11 +279,11 @@ run = "docker compose up --wait --force-recreate -d auth wallet gateway transfer
 
 [tasks."dev:stop"]
 description = "Stops the development environment removing volumes"
-run = "docker compose down -v"
+run = "docker compose --profile app down -v" # the app profile too: left running, it keeps the network in use
 
 [tasks."dev:start"]
 description = "Start and setup the dev env"
-run = [{ task = "dev:start:containers" }, { task = "migration:up" }]
+run = [{ task = "dev:start:containers" }, { task = "migration:up" }, { task = "dev:webhook-url" }]
 
 [tasks."dev:reset"]
 description = "Resets the dev environment including the generated auth keys"
