@@ -102,6 +102,8 @@ func TestUserUsesTheAppUntilStopped(t *testing.T) {
 	_, seen := fakeGateway(t, &atomic.Bool{})
 	ctx, cancel := fastTicks(t)
 	wallets := &registry{}
+	hookURL = "http://webhook-tester:8080/hook/test"
+	t.Cleanup(func() { hookURL = "" })
 
 	done := make(chan struct{})
 	go func() {
@@ -117,6 +119,7 @@ func TestUserUsesTheAppUntilStopped(t *testing.T) {
 	cancel()
 	<-done
 
+	waitUntil(t, seen, "POST /v1/webhooks/endpoints") // signed up with a webhook URL
 	n := len(seen())
 	time.Sleep(20 * time.Millisecond)
 	if got := len(seen()); got != n {

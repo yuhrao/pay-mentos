@@ -1,4 +1,5 @@
 // Emulates people using the system through the gateway until Ctrl+C.
+// Each one's webhooks go to Webhook Tester, where we can read them.
 // Usage: mise run emulate <users>
 package main
 
@@ -15,18 +16,26 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
 	"uuid"
+
+	"github.com/yuhrao/paymentos/internal/webhook"
 )
 
 // The gateway the docker compose services expose: every request goes through
 // it, as a real user's would.
 var gateway = "http://localhost:8080"
 
+// Where Webhook Tester catches our webhooks, and the file mise run
+// dev:webhook-url keeps its bin ID in: the same URL for every run.
 const (
+	hookURLPrefix = "http://webhook-tester:8080/hook/"
+	hookIDFile    = ".webhook-tester-id"
+
 	currency = "USD"
 	password = "emulated-user-password"
 )
@@ -39,6 +48,9 @@ var (
 )
 
 var errRateLimited = errors.New("rate limited")
+
+// hookURL: every emulated user registers it, for every event.
+var hookURL string
 
 type api struct {
 	client *http.Client
@@ -170,7 +182,8 @@ func (u *user) signUp(ctx context.Context, a *api, wallets *registry) error {
 	}
 	u.wallet = w.ID
 	wallets.add(w.ID)
-	return nil
+	return a.call(ctx, http.MethodPost, "/v1/webhooks/endpoints",
+		map[string]any{"url": hookURL, "event_types": webhook.EventTypes}, u.headers(false), nil)
 }
 
 func (u *user) signIn(ctx context.Context, a *api) error {
@@ -296,8 +309,15 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	id, err := os.ReadFile(hookIDFile)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "no", hookIDFile+": mise dev start creates it")
+		os.Exit(1)
+	}
+	hookURL = hookURLPrefix + strings.TrimSpace(string(id))
+
 	log := slog.Default()
-	log.Info("emulating users", "count", users, "gateway", gateway)
+	log.Info("emulating users", "count", users, "gateway", gateway, "webhooks", hookURL)
 
 	// Thousands of users share one client: keep enough connections open.
 	transport := http.DefaultTransport.(*http.Transport).Clone()
