@@ -12,3 +12,6 @@ bin/
 
 # Coverage profiles, from mise run test:coverage
 cover.out
+
+# The Webhook Tester bin ID mise dev start creates, that mise run emulate sends webhooks to
+.webhook-tester-id
