@@ -140,7 +140,7 @@ func main() {
 	)
 
 	probes := health.New(logger, map[string]health.Check{"postgres": pool.Ping})
-	probes.Register(&httpServer.ServeMux)
+	probes.Register(httpServer.ServeMux)
 
 	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
 	httpServer.Handle("GET /metrics", promhttp.Handler())
@@ -151,7 +151,7 @@ func main() {
 	// Registering a broad "/v1/" pattern around specific routes doesn't work:
 	// the ServeMux prefers the more specific patterns, which then bypass the
 	// verifier and see no user ID in context.
-	wallet.NewHandler(svc, idepotencyStore).Register(protectedMux{mux: &httpServer.ServeMux, verifier: verifier})
+	wallet.NewHandler(svc, idepotencyStore).Register(protectedMux{mux: httpServer.ServeMux, verifier: verifier})
 
 	// The hold service is machine-to-machine: calls carry no token, and the
 	// requests name the user they act for instead.

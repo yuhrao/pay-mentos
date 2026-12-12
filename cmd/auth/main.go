@@ -92,7 +92,7 @@ func main() {
 	httpServer := httpx.NewHTTPServer(cfg.HTTPAddr, logger,
 		httpx.WithMiddleware(httpx.Observe()),
 	)
-	probes.Register(&httpServer.ServeMux)
+	probes.Register(httpServer.ServeMux)
 	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
 	httpServer.Handle("GET /metrics", promhttp.Handler())
 

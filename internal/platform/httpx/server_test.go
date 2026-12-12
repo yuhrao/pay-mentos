@@ -9,7 +9,25 @@ import (
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/yuhrao/paymentos/internal/platform/apperr"
 )
+
+func TestHTTPServerHandleError(t *testing.T) {
+	srv := NewHTTPServer(":0", slog.New(slog.DiscardHandler))
+	srv.HandleError("GET /conflict", func(http.ResponseWriter, *http.Request) error {
+		return apperr.ErrConflict
+	})
+
+	rr := httptest.NewRecorder()
+	srv.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, "/conflict", nil))
+
+	if rr.Code != http.StatusConflict {
+		t.Errorf("GET /conflict = %d, want %d", rr.Code, http.StatusConflict)
+	}
+	if !strings.Contains(rr.Body.String(), `"code":"conflict"`) {
+		t.Errorf("body = %s, want conflict error", rr.Body.String())
+	}
+}
 
 // The middlewares only count if the server goes through them wherever it's
 // used as a handler, and if Observe learns the route that matched.

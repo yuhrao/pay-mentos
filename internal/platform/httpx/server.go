@@ -41,14 +41,20 @@ func WithMiddleware(middleware Middleware) HTTPServerOption {
 }
 
 type HTTPServer struct {
-	http.ServeMux
+	*http.ServeMux
 	server      *http.Server
 	middlewares []Middleware
 	logger      *slog.Logger
 }
 
+// HandleError registers a handler that returns the error it wants written.
+func (srv *HTTPServer) HandleError(pattern string, handler HandlerFunc) {
+	srv.Handle(pattern, handler)
+}
+
 func NewHTTPServer(addr string, logger *slog.Logger, options ...HTTPServerOption) *HTTPServer {
 	srv := &HTTPServer{
+		ServeMux: http.NewServeMux(),
 		server: &http.Server{
 			Addr:              addr,
 			ReadHeaderTimeout: 5 * time.Second,
@@ -66,7 +72,7 @@ func NewHTTPServer(addr string, logger *slog.Logger, options ...HTTPServerOption
 		optFn(srv)
 	}
 	srv.HandleFunc("/", NotFound)
-	srv.server.Handler = Chain(Routes(&srv.ServeMux), srv.middlewares...)
+	srv.server.Handler = Chain(Routes(srv.ServeMux), srv.middlewares...)
 
 	return srv
 }
