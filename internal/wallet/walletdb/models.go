@@ -220,6 +220,20 @@ type Entry struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type FxQuote struct {
+	ID            uuid.UUID  `json:"id"`
+	OwnerID       uuid.UUID  `json:"owner_id"`
+	SellCurrency  string     `json:"sell_currency"`
+	SellAmount    int64      `json:"sell_amount"`
+	BuyCurrency   string     `json:"buy_currency"`
+	BuyAmount     int64      `json:"buy_amount"`
+	Fee           int64      `json:"fee"`
+	Rate          int64      `json:"rate"`
+	ExpiresAt     time.Time  `json:"expires_at"`
+	CreatedAt     time.Time  `json:"created_at"`
+	TransactionID *uuid.UUID `json:"transaction_id"`
+}
+
 type Hold struct {
 	ID         uuid.UUID          `json:"id"`
 	WalletID   uuid.UUID          `json:"wallet_id"`
