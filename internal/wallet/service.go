@@ -1,5 +1,5 @@
-// Package wallet keeps user money in a double-entry ledger: deposits, // transfers and holds, over HTTP for users and gRPC for other services.
-
+// Package wallet keeps user money in a double-entry ledger: deposits,
+// transfers and holds, over HTTP for users and gRPC for other services.
 package wallet
 
 import (
