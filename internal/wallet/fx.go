@@ -7,9 +7,11 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/yuhrao/paymentos/internal/fx"
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/wallet/walletdb"
+	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 )
 
 const (
@@ -77,6 +79,7 @@ func (svc *Service) Quote(ctx context.Context, owner uuid.UUID, req QuoteRequest
 	if err != nil {
 		return FXQuote{}, fmt.Errorf("rate for %s/%s: %w", req.From, req.To, err)
 	}
+
 	// What the customer gets rounds down, and what they pay rounds up: the
 	// fraction of a cent in between is never ours to give away.
 	if sell > 0 {
@@ -84,9 +87,11 @@ func (svc *Service) Quote(ctx context.Context, owner uuid.UUID, req QuoteRequest
 	} else {
 		sell, err = fx.Cost(buy, req.From, req.To, rate)
 	}
+
 	if err != nil {
 		return FXQuote{}, err
 	}
+
 	switch {
 	case buy == 0:
 		VEError.Add("sell_amount", "too small to buy anything")
@@ -117,4 +122,132 @@ func (store *Store) CreateQuote(ctx context.Context, p walletdb.CreateQuoteParam
 		return FXQuote{}, fmt.Errorf("create quote: %w", err)
 	}
 	return quote, nil
+}
+
+func (s *Store) Convert(ctx context.Context, owner, id uuid.UUID) (FXQuote, error) {
+	var used FXQuote
+	err := s.inTx(ctx, func(queries *walletdb.Queries) error {
+		quote, err := queries.LockQuote(ctx, walletdb.LockQuoteParams{
+			ID:      id,
+			OwnerID: owner,
+		})
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			return ErrQuoteNotFound
+		case err != nil:
+			return fmt.Errorf("lock quote %s: %w", id, err)
+		case quote.TransactionID != nil:
+			return fmt.Errorf("quote %s: %w", id, ErrQuoteUsed)
+		case quote.Expired:
+			return fmt.Errorf("quote %s: %w", id, ErrQuoteExpired)
+		}
+
+		sell, buy := quote.SellCurrency, quote.BuyCurrency
+		from, err := ownWallet(ctx, queries, owner, sell)
+		if err != nil {
+			return err
+		}
+
+		to, err := ownWallet(ctx, queries, owner, buy)
+		if err != nil {
+			return err
+		}
+		if err := lockAccounts(ctx, queries, from.ID, to.ID); err != nil {
+			return err
+		}
+		b, err := queries.GetAccountBalance(ctx, from.ID)
+		if err != nil {
+			return fmt.Errorf("get balance %s: %w", from.ID, err)
+		}
+
+		if b.Balance < quote.SellAmount+quote.Fee {
+			return fmt.Errorf("wallet %s: %w", from.ID, ErrInsufficientFunds)
+		}
+
+		fxSell, err := systemAccount(ctx, queries, FXAccount, sell)
+		if err != nil {
+			return err
+		}
+		fxBuy, err := systemAccount(ctx, queries, FXAccount, buy)
+		if err != nil {
+			return err
+		}
+		fees, err := systemAccount(ctx, queries, FXFeesAccount, sell)
+		if err != nil {
+			return err
+		}
+
+		// Four entries convert, and each currency balances on its own: their
+		// dollars go to our dollar account, and our euro account pays them euros.
+		postings := []Posting{
+			{AccountID: from.ID, Direction: Debit, Amount: quote.SellAmount, Currency: sell},
+			{AccountID: fxSell.ID, Direction: Credit, Amount: quote.SellAmount, Currency: sell},
+			{AccountID: fxBuy.ID, Direction: Debit, Amount: quote.BuyAmount, Currency: buy},
+			{AccountID: to.ID, Direction: Credit, Amount: quote.BuyAmount, Currency: buy},
+		}
+		// Two more pay the fee, from the customer to our revenue.
+		if quote.Fee > 0 {
+			postings = append(postings,
+				Posting{AccountID: from.ID, Direction: Debit, Amount: quote.Fee, Currency: sell},
+				Posting{AccountID: fees.ID, Direction: Credit, Amount: quote.Fee, Currency: sell},
+			)
+		}
+		posted, err := insertTransaction(ctx, queries, NewTransaction{
+			Description: "fx conversion", Postings: postings,
+		})
+		if err != nil {
+			return err
+		}
+		used, err = queries.UseQuote(ctx, walletdb.UseQuoteParams{ID: id, TransactionID: &posted.ID})
+		if err != nil {
+			return fmt.Errorf("use quote %s: %w", id, err)
+		}
+		return enqueue(ctx, queries, walletevents.ConversionCompleted, from.ID, walletevents.Conversion{
+			TransactionID: posted.ID,
+			QuoteID:       id,
+			From:          eventWallet(from),
+			To:            eventWallet(to),
+			Sold:          quote.SellAmount,
+			Fee:           quote.Fee,
+			Bought:        quote.BuyAmount,
+			Rate:          quote.Rate,
+		})
+	})
+	if err != nil {
+		return FXQuote{}, fmt.Errorf("convert: %w", err)
+	}
+
+	return used, nil
+}
+
+// Convert takes quote id, for owner: it moves exactly what the quote says,
+// between the owner's wallets in its two currencies, or nothing at all.
+func (svc *Service) Convert(ctx context.Context, owner, id uuid.UUID) (FXQuote, error) {
+	return svc.store.Convert(ctx, owner, id)
+}
+
+// ownWallet returns owner's wallet in currency cur, if they have one, and if
+// it can move money.
+func ownWallet(ctx context.Context, queries *walletdb.Queries, owner uuid.UUID, cur string) (Account, error) {
+	w, err := queries.GetWalletByCurrency(ctx, walletdb.GetWalletByCurrencyParams{
+		OwnerID: &owner, Currency: cur,
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return Account{}, fmt.Errorf("no %s wallet: %w", cur, ErrNoWallet)
+	case err != nil:
+		return Account{}, fmt.Errorf("get %s wallet: %w", cur, err)
+	case w.Frozen:
+		return Account{}, fmt.Errorf("wallet %s: %w", w.ID, ErrWalletFrozen)
+	}
+	return w, nil
+}
+
+// systemAccount returns one of our accounts, inside a transaction.
+func systemAccount(ctx context.Context, queries *walletdb.Queries, name, currency string) (Account, error) {
+	acc, err := queries.GetSystemAccount(ctx, walletdb.GetSystemAccountParams{Name: name, Currency: currency})
+	if err != nil {
+		return Account{}, fmt.Errorf("%s account %s: %w", name, currency, err)
+	}
+	return acc, nil
 }
