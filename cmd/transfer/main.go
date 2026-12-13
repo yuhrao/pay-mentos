@@ -17,6 +17,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/yuhrao/paymentos/db"
+	"github.com/yuhrao/paymentos/internal/fx"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/config"
 	"github.com/yuhrao/paymentos/internal/platform/health"
@@ -25,8 +26,10 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/natsx"
 	"github.com/yuhrao/paymentos/internal/platform/outbox"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
+	"github.com/yuhrao/paymentos/internal/platform/redis"
 	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 	"github.com/yuhrao/paymentos/internal/transfer"
+	"github.com/yuhrao/paymentos/internal/transfer/risk"
 	"github.com/yuhrao/paymentos/internal/transfer/transferevents"
 	"github.com/yuhrao/paymentos/internal/wallet/walletclient"
 )
@@ -123,12 +126,30 @@ func main() {
 	}
 
 	store := transfer.NewStore(pool)
-	orchestrator := transfer.NewOrchestrator(store, transfer.NewWallet(wallet.HoldServiceClient), logger)
+	store.ReviewTimout = cfg.ReviewTimeout
+
+	// Redis keeps the velocity counters. Like the gateway's limiter, it's never
+	// a reason to be unready: without it, transfers go to review.
+	rdb, err := redis.NewClient(cfg.RedisURL)
+	if err != nil {
+		logger.Error("redis", "err", err)
+		os.Exit(1)
+	}
+	rates, err := fx.DevRates()
+	if err != nil {
+		logger.Error("fx rates", "err", err)
+		os.Exit(1)
+	}
+	engine := risk.NewEngine(risk.Rules(cfg.Risk)...)
+	velocity := risk.NewVelocity(rdb, cfg.Risk.CountWindow, cfg.Risk.AmountWindow)
+	screener := transfer.NewRiskScreener(engine, velocity, wallet.HoldServiceClient, store, rates, logger)
+	orchestrator := transfer.NewOrchestrator(store, transfer.NewWallet(wallet.HoldServiceClient), screener, logger)
 
 	// The public API: every transfer route needs an access token. A new
 	// transfer wakes the orchestrator up.
+	handler := transfer.NewHandler(store, orchestrator.Wake)
 	api := http.NewServeMux()
-	transfer.NewHandler(store, orchestrator.Wake).Register(api)
+	handler.Register(api)
 	api.HandleFunc("/", httpx.NotFound)
 
 	probes := health.New(logger, map[string]health.Check{"postgres": pool.Ping})
@@ -140,6 +161,9 @@ func main() {
 	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
 	httpServer.Handle("GET /metrics", promhttp.Handler())
 	httpServer.Handle("/v1/", verifier.Require(api))
+	// The review API: no user token, since users never reach it. Episode 21
+	// puts mTLS in front, and names the reviewer from their sign-in.
+	handler.RegisterInternal(httpServer.ServeMux)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

@@ -1,7 +1,7 @@
 {
   "yaakVersion": "0.1.0",
   "yaakSchema": 4,
-  "timestamp": "2026-12-09T12:00:01.000000",
+  "timestamp": "2026-12-13T12:00:01.000000",
   "resources": {
     "workspaces": [
       {
@@ -2679,6 +2679,110 @@
         "name": "Convert FX",
         "sortPriority": 0.0,
         "url": "${[ gateway_base_url ]}/v1/fx/conversions",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_trRev4pp001",
+        "createdAt": "2026-12-13T12:00:01.000000",
+        "updatedAt": "2026-12-13T12:00:01.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_tR4nsfeR01",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"reviewer\":\"${[ prompt.text(label='Reviewer', defaultValue='dana') ]}\",\"note\":\"${[ prompt.text(label='Note', defaultValue='Checked by phone') ]}\"}"
+        },
+        "bodyType": "application/json",
+        "description": "The review API, for the risk team's tools: approves a transfer that the risk engine sent to review. The money is then captured and the saga completes. No access token: the gateway never routes /internal/, only our own network does.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Approve Transfer (review)",
+        "sortPriority": 4.0,
+        "url": "${[ transfer_base_url ]}/internal/transfers/${[ prompt.text(label='Transfer ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='00000000-0000-0000-0000-000000000000', key='') ]}/approve",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_trRevRjct001",
+        "createdAt": "2026-12-13T12:00:01.000000",
+        "updatedAt": "2026-12-13T12:00:01.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_tR4nsfeR01",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"reviewer\":\"${[ prompt.text(label='Reviewer', defaultValue='dana') ]}\",\"note\":\"${[ prompt.text(label='Note', defaultValue='Alice did not send this') ]}\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Rejects a transfer in review: the held money is released and the transfer ends reversed with reason review_rejected. No access token: the gateway never routes /internal/, only our own network does.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Reject Transfer (review)",
+        "sortPriority": 5.0,
+        "url": "${[ transfer_base_url ]}/internal/transfers/${[ prompt.text(label='Transfer ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='00000000-0000-0000-0000-000000000000', key='') ]}/reject",
         "urlParameters": [],
         "settingSendCookies": {
           "enabled": false,
