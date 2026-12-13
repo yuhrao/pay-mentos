@@ -23,6 +23,9 @@ service WalletService {
   // once per idempotency key: a retry with the same key returns the first
   // response, and moves nothing.
   rpc Transfer(TransferRequest) returns (TransferResponse);
+  // DescribeWallet returns anyone's wallet, and its status: what a transfer
+  // checks before it holds money.
+  rpc DescribeWallet(DescribeWalletRequest) returns (DescribeWalletResponse);
 }
 
 // HoldService sets money aside for operations that take several steps, like
@@ -51,6 +54,8 @@ message Wallet {
   string owner_id = 2;
   string currency = 3;
   google.protobuf.Timestamp create_time = 4;
+  // A frozen wallet can't send or receive money.
+  bool frozen = 5;
 }
 
 message CreateWalletRequest {
@@ -146,4 +151,12 @@ message ReleaseRequest {
 
 message ReleaseResponse {
   Hold hold = 1;
+}
+
+message DescribeWalletRequest {
+  string wallet_id = 1;
+}
+
+message DescribeWalletResponse {
+  Wallet wallet = 1;
 }

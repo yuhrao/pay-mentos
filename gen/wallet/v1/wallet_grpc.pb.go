@@ -22,11 +22,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	WalletService_CreateWallet_FullMethodName = "/wallet.v1.WalletService/CreateWallet"
-	WalletService_GetWallet_FullMethodName    = "/wallet.v1.WalletService/GetWallet"
-	WalletService_GetBalance_FullMethodName   = "/wallet.v1.WalletService/GetBalance"
-	WalletService_Deposit_FullMethodName      = "/wallet.v1.WalletService/Deposit"
-	WalletService_Transfer_FullMethodName     = "/wallet.v1.WalletService/Transfer"
+	WalletService_CreateWallet_FullMethodName   = "/wallet.v1.WalletService/CreateWallet"
+	WalletService_GetWallet_FullMethodName      = "/wallet.v1.WalletService/GetWallet"
+	WalletService_GetBalance_FullMethodName     = "/wallet.v1.WalletService/GetBalance"
+	WalletService_Deposit_FullMethodName        = "/wallet.v1.WalletService/Deposit"
+	WalletService_Transfer_FullMethodName       = "/wallet.v1.WalletService/Transfer"
+	WalletService_DescribeWallet_FullMethodName = "/wallet.v1.WalletService/DescribeWallet"
 )
 
 // WalletServiceClient is the client API for WalletService service.
@@ -50,6 +51,9 @@ type WalletServiceClient interface {
 	// once per idempotency key: a retry with the same key returns the first
 	// response, and moves nothing.
 	Transfer(ctx context.Context, in *TransferRequest, opts ...grpc.CallOption) (*TransferResponse, error)
+	// DescribeWallet returns anyone's wallet, and its status: what a transfer
+	// checks before it holds money.
+	DescribeWallet(ctx context.Context, in *DescribeWalletRequest, opts ...grpc.CallOption) (*DescribeWalletResponse, error)
 }
 
 type walletServiceClient struct {
@@ -110,6 +114,16 @@ func (c *walletServiceClient) Transfer(ctx context.Context, in *TransferRequest,
 	return out, nil
 }
 
+func (c *walletServiceClient) DescribeWallet(ctx context.Context, in *DescribeWalletRequest, opts ...grpc.CallOption) (*DescribeWalletResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DescribeWalletResponse)
+	err := c.cc.Invoke(ctx, WalletService_DescribeWallet_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // WalletServiceServer is the server API for WalletService service.
 // All implementations must embed UnimplementedWalletServiceServer
 // for forward compatibility.
@@ -131,6 +145,9 @@ type WalletServiceServer interface {
 	// once per idempotency key: a retry with the same key returns the first
 	// response, and moves nothing.
 	Transfer(context.Context, *TransferRequest) (*TransferResponse, error)
+	// DescribeWallet returns anyone's wallet, and its status: what a transfer
+	// checks before it holds money.
+	DescribeWallet(context.Context, *DescribeWalletRequest) (*DescribeWalletResponse, error)
 	mustEmbedUnimplementedWalletServiceServer()
 }
 
@@ -155,6 +172,9 @@ func (UnimplementedWalletServiceServer) Deposit(context.Context, *DepositRequest
 }
 func (UnimplementedWalletServiceServer) Transfer(context.Context, *TransferRequest) (*TransferResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Transfer not implemented")
+}
+func (UnimplementedWalletServiceServer) DescribeWallet(context.Context, *DescribeWalletRequest) (*DescribeWalletResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DescribeWallet not implemented")
 }
 func (UnimplementedWalletServiceServer) mustEmbedUnimplementedWalletServiceServer() {}
 func (UnimplementedWalletServiceServer) testEmbeddedByValue()                       {}
@@ -267,6 +287,24 @@ func _WalletService_Transfer_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WalletService_DescribeWallet_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DescribeWalletRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WalletServiceServer).DescribeWallet(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WalletService_DescribeWallet_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WalletServiceServer).DescribeWallet(ctx, req.(*DescribeWalletRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // WalletService_ServiceDesc is the grpc.ServiceDesc for WalletService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -293,6 +331,10 @@ var WalletService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Transfer",
 			Handler:    _WalletService_Transfer_Handler,
+		},
+		{
+			MethodName: "DescribeWallet",
+			Handler:    _WalletService_DescribeWallet_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
