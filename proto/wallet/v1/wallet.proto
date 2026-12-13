@@ -23,9 +23,6 @@ service WalletService {
   // once per idempotency key: a retry with the same key returns the first
   // response, and moves nothing.
   rpc Transfer(TransferRequest) returns (TransferResponse);
-  // DescribeWallet returns anyone's wallet, and its status: what a transfer
-  // checks before it holds money.
-  rpc DescribeWallet(DescribeWalletRequest) returns (DescribeWalletResponse);
 }
 
 // HoldService sets money aside for operations that take several steps, like
@@ -38,6 +35,9 @@ service HoldService {
   rpc Capture(CaptureRequest) returns (CaptureResponse);
   // Release gives a hold back to its wallet.
   rpc Release(ReleaseRequest) returns (ReleaseResponse);
+  // DescribeWallet returns anyone's wallet, and its status: what a transfer
+  // checks before it holds money.
+  rpc DescribeWallet(DescribeWalletRequest) returns (DescribeWalletResponse);
 }
 
 // Money is an amount in minor units of a currency, like cents. Never a float.

@@ -1238,19 +1238,19 @@ const file_wallet_v1_wallet_proto_rawDesc = "" +
 	"\x15DescribeWalletRequest\x12\x1b\n" +
 	"\twallet_id\x18\x01 \x01(\tR\bwalletId\"C\n" +
 	"\x16DescribeWalletResponse\x12)\n" +
-	"\x06wallet\x18\x01 \x01(\v2\x11.wallet.v1.WalletR\x06wallet2\xd1\x03\n" +
+	"\x06wallet\x18\x01 \x01(\v2\x11.wallet.v1.WalletR\x06wallet2\xfa\x02\n" +
 	"\rWalletService\x12O\n" +
 	"\fCreateWallet\x12\x1e.wallet.v1.CreateWalletRequest\x1a\x1f.wallet.v1.CreateWalletResponse\x12F\n" +
 	"\tGetWallet\x12\x1b.wallet.v1.GetWalletRequest\x1a\x1c.wallet.v1.GetWalletResponse\x12I\n" +
 	"\n" +
 	"GetBalance\x12\x1c.wallet.v1.GetBalanceRequest\x1a\x1d.wallet.v1.GetBalanceResponse\x12@\n" +
 	"\aDeposit\x12\x19.wallet.v1.DepositRequest\x1a\x1a.wallet.v1.DepositResponse\x12C\n" +
-	"\bTransfer\x12\x1a.wallet.v1.TransferRequest\x1a\x1b.wallet.v1.TransferResponse\x12U\n" +
-	"\x0eDescribeWallet\x12 .wallet.v1.DescribeWalletRequest\x1a!.wallet.v1.DescribeWalletResponse2\xca\x01\n" +
+	"\bTransfer\x12\x1a.wallet.v1.TransferRequest\x1a\x1b.wallet.v1.TransferResponse2\xa1\x02\n" +
 	"\vHoldService\x127\n" +
 	"\x04Hold\x12\x16.wallet.v1.HoldRequest\x1a\x17.wallet.v1.HoldResponse\x12@\n" +
 	"\aCapture\x12\x19.wallet.v1.CaptureRequest\x1a\x1a.wallet.v1.CaptureResponse\x12@\n" +
-	"\aRelease\x12\x19.wallet.v1.ReleaseRequest\x1a\x1a.wallet.v1.ReleaseResponseB\x95\x01\n" +
+	"\aRelease\x12\x19.wallet.v1.ReleaseRequest\x1a\x1a.wallet.v1.ReleaseResponse\x12U\n" +
+	"\x0eDescribeWallet\x12 .wallet.v1.DescribeWalletRequest\x1a!.wallet.v1.DescribeWalletResponseB\x95\x01\n" +
 	"\rcom.wallet.v1B\vWalletProtoP\x01Z2github.com/yuhrao/paymentos/gen/wallet/v1;walletv1\xa2\x02\x03WXX\xaa\x02\tWallet.V1\xca\x02\tWallet\\V1\xe2\x02\x15Wallet\\V1\\GPBMetadata\xea\x02\n" +
 	"Wallet::V1b\x06proto3"
 
@@ -1313,19 +1313,19 @@ var file_wallet_v1_wallet_proto_depIdxs = []int32{
 	6,  // 18: wallet.v1.WalletService.GetBalance:input_type -> wallet.v1.GetBalanceRequest
 	8,  // 19: wallet.v1.WalletService.Deposit:input_type -> wallet.v1.DepositRequest
 	10, // 20: wallet.v1.WalletService.Transfer:input_type -> wallet.v1.TransferRequest
-	19, // 21: wallet.v1.WalletService.DescribeWallet:input_type -> wallet.v1.DescribeWalletRequest
-	13, // 22: wallet.v1.HoldService.Hold:input_type -> wallet.v1.HoldRequest
-	15, // 23: wallet.v1.HoldService.Capture:input_type -> wallet.v1.CaptureRequest
-	17, // 24: wallet.v1.HoldService.Release:input_type -> wallet.v1.ReleaseRequest
+	13, // 21: wallet.v1.HoldService.Hold:input_type -> wallet.v1.HoldRequest
+	15, // 22: wallet.v1.HoldService.Capture:input_type -> wallet.v1.CaptureRequest
+	17, // 23: wallet.v1.HoldService.Release:input_type -> wallet.v1.ReleaseRequest
+	19, // 24: wallet.v1.HoldService.DescribeWallet:input_type -> wallet.v1.DescribeWalletRequest
 	3,  // 25: wallet.v1.WalletService.CreateWallet:output_type -> wallet.v1.CreateWalletResponse
 	5,  // 26: wallet.v1.WalletService.GetWallet:output_type -> wallet.v1.GetWalletResponse
 	7,  // 27: wallet.v1.WalletService.GetBalance:output_type -> wallet.v1.GetBalanceResponse
 	9,  // 28: wallet.v1.WalletService.Deposit:output_type -> wallet.v1.DepositResponse
 	11, // 29: wallet.v1.WalletService.Transfer:output_type -> wallet.v1.TransferResponse
-	20, // 30: wallet.v1.WalletService.DescribeWallet:output_type -> wallet.v1.DescribeWalletResponse
-	14, // 31: wallet.v1.HoldService.Hold:output_type -> wallet.v1.HoldResponse
-	16, // 32: wallet.v1.HoldService.Capture:output_type -> wallet.v1.CaptureResponse
-	18, // 33: wallet.v1.HoldService.Release:output_type -> wallet.v1.ReleaseResponse
+	14, // 30: wallet.v1.HoldService.Hold:output_type -> wallet.v1.HoldResponse
+	16, // 31: wallet.v1.HoldService.Capture:output_type -> wallet.v1.CaptureResponse
+	18, // 32: wallet.v1.HoldService.Release:output_type -> wallet.v1.ReleaseResponse
+	20, // 33: wallet.v1.HoldService.DescribeWallet:output_type -> wallet.v1.DescribeWalletResponse
 	25, // [25:34] is the sub-list for method output_type
 	16, // [16:25] is the sub-list for method input_type
 	16, // [16:16] is the sub-list for extension type_name
