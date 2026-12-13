@@ -8,7 +8,7 @@ ADD CONSTRAINT transfers_state_check CHECK (
         state IN (
     'pending',
     'in_review',
-    'funds_hold',
+    'funds_held',
     'completed',
     'compensating',
     'failed',
