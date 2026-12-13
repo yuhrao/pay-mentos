@@ -292,6 +292,20 @@ func (s *HoldGRPCServiceServer) Release(
 	}, nil
 }
 
+func (s *HoldGRPCServiceServer) DescribeWallet(
+	ctx context.Context, req *walletv1.DescribeWalletRequest,
+) (*walletv1.DescribeWalletResponse, error) {
+	walletID, err := parseUUID("wallet_id", req.GetWalletId())
+	if err != nil {
+		return nil, err
+	}
+	acc, err := s.svc.Wallet(ctx, walletID)
+	if err != nil {
+		return nil, err
+	}
+	return &walletv1.DescribeWalletResponse{Wallet: toGRPCWallet(acc)}, nil
+}
+
 // toGRPCHold turns a hold into its gRPC API shape.
 func toGRPCHold(h Hold) *walletv1.Hold {
 	return &walletv1.Hold{
