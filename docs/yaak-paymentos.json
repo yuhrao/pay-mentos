@@ -1,7 +1,7 @@
 {
   "yaakVersion": "0.1.0",
   "yaakSchema": 4,
-  "timestamp": "2026-12-09T12:00:00.000000",
+  "timestamp": "2026-12-09T12:00:01.000000",
   "resources": {
     "workspaces": [
       {
@@ -2557,6 +2557,128 @@
         "name": "Get Transfer",
         "sortPriority": 6.0,
         "url": "${[ gateway_base_url ]}/v1/transfers/${[ response.body.path(request='rq_kCVdeuPCvF', path='$.id') ]}",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_gwFxQte0001",
+        "createdAt": "2026-12-09T12:00:01.000000",
+        "updatedAt": "2026-12-09T12:00:01.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_ZFALxpbUeb",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"from\":\"USD\",\"to\":\"EUR\",\"sell_amount\":10000}"
+        },
+        "bodyType": "application/json",
+        "description": "Prices selling 10000 minor units of USD for EUR (201). Chains its quote id into Convert FX.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_z956WHmKms', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Quote FX",
+        "sortPriority": 0.0,
+        "url": "${[ gateway_base_url ]}/v1/fx/quotes",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_gwFxConv001",
+        "createdAt": "2026-12-09T12:00:01.000000",
+        "updatedAt": "2026-12-09T12:00:01.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_ZFALxpbUeb",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"quote_id\":\"${[ response.body.path(request='rq_gwFxQte0001', path='$.id') ]}\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Converts using the quote from Quote FX (chained from its response.id), funded wallets on both sides. A retry with the same Idempotency-Key replays; a fresh send on a used quote answers quote_used (422).",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_z956WHmKms', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "${[ uuid.v4() ]}",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Convert FX",
+        "sortPriority": 0.0,
+        "url": "${[ gateway_base_url ]}/v1/fx/conversions",
         "urlParameters": [],
         "settingSendCookies": {
           "enabled": false,
