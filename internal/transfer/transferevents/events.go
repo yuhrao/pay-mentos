@@ -14,8 +14,9 @@ import (
 const Stream = "TRANSFER"
 
 const (
-	Completed = "transfer.completed.v1"
-	Failed    = "transfer.failed.v1"
+	Completed      = "transfer.completed.v1"
+	Failed         = "transfer.failed.v1"
+	ReviewRequired = "transfer.review_required.v1"
 )
 
 func Subject(t string) string {

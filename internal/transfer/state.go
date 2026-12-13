@@ -6,6 +6,7 @@ type State string
 
 const (
 	Pending      State = "pending"
+	InReview     State = "in_review"
 	FundsHeld    State = "funds_held"
 	Completed    State = "completed"
 	Compensating State = "compensating"
@@ -14,7 +15,8 @@ const (
 )
 
 var transitions = map[State][]State{
-	Pending:      {FundsHeld, Failed},
+	Pending:      {FundsHeld, InReview, Failed},
+	InReview:     {FundsHeld, Compensating},
 	FundsHeld:    {Completed, Compensating},
 	Compensating: {Reversed},
 }

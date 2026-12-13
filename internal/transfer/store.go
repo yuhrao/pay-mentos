@@ -10,23 +10,27 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/platform/events"
 	"github.com/yuhrao/paymentos/internal/platform/telemetry"
+	"github.com/yuhrao/paymentos/internal/transfer/risk"
 	"github.com/yuhrao/paymentos/internal/transfer/transferdb"
 	"github.com/yuhrao/paymentos/internal/transfer/transferevents"
 )
 
 // Store keeps transfers and their step history.
 type Store struct {
-	pool *pgxpool.Pool
-	q    *transferdb.Queries
+	pool         *pgxpool.Pool
+	q            *transferdb.Queries
+	ReviewTimout time.Duration
 }
 
 // NewStore returns a Store on pool.
 func NewStore(pool *pgxpool.Pool) *Store {
 	return &Store{
-		pool: pool,
-		q:    transferdb.New(pool),
+		pool:         pool,
+		q:            transferdb.New(pool),
+		ReviewTimout: 24 * time.Hour,
 	}
 }
 
@@ -96,8 +100,19 @@ type Step struct {
 // the saga is over, in one transaction. If t changed since we read it:
 // ErrStale.
 func (s *Store) Advance(ctx context.Context, t Transfer, next State, step Step) (Transfer, error) {
+	return s.advance(ctx, t, next, step, nil)
+}
+
+func (s *Store) advance(
+	ctx context.Context, t Transfer, next State, step Step, extra func(*transferdb.Queries) error,
+) (Transfer, error) {
 	if !t.State.CanBecome(next) {
 		return Transfer{}, fmt.Errorf("transfer %s: %s can't become %s", t.ID, t.State, next)
+	}
+
+	var wait time.Duration
+	if next == InReview {
+		wait = s.ReviewTimout
 	}
 
 	var moved Transfer
@@ -109,6 +124,7 @@ func (s *Store) Advance(ctx context.Context, t Transfer, next State, step Step) 
 			State:         string(t.State),
 			Version:       t.version,
 			FailureReason: t.FailureReason,
+			WaitSeconds:   wait.Seconds(),
 		})
 
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -122,6 +138,13 @@ func (s *Store) Advance(ctx context.Context, t Transfer, next State, step Step) 
 		if err := insertStep(ctx, q, t.ID, step); err != nil {
 			return err
 		}
+
+		if extra != nil {
+			if err := extra(q); err != nil {
+				return err
+			}
+		}
+
 		return enqueue(ctx, q, moved)
 	})
 	if err != nil {
@@ -176,6 +199,10 @@ func enqueue(ctx context.Context, q *transferdb.Queries, t Transfer) error {
 	case Completed:
 		typ = transferevents.Completed
 	case Failed, Reversed:
+		typ = transferevents.Failed
+	case InReview:
+		typ = transferevents.ReviewRequired
+
 	default:
 		return nil
 	}
@@ -204,4 +231,59 @@ func enqueue(ctx context.Context, q *transferdb.Queries, t Transfer) error {
 		Payload:      payload,
 		TraceContext: telemetry.Carry(ctx),
 	})
+}
+
+func (s *Store) Decide(ctx context.Context, id uuid.UUID, a risk.Assessment) error {
+	return s.q.InsertDecision(ctx, transferdb.InsertDecisionParams{
+		TransferID: id,
+		Decision:   a.Decision.String(),
+		Reasons:    a.Reasons,
+		DecidedBy:  "risk engine",
+	})
+}
+
+func (s *Store) PaidBefore(ctx context.Context, userID, walletID uuid.UUID) (bool, error) {
+	paid, err := s.q.PaidBefore(ctx, transferdb.PaidBeforeParams{
+		UserID:     userID,
+		ToWalletID: walletID,
+	})
+	if err != nil {
+		return false, fmt.Errorf("paid before: %w", err)
+	}
+
+	return paid, nil
+}
+
+type Veredict struct {
+	Approve  bool
+	Reviewer string
+	Note     string
+}
+
+var ErrNotInReview = fmt.Errorf("%w: transfer is not in review", apperr.ErrConflict)
+
+func (s *Store) Review(ctx context.Context, t Transfer, v Veredict) (Transfer, error) {
+	if t.State != InReview {
+		return Transfer{}, ErrNotInReview
+	}
+	next, outcome, decision := FundsHeld, "succeeded", "approve"
+	if !v.Approve {
+		next, outcome, decision = Compensating, "rejected", "reject"
+		t.FailureReason = "review_rejected"
+	}
+	step := Step{"review", outcome, v.Note}
+	moved, err := s.advance(ctx, t, next, step, func(q *transferdb.Queries) error {
+		return q.InsertDecision(ctx, transferdb.InsertDecisionParams{
+			TransferID: t.ID,
+			Decision:   decision,
+			DecidedBy:  v.Reviewer,
+			Note:       v.Note,
+		})
+	})
+
+	if errors.Is(err, ErrStale) {
+		return Transfer{}, ErrNotInReview
+	}
+
+	return moved, err
 }
