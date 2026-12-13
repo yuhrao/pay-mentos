@@ -192,16 +192,19 @@ func (s *Store) Convert(ctx context.Context, owner, id uuid.UUID) (FXQuote, erro
 				Posting{AccountID: fees.ID, Direction: Credit, Amount: quote.Fee, Currency: sell},
 			)
 		}
+
 		posted, err := insertTransaction(ctx, queries, NewTransaction{
 			Description: "fx conversion", Postings: postings,
 		})
 		if err != nil {
 			return err
 		}
+
 		used, err = queries.UseQuote(ctx, walletdb.UseQuoteParams{ID: id, TransactionID: &posted.ID})
 		if err != nil {
 			return fmt.Errorf("use quote %s: %w", id, err)
 		}
+
 		return enqueue(ctx, queries, walletevents.ConversionCompleted, from.ID, walletevents.Conversion{
 			TransactionID: posted.ID,
 			QuoteID:       id,

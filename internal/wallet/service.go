@@ -30,6 +30,7 @@ type Money struct {
 type Service struct {
 	store  *Store
 	userID *uuid.UUID
+	fx     FX
 }
 
 func NewService(store *Store) *Service {
@@ -37,11 +38,16 @@ func NewService(store *Store) *Service {
 }
 
 func (svc *Service) WithTx(tx pgx.Tx) *Service {
-	return &Service{store: svc.store.WithTx(tx), userID: svc.userID}
+	c := *svc
+	c.store = svc.store.WithTx(tx)
+	return &c
 }
 
 func (svc *Service) AsUser(userID uuid.UUID) *Service {
-	return &Service{store: svc.store, userID: &userID}
+	c := *svc
+	c.userID = &userID
+
+	return &c
 }
 
 var currencyCodeRegex = regexp.MustCompile(`^[A-Z]{3}$`)
@@ -164,12 +170,12 @@ func (svc *Service) Transfer(ctx context.Context, fromID, toID string, amount Mo
 	var VEError apperr.ValidationError
 	checkAmount(&VEError, amount.Amount)
 
-	from, err := svc.walletField(ctx, &VEError, "from", fromID)
+	from, err := svc.walletFromField(ctx, &VEError, "from", fromID)
 	if err != nil {
 		return Transfer{}, err
 	}
 
-	to, err := (&Service{store: svc.store}).walletField(ctx, &VEError, "to", toID)
+	to, err := (&Service{store: svc.store}).walletFromField(ctx, &VEError, "to", toID)
 	if err != nil {
 		return Transfer{}, err
 	}
@@ -203,7 +209,7 @@ func (svc *Service) Transfer(ctx context.Context, fromID, toID string, amount Mo
 	}, nil
 }
 
-func (svc *Service) walletField(ctx context.Context, VEError *apperr.ValidationError, field, id string) (Account, error) {
+func (svc *Service) walletFromField(ctx context.Context, VEError *apperr.ValidationError, field, id string) (Account, error) {
 	wid, err := uuid.Parse(id)
 	if err != nil {
 		VEError.Add(field, "must be a wallet ID")
