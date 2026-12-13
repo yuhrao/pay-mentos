@@ -18,6 +18,7 @@ import (
 
 	"github.com/yuhrao/paymentos/db"
 	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
+	"github.com/yuhrao/paymentos/internal/fx"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/config"
 	"github.com/yuhrao/paymentos/internal/platform/grpcx"
@@ -135,6 +136,12 @@ func main() {
 	}
 	verifier := authn.NewVerifier(pub)
 
+	rates, err := fx.DevRates()
+	if err != nil {
+		logger.Error("fx rates", "err", err)
+		os.Exit(1)
+	}
+
 	httpServer := httpx.NewHTTPServer(cfg.HTTPAddr, logger,
 		httpx.WithMiddleware(httpx.Observe()),
 	)
@@ -145,7 +152,9 @@ func main() {
 	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
 	httpServer.Handle("GET /metrics", promhttp.Handler())
 
-	svc := wallet.NewService(wallet.NewStore(pool))
+	svc := wallet.NewService(wallet.NewStore(pool)).WithFX(wallet.FX{
+		Rates: rates, QuoteTTL: cfg.FXQuoteTTL, FeeBps: int64(cfg.FXFeeBps),
+	})
 	idepotencyStore := idempotency.NewStore(pool, rdb)
 	// Wrap each route's registration so every wallet endpoint is protected.
 	// Registering a broad "/v1/" pattern around specific routes doesn't work:
