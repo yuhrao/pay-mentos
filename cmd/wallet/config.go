@@ -22,6 +22,8 @@ type Config struct {
 	PublicKeyFilePath string
 	NATSURL           string
 	NATSReplicas      int
+	FXQuoteTTL        time.Duration // how long a quote's price holds
+	FXFeeBps          int           // our fee on conversions, in basis points
 }
 
 func loadconfig(env *config.Env) (Config, error) {
@@ -38,6 +40,8 @@ func loadconfig(env *config.Env) (Config, error) {
 		PublicKeyFilePath: env.Required("WALLET_AUTH_PUB_KEY_FILE_PATH"),
 		NATSURL:           env.String("WALLET_NATS_URL", "nats://localhost:4222"),
 		NATSReplicas:      env.Int("WALLET_NATS_REPLICAS", 1),
+		FXQuoteTTL:        env.Duration("WALLET_FX_QUOTE_TTL", 30*time.Second),
+		FXFeeBps:          env.Int("WALLET_FX_FEE_BPS", 50),
 	}
 
 	format := "text"
@@ -53,6 +57,10 @@ func loadconfig(env *config.Env) (Config, error) {
 
 	if cfg.NATSReplicas < 1 || cfg.NATSReplicas > 5 {
 		env.Invalid("WALLET_NATS_REPLICAS", "must be between 1 and 5")
+	}
+
+	if cfg.FXFeeBps < 0 || cfg.FXFeeBps > 1000 {
+		env.Invalid("WALLET_FX_FEE_BPS", "must be between 0 and 1000: ten percent")
 	}
 
 	return cfg, env.Err()
