@@ -19,6 +19,7 @@ import (
 type Config struct {
 	AuthURL   *url.URL
 	Wallet    *walletclient.Client
+	WalletAPI *url.URL // the wallet's REST API, for the fx endpoints
 	Transfers *url.URL // the transfer service, over HTTP
 	Webhooks  *url.URL // the webhook service, over HTTP
 	Verifier  *authn.Verifier
@@ -66,6 +67,8 @@ func New(cfg Config) http.Handler {
 	mux.Handle("GET /v1/wallets/{id}", privateMiddleware(walletTimeout, rpc(wallet.get)))
 	mux.Handle("GET /v1/wallets/{id}/balance", privateMiddleware(walletTimeout, rpc(wallet.balance)))
 	mux.Handle("POST /v1/wallets/{id}/deposits", privateMiddleware(walletTimeout, rpc(wallet.deposit)))
+	// Quotes and conversions: only our users call them, so they stay REST.
+	mux.Handle("/v1/fx/", privateMiddleware(walletTimeout, newProxy(cfg.WalletAPI)))
 	// Transfers are sagas now: the transfer service runs them.
 	transfers := newProxy(cfg.Transfers)
 	mux.Handle("POST /v1/transfers", privateMiddleware(transferTimeout, transfers))

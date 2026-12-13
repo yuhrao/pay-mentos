@@ -82,6 +82,7 @@ func main() {
 		Addr: cfg.HTTPAddr,
 		Handler: gateway.New(gateway.Config{
 			AuthURL:   cfg.AuthURL,
+			WalletAPI: cfg.WalletURL,
 			Transfers: cfg.TransferURL,
 			Webhooks:  cfg.WebhookURL,
 			Wallet:    wallet,

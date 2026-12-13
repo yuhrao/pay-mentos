@@ -26,6 +26,7 @@ type Config struct {
 	UserLimit       int
 	Origins         []string
 	AuthURL         *url.URL
+	WalletURL       *url.URL
 	TransferURL     *url.URL
 	WebhookURL      *url.URL
 }
@@ -48,6 +49,8 @@ func loadConfig(env *config.Env) (Config, error) {
 		Origins:         strings.Split(env.String("GATEWAY_CORS_ORIGINS", "http://localhost:5173"), ","),
 		AuthURL: config.Parse(env, "GATEWAY_AUTH_URL",
 			&url.URL{Scheme: "http", Host: "localhost:8082"}, url.Parse),
+		WalletURL: config.Parse(env, "GATEWAY_WALLET_URL",
+			&url.URL{Scheme: "http", Host: "localhost:8081"}, url.Parse),
 		TransferURL: config.Parse(env, "GATEWAY_TRANSFER_URL",
 			&url.URL{Scheme: "http", Host: "localhost:8083"}, url.Parse),
 		WebhookURL: config.Parse(env, "GATEWAY_WEBHOOK_URL",
