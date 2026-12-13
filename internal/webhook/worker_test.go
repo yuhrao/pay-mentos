@@ -8,13 +8,13 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
 	"github.com/yuhrao/paymentos/internal/transfer/transferevents"
 	"github.com/yuhrao/paymentos/internal/webhook"
 	"github.com/yuhrao/paymentos/internal/webhook/signature"
 	"github.com/yuhrao/paymentos/internal/webhook/webhookdb"
-	"uuid"
 )
 
 // receiver answers 503 to its first fails deliveries, and 204 after that. It
@@ -70,8 +70,10 @@ func TestWorker(t *testing.T) {
 			if err != nil {
 				t.Fatalf("create endpoint: %v", err)
 			}
-			_, err = q.FanOut(t.Context(), webhookdb.FanOutParams{UserID: user, EventID: uuid.New(),
-				EventType: transferevents.Completed, Payload: []byte(`{"amount":1500}`)})
+			_, err = q.FanOut(t.Context(), webhookdb.FanOutParams{
+				UserID: user, EventID: uuid.New(),
+				EventType: transferevents.Completed, Payload: []byte(`{"amount":1500}`),
+			})
 			if err != nil {
 				t.Fatalf("fan out: %v", err)
 			}

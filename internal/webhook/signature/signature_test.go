@@ -33,8 +33,10 @@ func TestVerify(t *testing.T) {
 		want   error
 	}{
 		{"valid", signed(secret, now), body, nil},
-		{"tampered body", signed(secret, now), []byte(`{"type":"transfer.completed.v1","data":{"amount":9999}}`),
-			signature.ErrNoMatch},
+		{
+			"tampered body", signed(secret, now), []byte(`{"type":"transfer.completed.v1","data":{"amount":9999}}`),
+			signature.ErrNoMatch,
+		},
 		{"wrong secret", signed(signature.NewSecret(), now), body, signature.ErrNoMatch},
 		{"ten minutes old", signed(secret, now.Add(-10*time.Minute)), body, signature.ErrTimestamp},
 		{"old, with a new timestamp", retimed, body, signature.ErrNoMatch},

@@ -2,12 +2,12 @@ package webhook
 
 import (
 	"net/http"
+	"uuid"
 
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/webhook/webhookdb"
-	"uuid"
 )
 
 // deliveries is the delivery log of one endpoint, newest first.

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"uuid"
 
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
@@ -14,7 +15,6 @@ import (
 	"github.com/yuhrao/paymentos/internal/transfer/transferevents"
 	"github.com/yuhrao/paymentos/internal/webhook/signature"
 	"github.com/yuhrao/paymentos/internal/webhook/webhookdb"
-	"uuid"
 )
 
 var EventTypes = []string{transferevents.Completed, transferevents.Failed}
