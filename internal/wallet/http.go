@@ -7,6 +7,7 @@ import (
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/yuhrao/paymentos/internal/fx"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/platform/idempotency"
@@ -46,6 +47,16 @@ type (
 	entriesResponse struct {
 		Entries    []entryResponse `json:"entries"`
 		NextCursor string          `json:"next_cursor"`
+	}
+	// A quote, and once it's used, a conversion: the same, with its transaction.
+	quoteResponse struct {
+		ID            uuid.UUID  `json:"id"`
+		Sell          Money      `json:"sell"`
+		Buy           Money      `json:"buy"`
+		Fee           Money      `json:"fee"`
+		Rate          fx.Rate    `json:"rate"`
+		ExpiresAt     time.Time  `json:"expires_at"`
+		TransactionID *uuid.UUID `json:"transaction_id,omitempty"`
 	}
 )
 
