@@ -11,11 +11,11 @@ import (
 func TestEngine(t *testing.T) {
 	t.Parallel()
 	engine := risk.NewEngine(risk.Rules(risk.Limits{
-		MaxCount:       5,
-		MaxAmount:      200_000,
-		ReviewAbove:    100_000,
-		FirsTimeAbove:  25_000,
-		NewWalletAge:   24 * time.Hour,
+		MaxCount:      5,
+		MaxAmount:     200_000,
+		ReviewAbove:   100_000,
+		FirsTimeAbove: 25_000,
+		NewWalletAge:  24 * time.Hour,
 	})...)
 	// Each case changes an ordinary transfer: fifteen dollars, the first one
 	// today, to a wallet that's a year old, and that we've paid before.
@@ -32,13 +32,19 @@ func TestEngine(t *testing.T) {
 		{"redis down", func(s *risk.Signals) { s.RecentUnknown = true }, "review velocity_unknown"},
 		{"$1,000", func(s *risk.Signals) { s.Amount = 100_000 }, "review large_amount"},
 		{"$999.99", func(s *risk.Signals) { s.Amount = 99_999 }, "allow"},
-		{"$300 to a new wallet", func(s *risk.Signals) { s.Amount, s.ReceiverAge = 30_000, time.Hour },
-			"review new_wallet"},
+		{
+			"$300 to a new wallet", func(s *risk.Signals) { s.Amount, s.ReceiverAge = 30_000, time.Hour },
+			"review new_wallet",
+		},
 		{"$15 to a new wallet", func(s *risk.Signals) { s.ReceiverAge = time.Hour }, "allow"},
-		{"$300 to someone new", func(s *risk.Signals) { s.Amount, s.PaidBefore = 30_000, false },
-			"review new_recipient"},
-		{"deny wins, reasons kept", func(s *risk.Signals) { s.ReceiverFrozen, s.Amount = true, 150_000 },
-			"deny receiver_frozen large_amount"},
+		{
+			"$300 to someone new", func(s *risk.Signals) { s.Amount, s.PaidBefore = 30_000, false },
+			"review new_recipient",
+		},
+		{
+			"deny wins, reasons kept", func(s *risk.Signals) { s.ReceiverFrozen, s.Amount = true, 150_000 },
+			"deny receiver_frozen large_amount",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
