@@ -93,6 +93,7 @@ func (handler *Handler) Register(mux MuxLike) {
 	mux.Handle("GET /v1/wallets/{id}/balance", httpx.HandlerFunc(handler.getBalance))
 	mux.Handle("POST /v1/wallets/{id}/deposits", httpx.HandlerFunc(handler.deposit))
 	mux.Handle("GET /v1/wallets/{id}/entries", httpx.HandlerFunc(handler.listEntries))
+	mux.Handle("GET /v1/wallets/{id}/statement.csv", httpx.HandlerFunc(handler.statement))
 	mux.Handle("POST /v1/wallets/transfers", httpx.HandlerFunc(handler.transfer))
 	mux.Handle("POST /v1/fx/quotes", httpx.HandlerFunc(handler.quote))
 	mux.Handle("POST /v1/fx/conversions", httpx.HandlerFunc(handler.convert))
@@ -394,4 +395,54 @@ func date(r *http.Request, key string, v *apperr.ValidationError) time.Time {
 		v.Add(key, "must be a date, like 2026-11-30")
 	}
 	return d
+}
+
+// statement sends a wallet's statement for the days from and to, as CSV. It
+// streams: the first lines leave before the last ones are read.
+func (handler *Handler) statement(w http.ResponseWriter, r *http.Request) error {
+	id, err := walletID(r)
+	if err != nil {
+		return err
+	}
+	from, to, err := period(r)
+	if err != nil {
+		return err
+	}
+	lines, err := handler.as(r).Statement(r.Context(), id, from, to)
+	if err != nil {
+		return err
+	}
+
+	// The status goes out with the first bytes: from here on, an error can
+	// only cut the download short.
+	out := download(w, "statement-"+from.Format(time.DateOnly)+"-to-"+to.Format(time.DateOnly)+".csv")
+	out.Write(StatementHeader)
+	for line, err := range lines {
+		var rec []string
+		if err == nil {
+			rec, err = line.Record()
+		}
+		if err == nil {
+			err = out.Write(rec)
+		}
+		if err != nil {
+			abort(r, err)
+		}
+	}
+	out.Flush()
+	if err := out.Error(); err != nil {
+		abort(r, err)
+	}
+	return nil
+}
+
+// period reads a statement's first and last days, from and to, both included:
+// a year at most.
+func period(r *http.Request) (from, to time.Time, err error) {
+	var v apperr.ValidationError
+	from, to = date(r, "from", &v), date(r, "to", &v)
+	if v.Err() == nil && (to.Before(from) || to.After(from.AddDate(1, 0, 0))) {
+		v.Add("to", "must be on or after from, and at most a year later")
+	}
+	return from, to, v.Err()
 }
