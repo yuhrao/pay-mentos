@@ -219,7 +219,7 @@
         "folderId": null,
         "authentication": {},
         "authenticationType": null,
-        "description": "Auth service (cmd/auth) on ${[ auth_base_url ]}. Send Login first — Refresh, Logout and Me chain to its tokens by response-body path. Register/Login expect {email, password}",
+        "description": "Auth service (cmd/auth) on ${[ auth_base_url ]}. Send Login first \u2014 Refresh, Logout and Me chain to its tokens by response-body path. Register/Login expect {email, password}",
         "headers": [],
         "name": "Auth",
         "sortPriority": 0.0,
@@ -507,7 +507,7 @@
           "text": "{\"amount\": 1000, \"currency\": \"USD\"}"
         },
         "bodyType": "application/json",
-        "description": "No Idempotency-Key header → 400 idempotency_key_required. The key check runs before the wallet is touched, so this works with any UUID path.",
+        "description": "No Idempotency-Key header \u2192 400 idempotency_key_required. The key check runs before the wallet is touched, so this works with any UUID path.",
         "headers": [
           {
             "enabled": true,
@@ -517,7 +517,7 @@
           }
         ],
         "method": "POST",
-        "name": "Deposit · Missing Idempotency-Key (400)",
+        "name": "Deposit \u00b7 Missing Idempotency-Key (400)",
         "sortPriority": 0.0,
         "url": "${[ wallet_base_url ]}/v1/wallets/4e28721f-3b72-44a5-8b7a-2616b2648632/deposits",
         "urlParameters": [],
@@ -575,7 +575,7 @@
           }
         ],
         "method": "POST",
-        "name": "Deposit · Reused Key, First Body",
+        "name": "Deposit \u00b7 Reused Key, First Body",
         "sortPriority": 0.0,
         "url": "${[ wallet_base_url ]}/v1/wallets/${[ response.body.path(request='rq_FtgPBpZuLe', path='$.id') ]}/deposits",
         "urlParameters": [],
@@ -617,7 +617,7 @@
           "text": "{\"amount\": 600, \"currency\": \"USD\"}"
         },
         "bodyType": "application/json",
-        "description": "Same fixed key and wallet as the previous request, amount changed 500 → 600: the fingerprint is a hash of method, path and body, so the second one gets 422 idempotency_key_reused.",
+        "description": "Same fixed key and wallet as the previous request, amount changed 500 \u2192 600: the fingerprint is a hash of method, path and body, so the second one gets 422 idempotency_key_reused.",
         "headers": [
           {
             "enabled": true,
@@ -633,7 +633,7 @@
           }
         ],
         "method": "POST",
-        "name": "Deposit · Reused Key, Different Body (422)",
+        "name": "Deposit \u00b7 Reused Key, Different Body (422)",
         "sortPriority": 0.0,
         "url": "${[ wallet_base_url ]}/v1/wallets/${[ response.body.path(request='rq_FtgPBpZuLe', path='$.id') ]}/deposits",
         "urlParameters": [],
@@ -675,7 +675,7 @@
           "text": "{\"from\": \"${[ response.body.path(request='rq_FtgPBpZuLe', path='$.id') ]}\", \"to\": \"${[ response.body.path(request='rq_PFLuMLWUYs', path='$.id') ]}\", \"amount\": 99000000, \"currency\": \"USD\"}"
         },
         "bodyType": "application/json",
-        "description": "Transfers 99,000,000 minor units from a wallet with a 0 balance — under the service MaxAmount (100,000,000) but over the balance → 422 insufficient_funds. Chains two Create Wallet responses, so it runs standalone.",
+        "description": "Transfers 99,000,000 minor units from a wallet with a 0 balance \u2014 under the service MaxAmount (100,000,000) but over the balance \u2192 422 insufficient_funds. Chains two Create Wallet responses, so it runs standalone.",
         "headers": [
           {
             "enabled": true,
@@ -691,7 +691,7 @@
           }
         ],
         "method": "POST",
-        "name": "Transfer · Insufficient Funds (422)",
+        "name": "Transfer \u00b7 Insufficient Funds (422)",
         "sortPriority": 0.0,
         "url": "${[ wallet_base_url ]}/v1/wallets/transfers",
         "urlParameters": [],
@@ -731,10 +731,10 @@
         "authenticationType": null,
         "body": {},
         "bodyType": null,
-        "description": "A random UUID that is never a wallet → 404 not_found. uuid.v4() in the URL makes every send a fresh miss.",
+        "description": "A random UUID that is never a wallet \u2192 404 not_found. uuid.v4() in the URL makes every send a fresh miss.",
         "headers": [],
         "method": "GET",
-        "name": "Get Wallet · Not Found (404)",
+        "name": "Get Wallet \u00b7 Not Found (404)",
         "sortPriority": 0.0,
         "url": "${[ wallet_base_url ]}/v1/wallets/${[ uuid.v4() ]}",
         "urlParameters": [],
@@ -776,7 +776,7 @@
           "text": "{\"owner_id\": \"11111111-1111-1111-1111-111111111111\", \"currency\": \"USD\"}"
         },
         "bodyType": "application/json",
-        "description": "Fixed owner_id and currency: the first send creates the wallet, every send after that → 409 conflict, since one owner gets one wallet per currency.",
+        "description": "Fixed owner_id and currency: the first send creates the wallet, every send after that \u2192 409 conflict, since one owner gets one wallet per currency.",
         "headers": [
           {
             "enabled": true,
@@ -786,7 +786,7 @@
           }
         ],
         "method": "POST",
-        "name": "Create Wallet · Conflict (409)",
+        "name": "Create Wallet \u00b7 Conflict (409)",
         "sortPriority": 0.0,
         "url": "${[ wallet_base_url ]}/v1/wallets",
         "urlParameters": [],
@@ -828,7 +828,7 @@
           "text": "{\"owner_id\": \"not-a-uuid\", \"currency\": \"usd\"}"
         },
         "bodyType": "application/json",
-        "description": "Bad owner_id and lowercase currency → 422 invalid_input with a fields map listing both problems.",
+        "description": "Bad owner_id and lowercase currency \u2192 422 invalid_input with a fields map listing both problems.",
         "headers": [
           {
             "enabled": true,
@@ -838,7 +838,7 @@
           }
         ],
         "method": "POST",
-        "name": "Create Wallet · Invalid Input (422)",
+        "name": "Create Wallet \u00b7 Invalid Input (422)",
         "sortPriority": 0.0,
         "url": "${[ wallet_base_url ]}/v1/wallets",
         "urlParameters": [],
@@ -1676,10 +1676,10 @@
         "authenticationType": null,
         "body": {},
         "bodyType": null,
-        "description": "Same route without Authorization → 401 unauthenticated. Private routes need a token at the edge.",
+        "description": "Same route without Authorization \u2192 401 unauthenticated. Private routes need a token at the edge.",
         "headers": [],
         "method": "GET",
-        "name": "Get Balance · No Token (401)",
+        "name": "Get Balance \u00b7 No Token (401)",
         "sortPriority": 8.0,
         "url": "${[ gateway_base_url ]}/v1/wallets/${[ response.body.path(request='rq_mrmGtfydWd', path='$.id') ]}/balance",
         "urlParameters": [],
@@ -1841,7 +1841,7 @@
           "text": "{\"amount\":5000,\"currency\":\"USD\"}"
         },
         "bodyType": "application/json",
-        "description": "Deposits $50.00 into Alice's wallet. Fresh Idempotency-Key each send → new deposit, not a replay.",
+        "description": "Deposits $50.00 into Alice's wallet. Fresh Idempotency-Key each send \u2192 new deposit, not a replay.",
         "headers": [
           {
             "enabled": true,
@@ -2326,7 +2326,7 @@
           }
         ],
         "method": "POST",
-        "name": "Create Transfer · Missing Idempotency-Key (400)",
+        "name": "Create Transfer \u00b7 Missing Idempotency-Key (400)",
         "sortPriority": 0.0,
         "url": "${[ transfer_base_url ]}/v1/transfers",
         "urlParameters": [],
@@ -2390,7 +2390,7 @@
           }
         ],
         "method": "POST",
-        "name": "Create Transfer · Invalid Input (422)",
+        "name": "Create Transfer \u00b7 Invalid Input (422)",
         "sortPriority": 0.0,
         "url": "${[ transfer_base_url ]}/v1/transfers",
         "urlParameters": [],
@@ -2454,7 +2454,7 @@
           }
         ],
         "method": "POST",
-        "name": "Create Transfer · Reused Key, Different Body (422)",
+        "name": "Create Transfer \u00b7 Reused Key, Different Body (422)",
         "sortPriority": 0.0,
         "url": "${[ transfer_base_url ]}/v1/transfers",
         "urlParameters": [],
@@ -2504,7 +2504,7 @@
           }
         ],
         "method": "GET",
-        "name": "Get Transfer · Not Found (404)",
+        "name": "Get Transfer \u00b7 Not Found (404)",
         "sortPriority": 0.0,
         "url": "${[ transfer_base_url ]}/v1/transfers/${[ uuid.v4() ]}",
         "urlParameters": [],
@@ -2783,6 +2783,92 @@
         "name": "Reject Transfer (review)",
         "sortPriority": 5.0,
         "url": "${[ transfer_base_url ]}/internal/transfers/${[ prompt.text(label='Transfer ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='00000000-0000-0000-0000-000000000000', key='') ]}/reject",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_WGe0004401",
+        "createdAt": "2026-12-14T09:00:00.000000",
+        "updatedAt": "2026-12-14T09:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "A wallet's statement for the days from and to, both included and at most a year apart, streamed as a CSV download.",
+        "headers": [],
+        "method": "GET",
+        "name": "Get Statement",
+        "sortPriority": 1.0,
+        "url": "${[ wallet_base_url ]}/v1/wallets/${[ prompt.text(label='Wallet ID', store='expire', namespace='${[ctx.workspace()]}', ttl='180', defaultValue='4e28721f-3b72-44a5-8b7a-2616b2648632') ]}/statement.csv?from=2026-11-01&to=2026-11-30",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_WTr0004401",
+        "createdAt": "2026-12-14T09:00:00.000000",
+        "updatedAt": "2026-12-14T09:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "The reports API, for finance's tools: the trial balance at the end of a day, as a CSV download. No access token: the gateway never routes /internal/, only our own network does.",
+        "headers": [],
+        "method": "GET",
+        "name": "Trial Balance (review)",
+        "sortPriority": 2.0,
+        "url": "${[ wallet_base_url ]}/internal/trial-balance.csv?date=2026-11-30",
         "urlParameters": [],
         "settingSendCookies": {
           "enabled": false,
