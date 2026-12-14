@@ -49,7 +49,7 @@ func (l StatementLine) Record() ([]string, error) {
 }
 
 func cell(s string) string {
-	if s != "" && strings.ContainsRune("=+@\t\r", rune(s[0])) {
+	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
 		return "'" + s
 	}
 
