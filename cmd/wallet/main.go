@@ -158,11 +158,16 @@ func main() {
 		Rates: rates, QuoteTTL: cfg.FXQuoteTTL, FeeBps: int64(cfg.FXFeeBps),
 	})
 	idepotencyStore := idempotency.NewStore(pool, rdb)
+	handler := wallet.NewHandler(svc, idepotencyStore)
 	// Wrap each route's registration so every wallet endpoint is protected.
 	// Registering a broad "/v1/" pattern around specific routes doesn't work:
 	// the ServeMux prefers the more specific patterns, which then bypass the
 	// verifier and see no user ID in context.
-	wallet.NewHandler(svc, idepotencyStore).Register(protectedMux{mux: httpServer.ServeMux, verifier: verifier})
+	handler.Register(protectedMux{mux: httpServer.ServeMux, verifier: verifier})
+
+	// Reports for finance: no user token, since users never reach them.
+	// Episode 21 puts mTLS in front.
+	handler.RegisterInternal(httpServer.ServeMux)
 
 	// The hold service is machine-to-machine: calls carry no token, and the
 	// requests name the user they act for instead.

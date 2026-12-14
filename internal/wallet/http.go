@@ -2,12 +2,15 @@ package wallet
 
 import (
 	"context"
+	"encoding/csv"
+	"log/slog"
 	"net/http"
 	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/yuhrao/paymentos/internal/fx"
+	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/platform/idempotency"
@@ -93,6 +96,12 @@ func (handler *Handler) Register(mux MuxLike) {
 	mux.Handle("POST /v1/wallets/transfers", httpx.HandlerFunc(handler.transfer))
 	mux.Handle("POST /v1/fx/quotes", httpx.HandlerFunc(handler.quote))
 	mux.Handle("POST /v1/fx/conversions", httpx.HandlerFunc(handler.convert))
+}
+
+// RegisterInternal adds our finance team's reports to mux. The gateway never
+// routes /internal/: only our own network can reach it.
+func (handler *Handler) RegisterInternal(mux MuxLike) {
+	mux.Handle("GET /internal/trial-balance.csv", httpx.HandlerFunc(handler.trialBalance))
 }
 
 func walletID(r *http.Request) (uuid.UUID, error) {
@@ -328,4 +337,61 @@ func (handler *Handler) convert(w http.ResponseWriter, r *http.Request) error {
 
 		return idempotency.JSON(http.StatusCreated, toQuote(used))
 	})
+}
+
+// trialBalance sends finance the trial balance at the end of a day, as CSV:
+// every ledger account's debits, credits and balance, and a total for each
+// currency, whose balance must be zero.
+func (handler *Handler) trialBalance(w http.ResponseWriter, r *http.Request) error {
+	var v apperr.ValidationError
+	day := date(r, "date", &v)
+	if err := v.Err(); err != nil {
+		return err
+	}
+	lines, err := handler.svc.TrialBalance(r.Context(), day.AddDate(0, 0, 1))
+	if err != nil {
+		return err
+	}
+
+	records := [][]string{{"currency", "account", "debits", "credits", "balance"}}
+	for _, l := range lines {
+		rec := []string{l.Currency, l.Account}
+		for _, amount := range []int64{l.Debits, l.Credits, l.Debits - l.Credits} {
+			s, err := fx.Format(amount, l.Currency)
+			if err != nil {
+				return err // nothing is sent yet: still a 500
+			}
+			rec = append(rec, s)
+		}
+		records = append(records, rec)
+	}
+	if err := download(w, "trial-balance-"+day.Format(time.DateOnly)+".csv").WriteAll(records); err != nil {
+		abort(r, err)
+	}
+	return nil
+}
+
+// download starts sending a CSV file, called name.
+func download(w http.ResponseWriter, name string) *csv.Writer {
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	w.Header().Set("Cache-Control", "no-store") // someone's money: never in a shared cache
+	return csv.NewWriter(w)
+}
+
+// abort ends a response that has begun: the client sees a broken download,
+// never a short file that looks complete.
+func abort(r *http.Request, err error) {
+	slog.ErrorContext(r.Context(), "download aborted", "path", r.URL.Path, "err", err)
+	panic(http.ErrAbortHandler)
+}
+
+// date reads a query parameter that's a day, like 2026-11-30, in UTC. A
+// problem goes into v.
+func date(r *http.Request, key string, v *apperr.ValidationError) time.Time {
+	d, err := time.Parse(time.DateOnly, r.URL.Query().Get(key))
+	if err != nil {
+		v.Add(key, "must be a date, like 2026-11-30")
+	}
+	return d
 }
