@@ -25,6 +25,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/health"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/platform/idempotency"
+	"github.com/yuhrao/paymentos/internal/platform/jobs"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
 	"github.com/yuhrao/paymentos/internal/platform/natsx"
 	"github.com/yuhrao/paymentos/internal/platform/outbox"
@@ -101,6 +102,7 @@ func main() {
 
 	logger.Info("connected to postgres", "max_conns", pool.Config().MaxConns)
 	outbox.RegisterMetrics(pool)
+	wallet.RegisterMetrics(pool)
 
 	rdb, err := redis.NewClient(cfg.RedisURL)
 	if err != nil {
@@ -191,6 +193,19 @@ func main() {
 		outbox.NewRelay(pool, js, logger).Run(relayCtx)
 	})
 
+	// Scheduled jobs: every replica campaigns, and only the leader runs them.
+	// They stop the moment we're asked to, so another replica takes over while
+	// we drain.
+	runner := jobs.NewRunner(pool, logger, []jobs.Job{{
+		Name:  "reconcile",
+		Every: cfg.ReconcileEvery,
+		At:    cfg.ReconcileAt,
+		Run:   wallet.ReconcileJob(wallet.NewStore(pool), logger),
+	}})
+	elector := jobs.NewElector(cfg.DatabaseURL, "wallet-jobs", logger)
+	var leader sync.WaitGroup
+	leader.Go(func() { elector.Run(ctx, runner.Run) })
+
 	httpServer.Start()
 	grpcSrv.Start()
 
@@ -217,7 +232,8 @@ func main() {
 
 	stopRelay()
 	relayWg.Wait()
-	logger.Info("outbox relay stopped")
+	leader.Wait()
+	logger.Info("outbox relay and jobs stopped")
 
 	// Close the connections last: requests that were still finishing needed them.
 	nc.Close()

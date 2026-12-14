@@ -24,6 +24,8 @@ type Config struct {
 	NATSReplicas      int
 	FXQuoteTTL        time.Duration // how long a quote's price holds
 	FXFeeBps          int           // our fee on conversions, in basis points
+	ReconcileEvery    time.Duration // how often the ledger is reconciled
+	ReconcileAt       time.Duration // how far into each period: 2h, with 24h, is 02:00 UTC
 }
 
 func loadconfig(env *config.Env) (Config, error) {
@@ -42,6 +44,8 @@ func loadconfig(env *config.Env) (Config, error) {
 		NATSReplicas:      env.Int("WALLET_NATS_REPLICAS", 1),
 		FXQuoteTTL:        env.Duration("WALLET_FX_QUOTE_TTL", 30*time.Second),
 		FXFeeBps:          env.Int("WALLET_FX_FEE_BPS", 50),
+		ReconcileEvery:    env.Duration("WALLET_RECONCILE_EVERY", 24*time.Hour),
+		ReconcileAt:       env.Duration("WALLET_RECONCILE_AT", 2*time.Hour),
 	}
 
 	format := "text"
@@ -61,6 +65,10 @@ func loadconfig(env *config.Env) (Config, error) {
 
 	if cfg.FXFeeBps < 0 || cfg.FXFeeBps > 1000 {
 		env.Invalid("WALLET_FX_FEE_BPS", "must be between 0 and 1000: ten percent")
+	}
+
+	if cfg.ReconcileEvery < time.Second {
+		env.Invalid("WALLET_RECONCILE_EVERY", "must be at least 1s")
 	}
 
 	return cfg, env.Err()
