@@ -511,6 +511,12 @@
         "headers": [
           {
             "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
             "name": "Content-Type",
             "value": "application/json",
             "id": null
@@ -561,6 +567,12 @@
         "bodyType": "application/json",
         "description": "Pair with the next request. Same fixed Idempotency-Key, different amount: whichever of the two you send second gets 422 idempotency_key_reused. Must run after Create Wallet (chained wallet id), because the first to run must succeed to store its fingerprint.",
         "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
           {
             "enabled": true,
             "name": "Content-Type",
@@ -621,6 +633,12 @@
         "headers": [
           {
             "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
             "name": "Content-Type",
             "value": "application/json",
             "id": null
@@ -679,6 +697,12 @@
         "headers": [
           {
             "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
             "name": "Content-Type",
             "value": "application/json",
             "id": null
@@ -732,7 +756,14 @@
         "body": {},
         "bodyType": null,
         "description": "A random UUID that is never a wallet \u2192 404 not_found. uuid.v4() in the URL makes every send a fresh miss.",
-        "headers": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
         "method": "GET",
         "name": "Get Wallet \u00b7 Not Found (404)",
         "sortPriority": 0.0,
@@ -778,6 +809,12 @@
         "bodyType": "application/json",
         "description": "Fixed owner_id and currency: the first send creates the wallet, every send after that \u2192 409 conflict, since one owner gets one wallet per currency.",
         "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
           {
             "enabled": true,
             "name": "Content-Type",
@@ -832,6 +869,12 @@
         "headers": [
           {
             "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
             "name": "Content-Type",
             "value": "application/json",
             "id": null
@@ -884,6 +927,12 @@
         "headers": [
           {
             "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
             "name": "Content-Type",
             "value": "application/json",
             "id": null
@@ -931,7 +980,14 @@
         "body": {},
         "bodyType": null,
         "description": "",
-        "headers": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
         "method": "GET",
         "name": "Get Wallet",
         "sortPriority": 0.0,
@@ -974,7 +1030,14 @@
         "body": {},
         "bodyType": null,
         "description": "",
-        "headers": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
         "method": "GET",
         "name": "Get Balance",
         "sortPriority": 0.0,
@@ -1020,6 +1083,12 @@
         "bodyType": "application/json",
         "description": "",
         "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
           {
             "enabled": true,
             "name": "Content-Type",
@@ -1075,7 +1144,14 @@
         "body": {},
         "bodyType": null,
         "description": "",
-        "headers": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
         "method": "GET",
         "name": "List Entries",
         "sortPriority": 0.0,
@@ -1228,6 +1304,12 @@
         "headers": [
           {
             "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
             "name": "Content-Type",
             "value": "application/json",
             "id": null
@@ -1278,6 +1360,12 @@
         "bodyType": "application/json",
         "description": "Moves 100 minor units from the wallet the Deposit funded (chained from its response.wallet_id) into the second wallet. Each send generates a fresh Idempotency-Key via uuid.v4(), so re-sending creates a new transfer rather than a replay.",
         "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
           {
             "enabled": true,
             "name": "Content-Type",
@@ -2715,11 +2803,17 @@
         "authentication": {},
         "authenticationType": null,
         "body": {
-          "text": "{\"reviewer\":\"${[ prompt.text(label='Reviewer', defaultValue='dana') ]}\",\"note\":\"${[ prompt.text(label='Note', defaultValue='Checked by phone') ]}\"}"
+          "text": "{\"note\": \"${[ prompt.text(label='Note', defaultValue='Checked by phone') ]}\"}"
         },
         "bodyType": "application/json",
         "description": "The review API, for the risk team's tools: approves a transfer that the risk engine sent to review. The money is then captured and the saga completes. No access token: the gateway never routes /internal/, only our own network does.",
         "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
           {
             "enabled": true,
             "name": "Content-Type",
@@ -2767,11 +2861,17 @@
         "authentication": {},
         "authenticationType": null,
         "body": {
-          "text": "{\"reviewer\":\"${[ prompt.text(label='Reviewer', defaultValue='dana') ]}\",\"note\":\"${[ prompt.text(label='Note', defaultValue='Alice did not send this') ]}\"}"
+          "text": "{\"note\": \"${[ prompt.text(label='Note', defaultValue='Alice did not send this') ]}\"}"
         },
         "bodyType": "application/json",
         "description": "Rejects a transfer in review: the held money is released and the transfer ends reversed with reason review_rejected. No access token: the gateway never routes /internal/, only our own network does.",
         "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
           {
             "enabled": true,
             "name": "Content-Type",
@@ -2821,7 +2921,14 @@
         "body": {},
         "bodyType": null,
         "description": "A wallet's statement for the days from and to, both included and at most a year apart, streamed as a CSV download.",
-        "headers": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
         "method": "GET",
         "name": "Get Statement",
         "sortPriority": 1.0,
