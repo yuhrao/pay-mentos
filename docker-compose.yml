@@ -160,8 +160,9 @@ services:
       <<: *env
       AUTH_DATABASE_URL: postgres://auth_app:auth_app@db:5432/auth?sslmode=disable
       AUTH_PRIVATE_KEY_FILE_PATH: /run/secrets/auth_private_key
-    secrets: [auth_private_key]
-    ports: ["8082:8082"]
+      AUTH_TLS_DIR: /run/secrets/auth_tls
+    secrets: [auth_private_key, auth_tls]
+    ports: ["8082:8082", "9082:9082"] # the internal port: mTLS
     depends_on:
       auth-migrate: {condition: service_completed_successfully}
 
@@ -206,8 +207,11 @@ services:
       <<: *env
       NOTIFICATION_DATABASE_URL: postgres://notification_app:notification_app@db:5432/notification?sslmode=disable
       NOTIFICATION_NATS_URL: nats://nats:4222
-      NOTIFICATION_AUTH_URL: http://auth:8082
+      # Over mTLS: auth's internal port, where it only answers certificate holders.
+      NOTIFICATION_AUTH_URL: https://auth:9082
       NOTIFICATION_SMTP_ADDR: mailpit:1025
+      NOTIFICATION_TLS_DIR: /run/secrets/notification_tls
+    secrets: [notification_tls]
     ports: ["8084:8084"]
     depends_on:
       notification-migrate: {condition: service_completed_successfully}
