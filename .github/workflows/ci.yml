@@ -5,6 +5,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "0 6 * * *"
 
 # A new push to a pull request cancels the run that's still going for it. On
 # main, every commit gets a complete run, and its images.
@@ -37,6 +39,8 @@ jobs:
           format: false
           push: false
           pr_comment: false
+      - run: go mod verify
+      - run: go tool govulncheck ./...
 
   test:
     runs-on: ubuntu-24.04
@@ -65,6 +69,7 @@ jobs:
   # pushes to GitHub's registry, which is why this job, alone, may write packages.
   images:
     needs: [lint, test, integration]
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
