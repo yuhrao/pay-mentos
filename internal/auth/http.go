@@ -58,6 +58,14 @@ func (h *Handler) Register(mux interface {
 	mux.Handle("POST /v1/auth/refresh", httpx.HandlerFunc(h.refresh))
 	mux.Handle("POST /v1/auth/logout", httpx.HandlerFunc(h.logout))
 	mux.Handle("GET /v1/auth/me", h.verifier.Require(httpx.HandlerFunc(h.me)))
+}
+
+// RegisterInternal adds the routes for our own services to mux. The gateway
+// never routes /internal/ to us.
+func (h *Handler) RegisterInternal(mux interface {
+	Handle(pattern string, handler http.Handler)
+},
+) {
 	mux.Handle("GET /internal/users/{id}", httpx.HandlerFunc(h.user))
 }
 
@@ -140,6 +148,8 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// user returns any user, by ID, for services like notification that only
+// know IDs. The route in RegisterInternal is who may ask: behind mTLS.
 func (h *Handler) user(w http.ResponseWriter, r *http.Request) error {
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {

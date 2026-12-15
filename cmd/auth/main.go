@@ -4,11 +4,15 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"errors"
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/yuhrao/paymentos/db"
@@ -18,6 +22,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/health"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
+	"github.com/yuhrao/paymentos/internal/platform/mtls"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
 	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 )
@@ -87,6 +92,13 @@ func main() {
 	signer := auth.NewSigner(key, cfg.AccessTokenTTL)
 	logger.Info("signing key loaded", "kid", authn.KeyID(signer.PublicKey()))
 
+	// Our certificate, and our CA's: for mTLS, with our other services.
+	certs, err := mtls.Load(cfg.TLSDir)
+	if err != nil {
+		logger.Error("load certificates", "err", err)
+		os.Exit(1)
+	}
+
 	probes := health.New(logger, map[string]health.Check{"postgres": pool.Ping})
 
 	httpServer := httpx.NewHTTPServer(cfg.HTTPAddr, logger,
@@ -97,13 +109,36 @@ func main() {
 	httpServer.Handle("GET /metrics", promhttp.Handler())
 
 	svc := auth.NewService(pool, signer, cfg.RefreshTokenTTL)
-	auth.NewHandler(svc, authn.NewVerifier(signer.PublicKey())).Register(httpServer)
+	handler := auth.NewHandler(svc, authn.NewVerifier(signer.PublicKey()))
+	handler.Register(httpServer)
+	// Users' email addresses, over mTLS: only the notification service may ask.
+	internal := http.NewServeMux()
+	handler.RegisterInternal(internal)
+	internal.HandleFunc("/", httpx.NotFound)
+	httpServer.Handle("/internal/", mtls.Allow("notification")(httpx.Routes(internal)))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
 	defer stop()
 
 	httpServer.Start()
+
+	// The internal port: the routes just above, over mTLS. Only what comes
+	// in through it gets past mtls.Allow, since here the peer is verified.
+	internalSrv := &http.Server{
+		Handler:           httpServer,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	go func() {
+		lis, err := tls.Listen("tcp", cfg.InternalAddr, certs.Server())
+		if err == nil {
+			err = internalSrv.Serve(lis)
+		}
+		if !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("internal server failed", "err", err)
+			os.Exit(1)
+		}
+	}()
 
 	<-ctx.Done()
 
@@ -114,6 +149,7 @@ func main() {
 	defer cancel()
 
 	httpServer.Stop(shutdownCtx)
+	_ = internalSrv.Shutdown(shutdownCtx)
 
 	logger.Info("server stopped")
 

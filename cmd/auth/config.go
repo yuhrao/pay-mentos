@@ -20,6 +20,8 @@ type Config struct {
 	PrivateKeyFilePath string
 	AccessTokenTTL     time.Duration
 	RefreshTokenTTL    time.Duration
+	TLSDir             string // our certificate and key, and our CA's: for mTLS
+	InternalAddr       string // the internal routes, over mTLS
 }
 
 func loadconfig(env *config.Env) (Config, error) {
@@ -34,6 +36,8 @@ func loadconfig(env *config.Env) (Config, error) {
 		PrivateKeyFilePath: env.Required("AUTH_PRIVATE_KEY_FILE_PATH"),
 		AccessTokenTTL:     env.Duration("AUTH_ACCESS_TOKEN_TTL", 15*time.Minute),
 		RefreshTokenTTL:    env.Duration("AUTH_REFRESH_TOKEN_TTL", 30*24*time.Hour),
+		TLSDir:             env.String("AUTH_TLS_DIR", "secrets/tls/auth"),
+		InternalAddr:       env.String("AUTH_INTERNAL_ADDR", ":9082"),
 	}
 
 	format := "text"
