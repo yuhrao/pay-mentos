@@ -135,8 +135,9 @@ services:
       WALLET_AUTH_PUB_KEY_FILE_PATH: /run/secrets/auth_public_key
       # Every fifteen seconds here, to watch it work. By default: daily, at 02:00 UTC.
       WALLET_RECONCILE_EVERY: 15s
-    secrets: [auth_public_key]
-    ports: ["8081:8081"]
+      WALLET_TLS_DIR: /run/secrets/wallet_tls
+    secrets: [auth_public_key, wallet_tls]
+    ports: ["8081:8081", "9081:9081", "9091:9091"] # gRPC and the internal port: mTLS
     depends_on:
       wallet-migrate: {condition: service_completed_successfully}
       nats: {condition: service_healthy}
@@ -174,8 +175,9 @@ services:
       TRANSFER_WALLET_ADDR: dns:///wallet:9081
       TRANSFER_NATS_URL: nats://nats:4222
       TRANSFER_AUTH_PUB_KEY_FILE_PATH: /run/secrets/auth_public_key
-    secrets: [auth_public_key]
-    ports: ["8083:8083"]
+      TRANSFER_TLS_DIR: /run/secrets/transfer_tls
+    secrets: [auth_public_key, transfer_tls]
+    ports: ["8083:8083", "9083:9083"] # the review API's port: mTLS
     depends_on:
       transfer-migrate: {condition: service_completed_successfully}
       nats: {condition: service_healthy}
@@ -247,7 +249,8 @@ services:
       # The default of 20 a minute per IP is for the internet: the load test
       # signs up from one address, and the emulator and a browser share it too.
       GATEWAY_IP_LIMIT: ${GATEWAY_IP_LIMIT:-200}
-    secrets: [auth_public_key]
+      GATEWAY_TLS_DIR: /run/secrets/gateway_tls
+    secrets: [auth_public_key, gateway_tls]
     ports: ["8080:8080", "9080:9080"]
 
 volumes:
@@ -255,9 +258,16 @@ volumes:
   webhook-tester-data:
 
 # Mounted as files under /run/secrets, never copied into an image.
-# mise run gen:secret-keys creates them.
+# mise run gen:secret-keys and mise run gen:tls-certs create them.
 secrets:
   auth_private_key:
     file: secrets/auth_ed25519.pem
   auth_public_key:
     file: secrets/auth_ed25519.pub.pem
+  # A directory each: the service's certificate, key and CA.
+  wallet_tls:
+    file: secrets/tls/wallet
+  transfer_tls:
+    file: secrets/tls/transfer
+  gateway_tls:
+    file: secrets/tls/gateway
