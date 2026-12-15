@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -45,6 +46,7 @@ func proxyErrorHandler(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, context.Canceled):
 	// Client hung up: no one to answer
 	default:
+		slog.WarnContext(r.Context(), "upstream unavailable", "err", err)
 		httpx.Error(w, r, fmt.Errorf("%w: %v", errUpstreamDown, err))
 	}
 }
