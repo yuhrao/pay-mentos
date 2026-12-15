@@ -25,6 +25,8 @@ type Config struct {
 	RedisURL          string        // the risk checks' velocity counters
 	ReviewTimeout     time.Duration // then a transfer in review is rejected
 	Risk              risk.Limits
+	TLSDir            string // our certificate and key, and our CA's: for mTLS
+	InternalAddr      string // the review API, over mTLS
 }
 
 func loadconfig(env *config.Env) (Config, error) {
@@ -42,6 +44,8 @@ func loadconfig(env *config.Env) (Config, error) {
 		NATSReplicas:      env.Int("TRANSFER_NATS_REPLICAS", 1),
 		RedisURL:          env.String("TRANSFER_REDIS_URL", "redis://localhost:6379/0"),
 		ReviewTimeout:     env.Duration("TRANSFER_REVIEW_TIMEOUT", 24*time.Hour),
+		TLSDir:            env.String("TRANSFER_TLS_DIR", "secrets/tls/transfer"),
+		InternalAddr:      env.String("TRANSFER_INTERNAL_ADDR", ":9083"),
 		Risk: risk.Limits{
 			MaxCount:      env.Int("TRANSFER_RISK_MAX_COUNT", 5),
 			CountWindow:   env.Duration("TRANSFER_RISK_COUNT_WINDOW", 10*time.Minute),
