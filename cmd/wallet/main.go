@@ -4,6 +4,8 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"errors"
 	"flag"
 	"fmt"
 	"net/http"
@@ -27,6 +29,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/idempotency"
 	"github.com/yuhrao/paymentos/internal/platform/jobs"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
+	"github.com/yuhrao/paymentos/internal/platform/mtls"
 	"github.com/yuhrao/paymentos/internal/platform/natsx"
 	"github.com/yuhrao/paymentos/internal/platform/outbox"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
@@ -35,6 +38,8 @@ import (
 	"github.com/yuhrao/paymentos/internal/wallet"
 	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
 // version is stamped at build time: go build -ldflags "-X main.version=vX.Y.Z"
@@ -137,6 +142,12 @@ func main() {
 		os.Exit(1)
 	}
 	verifier := authn.NewVerifier(pub)
+	// Our certificate, and our CA's: for mTLS, with our other services.
+	certs, err := mtls.Load(cfg.TLSDir)
+	if err != nil {
+		logger.Error("load certificates", "err", err)
+		os.Exit(1)
+	}
 
 	rates, err := fx.DevRates()
 	if err != nil {
@@ -165,14 +176,27 @@ func main() {
 	// verifier and see no user ID in context.
 	handler.Register(protectedMux{mux: httpServer.ServeMux, verifier: verifier})
 
-	// Reports for finance: no user token, since users never reach them.
-	// Episode 21 puts mTLS in front.
-	handler.RegisterInternal(httpServer.ServeMux)
+	// Reports for finance, over mTLS: only our back office's tools may fetch
+	// them. On the mTLS port only, so the certificate carries the peer here.
+	internal := http.NewServeMux()
+	handler.RegisterInternal(internal)
+	internal.HandleFunc("/", httpx.NotFound)
+	httpServer.Handle("/internal/", mtls.Allow("ops")(httpx.Routes(internal)))
 
 	// The hold service is machine-to-machine: calls carry no token, and the
 	// requests name the user they act for instead.
 	noToken := []string{walletv1.HoldService_ServiceDesc.ServiceName}
-	grpcOptions := []grpcx.ServerOption{grpcx.WithPublicServices(noToken...)}
+	grpcOptions := []grpcx.ServerOption{
+		grpcx.WithTransportCreds(credentials.NewTLS(certs.Server())),
+		// Who may call what, by their certificates: the gateway calls the
+		// wallet API for its users, and only sagas may hold money.
+		grpcx.WithInterceptor(mtls.Authorize(map[string][]string{
+			walletv1.WalletService_ServiceDesc.ServiceName: {"gateway"},
+			walletv1.HoldService_ServiceDesc.ServiceName:   {"transfer"},
+			healthpb.Health_ServiceDesc.ServiceName:        {"gateway", "transfer"},
+		})),
+		grpcx.WithPublicServices(noToken...),
+	}
 	if cfg.Env == "development" {
 		grpcOptions = append(grpcOptions, grpcx.WithReflection())
 	}
@@ -214,6 +238,23 @@ func main() {
 	httpServer.Start()
 	grpcSrv.Start()
 
+	// The internal port: the routes just above, over mTLS. Only what comes
+	// in through it gets past mtls.Allow, since here the peer is verified.
+	internalSrv := &http.Server{
+		Handler:           httpServer,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	go func() {
+		lis, err := tls.Listen("tcp", cfg.InternalAddr, certs.Server())
+		if err == nil {
+			err = internalSrv.Serve(lis)
+		}
+		if !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("internal server failed", "err", err)
+			os.Exit(1)
+		}
+	}()
+
 	<-ctx.Done()
 
 	logger.Info("shutting down gracefully")
@@ -224,6 +265,7 @@ func main() {
 	var wg sync.WaitGroup
 	wg.Go(func() {
 		httpServer.Stop(shutdownCtx)
+		_ = internalSrv.Shutdown(shutdownCtx)
 	})
 	wg.Go(func() {
 		grpcSrv.Stop(shutdownCtx)
