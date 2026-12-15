@@ -12,6 +12,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 	grpchealth "google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
@@ -33,11 +34,27 @@ func WithPublicServices(names ...string) ServerOption {
 	}
 }
 
+func WithTransportCreds(creds credentials.TransportCredentials) ServerOption {
+	return func(s *Server) {
+		s.creds = creds
+	}
+}
+
+// WithInterceptor adds an interceptor to run after the errors, and before the
+// tokens, on every RPC: the service's own, like mTLS authorization.
+func WithInterceptor(ic grpc.UnaryServerInterceptor) ServerOption {
+	return func(s *Server) {
+		s.interceptors = append(s.interceptors, ic)
+	}
+}
+
 type Server struct {
 	addr           string
 	logger         *slog.Logger
 	healthServer   *grpchealth.Server
 	server         *grpc.Server
+	creds          credentials.TransportCredentials
+	interceptors   []grpc.UnaryServerInterceptor
 	public         []string // services that skip access tokens: machines call them
 	withReflection bool
 }
@@ -53,12 +70,18 @@ func NewServer(addr string, logger *slog.Logger, verifier *authn.Verifier, optio
 	for _, opt := range options {
 		opt(s)
 	}
-	s.server = grpc.NewServer(
+
+	chain := []grpc.UnaryServerInterceptor{RequestID, Log(logger), Recover(logger), Errors}
+	chain = append(chain, s.interceptors...)
+	chain = append(chain, verifier.UnaryInterceptor(s.public...))
+
+	grpcServerOpts := []grpc.ServerOption{
+		grpc.Creds(s.creds),
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
-		grpc.ChainUnaryInterceptor(
-			RequestID, Log(logger), Recover(logger), Errors, verifier.UnaryInterceptor(s.public...),
-		),
-	)
+		grpc.ChainUnaryInterceptor(chain...),
+	}
+
+	s.server = grpc.NewServer(grpcServerOpts...)
 	healthpb.RegisterHealthServer(s.server, s.healthServer)
 	if s.withReflection {
 		reflection.Register(s.server)
