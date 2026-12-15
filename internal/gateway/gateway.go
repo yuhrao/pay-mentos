@@ -51,6 +51,7 @@ func New(cfg Config) http.Handler {
 
 	edge := otelhttp.WithPublicEndpointFn(func(*http.Request) bool { return true })
 	mux := httpx.NewHTTPServer("", cfg.Logger,
+		httpx.WithMiddleware(secureHeaders),
 		httpx.WithMiddleware(httpx.Observe(edge)),
 		httpx.WithMiddleware(cors(cfg.Origins)),
 		httpx.WithMiddleware(limitBody(64<<10)),
@@ -78,6 +79,18 @@ func New(cfg Config) http.Handler {
 	mux.Handle("/v1/webhooks/", privateMiddleware(webhookTimeout, newProxy(cfg.Webhooks)))
 
 	return mux
+}
+
+func secureHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Strict-Transport-Security", "max-age=63072000; includeSubdomains")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // timeout gives each request a deadline, which its context carries upstream.
