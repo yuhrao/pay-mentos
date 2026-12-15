@@ -145,7 +145,7 @@ func main() {
 		logger.Error("redis", "err", err)
 		os.Exit(1)
 	}
-	rates, err := fx.DevRates()
+	rates, err := fx.DevRates(cfg.Env)
 	if err != nil {
 		logger.Error("fx rates", "err", err)
 		os.Exit(1)

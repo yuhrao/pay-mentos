@@ -27,7 +27,11 @@ func (s Static) Rate(_ context.Context, from, to string) (Rate, error) {
 //go:embed devrates.json
 var devrates []byte
 
-func DevRates() (Static, error) {
+func DevRates(env string) (Static, error) {
+	if env == "production" {
+		return nil, errors.New("fx: the development rates can't price real money: configure a provider")
+	}
+
 	var s Static
 	if err := json.Unmarshal(devrates, &s); err != nil {
 		return nil, fmt.Errorf("devrates.json %w", err)
