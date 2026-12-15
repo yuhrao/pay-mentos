@@ -12,6 +12,18 @@ import (
 	"uuid"
 )
 
+type AuditLog struct {
+	ID        int64     `json:"id"`
+	At        time.Time `json:"at"`
+	Actor     string    `json:"actor"`
+	Action    string    `json:"action"`
+	Target    string    `json:"target"`
+	Details   []byte    `json:"details"`
+	Client    string    `json:"client"`
+	RequestID string    `json:"request_id"`
+	TraceID   string    `json:"trace_id"`
+}
+
 type Outbox struct {
 	Seq          int64                  `json:"seq"`
 	EventID      uuid.UUID              `json:"event_id"`
