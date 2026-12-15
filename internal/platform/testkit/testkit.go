@@ -5,6 +5,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -14,6 +15,8 @@ import (
 	"github.com/testcontainers/testcontainers-go/modules/nats"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/modules/redis"
+	"github.com/yuhrao/paymentos/db"
+	pg "github.com/yuhrao/paymentos/internal/platform/postgres"
 )
 
 const (
@@ -61,23 +64,21 @@ func (k *Kit) keep(c testcontainers.Container, err error) bool {
 	return err == nil
 }
 
+// Postgres starts Postgres the way Compose does, with every service's roles
+// and database, applies service's migrations as its owner, and returns the
+// superuser's URL for service's database.
 func (k *Kit) Postgres(service string) string {
 	if k.err != nil {
 		return ""
 	}
 
-	dir := filepath.Join(moduleRoot(), "db", service, "migrations")
-	migrations, _ := filepath.Glob(filepath.Join(dir, "*.up.sql"))
-	if len(migrations) == 0 {
-		k.err = fmt.Errorf("no migrations dir in %s", dir)
-	}
+	scripts, _ := filepath.Glob(filepath.Join(moduleRoot(), "deploy", "postgres", "*.sql")) // sorted
 	c, err := postgres.Run(
 		k.ctx,
 		postgresImage,
-		postgres.WithDatabase(service),
 		postgres.WithUsername("payments"),
 		postgres.WithPassword("payments"),
-		postgres.WithInitScripts(migrations...),
+		postgres.WithOrderedInitScripts(scripts...),
 		postgres.BasicWaitStrategies(),
 	)
 
@@ -85,13 +86,19 @@ func (k *Kit) Postgres(service string) string {
 		return ""
 	}
 
-	url, err := c.ConnectionString(k.ctx, "sslmode=disable")
+	dsn, err := c.ConnectionString(k.ctx, "sslmode=disable")
 	if err != nil {
 		k.err = fmt.Errorf("postgres: %w", err)
 		return ""
 	}
+	u, _ := url.Parse(dsn)
+	u.Path = "/" + service
+	// The migrations speak as the owner: the role that's allowed to.
+	owner := *u
+	owner.User = url.UserPassword(service+"_owner", service+"_owner")
+	_, k.err = pg.Migrate(owner.String(), db.Migrations(service))
 
-	return url
+	return u.String()
 }
 
 func (k *Kit) NATS() string {
