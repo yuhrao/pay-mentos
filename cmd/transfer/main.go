@@ -175,7 +175,10 @@ func main() {
 	internal := http.NewServeMux()
 	handler.RegisterInternal(internal)
 	internal.HandleFunc("/", httpx.NotFound)
-	httpServer.Handle("/internal/", mtls.Allow("ops")(httpx.Routes(internal)))
+	httpServer.Handle("/internal/", httpx.Chain(httpx.Routes(internal),
+		// A certificate, then a token, then the reviewer role: our ops tools,
+		// for someone who signed in.
+		mtls.Allow("ops"), verifier.Require, authn.RequireRole("reviewer")))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
