@@ -37,7 +37,9 @@ services:
       - pgdata:/var/lib/postgresql/18/docker
       - ./deploy/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U payments"]
+      # Over TCP: while its init scripts run, Postgres only listens on its
+      # socket, so a check through the socket says ready too early.
+      test: ["CMD-SHELL", "pg_isready -U payments -h 127.0.0.1"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -129,7 +131,7 @@ services:
     image: payments/wallet
     environment: &wallet-env
       <<: *env
-      WALLET_DATABASE_URL: postgres://payments:payments@db:5432/wallet?sslmode=disable
+      WALLET_DATABASE_URL: postgres://wallet_app:wallet_app@db:5432/wallet?sslmode=disable
       WALLET_REDIS_URL: redis://redis:6379/0
       WALLET_NATS_URL: nats://nats:4222
       WALLET_AUTH_PUB_KEY_FILE_PATH: /run/secrets/auth_public_key
@@ -145,7 +147,10 @@ services:
   wallet-migrate:
     <<: *migrate
     image: payments/wallet
-    environment: *wallet-env
+    environment:
+      <<: *wallet-env
+      # The owner: the only role that can change the schema.
+      WALLET_DATABASE_URL: postgres://wallet_owner:wallet_owner@db:5432/wallet?sslmode=disable
 
   auth:
     <<: *service
@@ -153,7 +158,7 @@ services:
     image: payments/auth
     environment: &auth-env
       <<: *env
-      AUTH_DATABASE_URL: postgres://payments:payments@db:5432/auth?sslmode=disable
+      AUTH_DATABASE_URL: postgres://auth_app:auth_app@db:5432/auth?sslmode=disable
       AUTH_PRIVATE_KEY_FILE_PATH: /run/secrets/auth_private_key
     secrets: [auth_private_key]
     ports: ["8082:8082"]
@@ -163,7 +168,9 @@ services:
   auth-migrate:
     <<: *migrate
     image: payments/auth
-    environment: *auth-env
+    environment:
+      <<: *auth-env
+      AUTH_DATABASE_URL: postgres://auth_owner:auth_owner@db:5432/auth?sslmode=disable
 
   transfer:
     <<: *service
@@ -171,7 +178,7 @@ services:
     image: payments/transfer
     environment: &transfer-env
       <<: *env
-      TRANSFER_DATABASE_URL: postgres://payments:payments@db:5432/transfer?sslmode=disable
+      TRANSFER_DATABASE_URL: postgres://transfer_app:transfer_app@db:5432/transfer?sslmode=disable
       TRANSFER_WALLET_ADDR: dns:///wallet:9081
       TRANSFER_NATS_URL: nats://nats:4222
       TRANSFER_AUTH_PUB_KEY_FILE_PATH: /run/secrets/auth_public_key
@@ -185,7 +192,9 @@ services:
   transfer-migrate:
     <<: *migrate
     image: payments/transfer
-    environment: *transfer-env
+    environment:
+      <<: *transfer-env
+      TRANSFER_DATABASE_URL: postgres://transfer_owner:transfer_owner@db:5432/transfer?sslmode=disable
 
   # It consumes the wallet's and the transfer service's streams, which they
   # create when they start: so it starts after them.
@@ -195,7 +204,7 @@ services:
     image: payments/notification
     environment: &notification-env
       <<: *env
-      NOTIFICATION_DATABASE_URL: postgres://payments:payments@db:5432/notification?sslmode=disable
+      NOTIFICATION_DATABASE_URL: postgres://notification_app:notification_app@db:5432/notification?sslmode=disable
       NOTIFICATION_NATS_URL: nats://nats:4222
       NOTIFICATION_AUTH_URL: http://auth:8082
       NOTIFICATION_SMTP_ADDR: mailpit:1025
@@ -208,7 +217,9 @@ services:
   notification-migrate:
     <<: *migrate
     image: payments/notification
-    environment: *notification-env
+    environment:
+      <<: *notification-env
+      NOTIFICATION_DATABASE_URL: postgres://notification_owner:notification_owner@db:5432/notification?sslmode=disable
 
   # Deliveries go to receivers on this machine, outside Docker: Linux needs this line.
   webhook:
@@ -217,7 +228,7 @@ services:
     image: payments/webhook
     environment: &webhook-env
       <<: *env
-      WEBHOOK_DATABASE_URL: postgres://payments:payments@db:5432/webhook?sslmode=disable
+      WEBHOOK_DATABASE_URL: postgres://webhook_app:webhook_app@db:5432/webhook?sslmode=disable
       WEBHOOK_NATS_URL: nats://nats:4222
       WEBHOOK_AUTH_PUBLIC_KEY_FILE: /run/secrets/auth_public_key
       WEBHOOK_RETRY_SCHEDULE: ${WEBHOOK_RETRY_SCHEDULE:-} # empty: the real one
@@ -231,7 +242,9 @@ services:
   webhook-migrate:
     <<: *migrate
     image: payments/webhook
-    environment: *webhook-env
+    environment:
+      <<: *webhook-env
+      WEBHOOK_DATABASE_URL: postgres://webhook_owner:webhook_owner@db:5432/webhook?sslmode=disable
 
   # The only one that faces the internet. 9080 is its metrics and probes port.
   gateway:
@@ -271,3 +284,7 @@ secrets:
     file: secrets/tls/transfer
   gateway_tls:
     file: secrets/tls/gateway
+  auth_tls:
+    file: secrets/tls/auth
+  notification_tls:
+    file: secrets/tls/notification
