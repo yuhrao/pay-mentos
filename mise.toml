@@ -145,6 +145,14 @@ go run ./scripts/genkeys
 ls -l secrets
 '''
 
+[tasks."gen:tls-certs"]
+description = "Regenerate development mTLS certificates in secrets/tls/"
+run = '''
+rm -rf secrets/tls
+go run ./cmd/devca gateway wallet auth transfer notification ops
+ls -l secrets/tls
+'''
+
 [tasks."test:integration"]
 description = "Run every test on throwaway containers: mise test:integration [service] [go test flags] (everything by default)"
 env = { GOFLAGS = "" }
