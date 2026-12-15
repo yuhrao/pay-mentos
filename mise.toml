@@ -1,6 +1,7 @@
 [tools]
 "go:github.com/golang-migrate/migrate/v4/cmd/migrate" = { version = "latest", tags = "postgres" }
 "go:github.com/sqlc-dev/sqlc/cmd/sqlc" = { version = "v1.31.1" }
+"go:golang.org/x/vuln/cmd/govulncheck" = "latest"
 "go:google.golang.org/protobuf/cmd/protoc-gen-go" = "v1.36.12"
 "go:google.golang.org/grpc/cmd/protoc-gen-go-grpc" = "v1.6.2"
 watchexec = "2.7.0"
@@ -124,6 +125,10 @@ run = '''
 vxc lint
 buf lint
 '''
+
+[tasks."lint:vulns"]
+description = "Check Go dependencies for known vulnerabilities"
+run = 'govulncheck ./...'
 
 [tasks.format]
 description = "Format Go and proto files"
