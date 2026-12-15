@@ -12,7 +12,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/grpcx"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 )
 
 //go:embed serviceConfig.json
@@ -24,9 +24,14 @@ type Client struct {
 	conn *grpc.ClientConn
 }
 
-func New(target string, timout time.Duration, opts ...grpc.DialOption) (*Client, error) {
+func New(
+	target string,
+	creds credentials.TransportCredentials,
+	timout time.Duration,
+	opts ...grpc.DialOption,
+) (*Client, error) {
 	opts = append([]grpc.DialOption{
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithTransportCredentials(creds),
 		grpc.WithDefaultServiceConfig(serviceConfig),
 		grpc.WithChainUnaryInterceptor(grpcx.PropagateRequestID, deadline(timout)),
 		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),

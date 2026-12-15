@@ -43,7 +43,8 @@ func newGRPC(t *testing.T) grpcEnv {
 
 	// The real server, with every interceptor, on a bufconn listener: an
 	// in-memory network, so no ports and no flaky timing.
-	srv := grpcx.NewServer("", slog.New(slog.DiscardHandler), authn.NewVerifier(pub))
+	srv := grpcx.NewServer("", slog.New(slog.DiscardHandler), authn.NewVerifier(pub),
+		grpcx.WithTransportCreds(insecure.NewCredentials()))
 	srv.RegisterServerService(func(s *grpc.Server) {
 		walletv1.RegisterWalletServiceServer(s, wallet.NewGRPCServiceServer(svc, idempotency.NewStore(pool, nil)))
 	})
@@ -55,7 +56,7 @@ func newGRPC(t *testing.T) grpcEnv {
 	dial := grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
 		return lis.DialContext(ctx)
 	})
-	client, err := walletclient.New("passthrough:///bufconn", 5*time.Second, dial)
+	client, err := walletclient.New("passthrough:///bufconn", insecure.NewCredentials(), 5*time.Second, dial)
 	if err != nil {
 		t.Fatalf("client: %v", err)
 	}

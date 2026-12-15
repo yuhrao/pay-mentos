@@ -4,6 +4,8 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"errors"
 	"flag"
 	"fmt"
 	"net/http"
@@ -15,6 +17,7 @@ import (
 
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"google.golang.org/grpc/credentials"
 
 	"github.com/yuhrao/paymentos/db"
 	"github.com/yuhrao/paymentos/internal/fx"
@@ -23,6 +26,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/health"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
+	"github.com/yuhrao/paymentos/internal/platform/mtls"
 	"github.com/yuhrao/paymentos/internal/platform/natsx"
 	"github.com/yuhrao/paymentos/internal/platform/outbox"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
@@ -117,9 +121,15 @@ func main() {
 		os.Exit(1)
 	}
 	verifier := authn.NewVerifier(pub)
+	// Our certificate, and our CA's: for mTLS with our other services.
+	certs, err := mtls.Load(cfg.TLSDir)
+	if err != nil {
+		logger.Error("load certificates", "err", err)
+		os.Exit(1)
+	}
 
-	// The wallet's gRPC API: each call gets three seconds, retries included.
-	wallet, err := walletclient.New(cfg.WalletAddr, 3*time.Second)
+	// The wallet's gRPC API, over mTLS. Each call gets three seconds, retries included.
+	wallet, err := walletclient.New(cfg.WalletAddr, credentials.NewTLS(certs.Client("wallet")), 3*time.Second)
 	if err != nil {
 		logger.Error("wallet client", "err", err)
 		os.Exit(1)
@@ -161,9 +171,11 @@ func main() {
 	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
 	httpServer.Handle("GET /metrics", promhttp.Handler())
 	httpServer.Handle("/v1/", verifier.Require(api))
-	// The review API: no user token, since users never reach it. Episode 21
-	// puts mTLS in front, and names the reviewer from their sign-in.
-	handler.RegisterInternal(httpServer.ServeMux)
+	// The review API, over mTLS: only our back office's tools, ops, may call it.
+	internal := http.NewServeMux()
+	handler.RegisterInternal(internal)
+	internal.HandleFunc("/", httpx.NotFound)
+	httpServer.Handle("/internal/", mtls.Allow("ops")(httpx.Routes(internal)))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -180,6 +192,23 @@ func main() {
 
 	httpServer.Start()
 
+	// The internal port: the routes just above, over mTLS. Only what comes
+	// in through it gets past mtls.Allow, since here the peer is verified.
+	internalSrv := &http.Server{
+		Handler:           httpServer,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	go func() {
+		lis, err := tls.Listen("tcp", cfg.InternalAddr, certs.Server())
+		if err == nil {
+			err = internalSrv.Serve(lis)
+		}
+		if !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("internal server failed", "err", err)
+			os.Exit(1)
+		}
+	}()
+
 	<-ctx.Done()
 
 	logger.Info("shutting down gracefully")
@@ -189,6 +218,7 @@ func main() {
 	defer cancel()
 
 	httpServer.Stop(shutdownCtx)
+	_ = internalSrv.Shutdown(shutdownCtx)
 	logger.Info("server stopped")
 
 	// Steps in flight finish, and are written down. Then the relay publishes

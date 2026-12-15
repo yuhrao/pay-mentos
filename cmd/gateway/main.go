@@ -20,9 +20,11 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/config"
 	"github.com/yuhrao/paymentos/internal/platform/health"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
+	"github.com/yuhrao/paymentos/internal/platform/mtls"
 	"github.com/yuhrao/paymentos/internal/platform/redis"
 	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 	"github.com/yuhrao/paymentos/internal/wallet/walletclient"
+	"google.golang.org/grpc/credentials"
 )
 
 // version is stamped at build time: go build -ldflags "-X main.version=vX.Y.Z"
@@ -72,8 +74,14 @@ func main() {
 		logger.Error("connect to redis", "err", err)
 		os.Exit(1)
 	}
-	// One client for the whole process: every request shares its connection.
-	wallet, err := walletclient.New(cfg.WalletAddr, 5*time.Second)
+	// One client for the whole process: every request shares its connection,
+	// over mTLS. The wallet knows us by our certificate.
+	certs, err := mtls.Load(cfg.TLSDir)
+	if err != nil {
+		logger.Error("load certificates", "err", err)
+		os.Exit(1)
+	}
+	wallet, err := walletclient.New(cfg.WalletAddr, credentials.NewTLS(certs.Client("wallet")), 5*time.Second)
 	if err != nil {
 		logger.Error("wallet client", "err", err)
 		os.Exit(1)
