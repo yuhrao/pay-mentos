@@ -1,6 +1,7 @@
 package transfer_test
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -30,16 +31,23 @@ func TestReview(t *testing.T) {
 		state   transfer.State
 		reason  string
 		hold    string
+		audit   sagaAuditRow // the audit entry the case must leave
 	}{
 		{
 			"approved", &transfer.Veredict{Approve: true, Reviewer: "dana", Note: "called Alice"},
 			transfer.Completed, "", "captured",
+			sagaAuditRow{actor: "dana", action: "transfer.approve"},
 		},
 		{
 			"rejected", &transfer.Veredict{Reviewer: "dana", Note: "Alice didn't send it"},
 			transfer.Reversed, "review_rejected", "released",
+			sagaAuditRow{actor: "dana", action: "transfer.reject"},
 		},
-		{"nobody decides", nil, transfer.Reversed, "review_timed_out", "released"},
+		{
+			"nobody decides", nil,
+			transfer.Reversed, "review_timed_out", "released",
+			sagaAuditRow{actor: "review timeout", action: "transfer.release", reason: "review_timed_out"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -73,6 +81,9 @@ func TestReview(t *testing.T) {
 			}
 			if got := s.wallet.holds[tr.ID]; got != tt.hold {
 				t.Errorf("hold is %q, want %q", got, tt.hold)
+			}
+			if got := s.audits(t, tr.ID); !slices.Equal(got, []sagaAuditRow{tt.audit}) {
+				t.Errorf("audit rows = %v, want %v", got, tt.audit)
 			}
 		})
 	}

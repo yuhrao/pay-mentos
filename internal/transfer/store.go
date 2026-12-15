@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
+	"github.com/yuhrao/paymentos/internal/platform/audit"
 	"github.com/yuhrao/paymentos/internal/platform/events"
 	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 	"github.com/yuhrao/paymentos/internal/transfer/risk"
@@ -104,7 +105,7 @@ func (s *Store) Advance(ctx context.Context, t Transfer, next State, step Step) 
 }
 
 func (s *Store) advance(
-	ctx context.Context, t Transfer, next State, step Step, extra func(*transferdb.Queries) error,
+	ctx context.Context, t Transfer, next State, step Step, extra func(*transferdb.Queries, pgx.Tx) error,
 ) (Transfer, error) {
 	if !t.State.CanBecome(next) {
 		return Transfer{}, fmt.Errorf("transfer %s: %s can't become %s", t.ID, t.State, next)
@@ -140,7 +141,20 @@ func (s *Store) advance(
 		}
 
 		if extra != nil {
-			if err := extra(q); err != nil {
+			if err := extra(q, tx); err != nil {
+				return err
+			}
+		}
+
+		// A review nobody made released the funds: record that it was the
+		// clock, not a person. The reviewer's own verdicts audit in Review.
+		if t.State == InReview && next == Compensating && t.FailureReason == "review_timed_out" {
+			if err := audit.Record(ctx, tx, audit.Event{
+				Actor:   "review timeout",
+				Action:  "transfer.release",
+				Target:  t.ID.String(),
+				Details: map[string]any{"reason": "review_timed_out"},
+			}); err != nil {
 				return err
 			}
 		}
@@ -272,12 +286,20 @@ func (s *Store) Review(ctx context.Context, t Transfer, v Veredict) (Transfer, e
 		t.FailureReason = "review_rejected"
 	}
 	step := Step{"review", outcome, v.Note}
-	moved, err := s.advance(ctx, t, next, step, func(q *transferdb.Queries) error {
-		return q.InsertDecision(ctx, transferdb.InsertDecisionParams{
+	moved, err := s.advance(ctx, t, next, step, func(q *transferdb.Queries, tx pgx.Tx) error {
+		if err := q.InsertDecision(ctx, transferdb.InsertDecisionParams{
 			TransferID: t.ID,
 			Decision:   decision,
 			DecidedBy:  v.Reviewer,
 			Note:       v.Note,
+		}); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Event{
+			Actor:   v.Reviewer,
+			Action:  "transfer." + decision,
+			Target:  t.ID.String(),
+			Details: map[string]any{"note": v.Note},
 		})
 	})
 

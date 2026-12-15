@@ -10,6 +10,7 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
 	"github.com/yuhrao/paymentos/internal/transfer"
 	"github.com/yuhrao/paymentos/internal/transfer/risk"
@@ -77,7 +78,7 @@ func newSaga(t *testing.T) sagaTest {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	for _, table := range []string{"transfers", "transfer_steps", "outbox", "risk_decisions"} {
+	for _, table := range []string{"transfers", "transfer_steps", "outbox", "risk_decisions", "audit_log"} {
 		sql := fmt.Sprintf(`CREATE TEMPORARY TABLE %s (LIKE public.%[1]s INCLUDING ALL)`, table)
 		if _, err := pool.Exec(t.Context(), sql); err != nil {
 			t.Fatalf("create %s: %v", table, err)
@@ -88,7 +89,7 @@ func newSaga(t *testing.T) sagaTest {
 	screener := &fakeRisk{}
 	orch := transfer.NewOrchestrator(store, wallet, screener, slog.New(slog.DiscardHandler))
 	orch.Backoff = time.Millisecond
-	return sagaTest{orch: orch, store: store, wallet: wallet, risk: screener}
+	return sagaTest{orch: orch, store: store, wallet: wallet, risk: screener, db: pool}
 }
 
 type sagaTest struct {
@@ -96,6 +97,37 @@ type sagaTest struct {
 	store  *transfer.Store
 	wallet *fakeWallet
 	risk   *fakeRisk
+	db     *pgxpool.Pool
+}
+
+// sagaAuditRow is one audit_log entry: who, what, and a reason or note.
+type sagaAuditRow struct {
+	actor, action, reason string
+}
+
+// audits lists a transfer's audit trail, oldest first.
+func (s sagaTest) audits(t *testing.T, target uuid.UUID) []sagaAuditRow {
+	t.Helper()
+	rows, err := s.db.Query(t.Context(),
+		`SELECT actor, action, coalesce(details->>'reason', '') FROM audit_log WHERE target = $1 ORDER BY id`,
+		target.String())
+	if err != nil {
+		t.Fatalf("select audit rows: %v", err)
+	}
+	defer rows.Close()
+
+	var got []sagaAuditRow
+	for rows.Next() {
+		var r sagaAuditRow
+		if err := rows.Scan(&r.actor, &r.action, &r.reason); err != nil {
+			t.Fatalf("scan audit row: %v", err)
+		}
+		got = append(got, r)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("audit rows: %v", err)
+	}
+	return got
 }
 
 // create stores a pending transfer of $15.
