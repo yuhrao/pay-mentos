@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Recreate the kind cluster from scratch, dropping everything in it: mise run k8s:reset"
+set -euo pipefail
+
+mise run k8s:down
+mise run k8s:up

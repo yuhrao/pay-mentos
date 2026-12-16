@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Delete the kind cluster, and everything in it: mise run k8s:down"
+set -euo pipefail
+
+kind delete cluster --name "$(sed -n 's/^name: *//p' deploy/kind/cluster.yaml)"
