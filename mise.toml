@@ -282,6 +282,18 @@ docker run --rm -t --add-host=host.docker.internal:host-gateway \
     grafana/k6:2.4.0 run /loadtest/transfers.js
 '''
 
+[tasks."loadtest:history"]
+description = "Seed the wallet database with a year of deposits (loadtest/history.sql): mise run loadtest:history [wallet]"
+usage = '''
+arg "[wallet]" help="UUID of the busy-shop wallet that gets every fifth deposit (any wallet account by default)"
+'''
+run = '''
+set -euo pipefail
+w="${usage_wallet:-$(docker compose exec -T db psql -U payments -d wallet -tAc "SELECT id FROM accounts WHERE kind = 'wallet' ORDER BY created_at, id LIMIT 1")}"
+[ -n "$w" ] || { echo "no wallet accounts yet: seed some first, e.g. mise run seed" >&2; exit 1; }
+docker compose exec -T db psql -U payments -d wallet -v wallet="$w" -f - < loadtest/history.sql
+'''
+
 [tasks."dev:start:containers"]
 description = "Starts the development environment, rebuilding the service images from the current code"
 run = "docker compose --profile app up --build --wait -d"
