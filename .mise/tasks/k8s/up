@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="Create the kind cluster from deploy/kind/cluster.yaml, keeping it if it exists: mise run k8s:up"
+set -euo pipefail
+
+# The cluster's name is in the config; kind keeps a cluster of that name as is.
+name="$(sed -n 's/^name: *//p' deploy/kind/cluster.yaml)"
+if kind get clusters | grep -qx "$name"; then
+  echo "cluster $name already exists, keeping it"
+else
+  kind create cluster --config deploy/kind/cluster.yaml
+fi
