@@ -268,15 +268,18 @@ func (s *Store) PaidBefore(ctx context.Context, userID, walletID uuid.UUID) (boo
 	return paid, nil
 }
 
-type Veredict struct {
+// Verdict is a person's decision on a transfer in review.
+type Verdict struct {
 	Approve  bool
 	Reviewer string
 	Note     string
 }
 
+// ErrNotInReview means the transfer isn't waiting for a decision: it never
+// was, or someone, or the timeout, decided first.
 var ErrNotInReview = fmt.Errorf("%w: transfer is not in review", apperr.ErrConflict)
 
-func (s *Store) Review(ctx context.Context, t Transfer, v Veredict) (Transfer, error) {
+func (s *Store) Review(ctx context.Context, t Transfer, v Verdict) (Transfer, error) {
 	if t.State != InReview {
 		return Transfer{}, ErrNotInReview
 	}

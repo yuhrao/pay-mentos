@@ -21,12 +21,15 @@ var tokenBucketLuaRawScript string
 
 var tokenBucketScript = redis.NewScript(tokenBucketLuaRawScript)
 
+// A Limiter allows each client limit requests per period. Its buckets live in
+// Redis, so every gateway instance shares them.
 type Limiter struct {
 	rdb    *redis.Client
 	limit  int
 	period time.Duration
 }
 
+// NewLimiter returns a Limiter that keeps its buckets in rdb.
 func NewLimiter(rdb *redis.Client, limit int, period time.Duration) *Limiter {
 	return &Limiter{
 		rdb:    rdb,
@@ -35,6 +38,7 @@ func NewLimiter(rdb *redis.Client, limit int, period time.Duration) *Limiter {
 	}
 }
 
+// A Decision is the limiter's answer for one request.
 type Decision struct {
 	Allowed    bool
 	Remaining  int

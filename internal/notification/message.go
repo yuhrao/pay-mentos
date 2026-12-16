@@ -12,6 +12,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 )
 
+// A Message is an email to one user, about one event.
 type Message struct {
 	EventID uuid.UUID
 	UserID  uuid.UUID
@@ -20,6 +21,8 @@ type Message struct {
 	Body    string
 }
 
+// A PermanentError won't go away if we try again, like an event that doesn't
+// decode, or a user who doesn't exist. Any other error might.
 type PermanentError struct {
 	Err error
 }
@@ -32,6 +35,7 @@ func (e *PermanentError) Unwrap() error {
 	return e.Err
 }
 
+// Permanent marks err as one that retries can't fix.
 func Permanent(err error) error {
 	return &PermanentError{Err: err}
 }

@@ -8,10 +8,13 @@ import (
 	"uuid"
 )
 
+// Users knows where to reach a user. Events carry user IDs, never addresses:
+// an address can change, and events stay in the stream for a month.
 type Users interface {
 	Email(ctx context.Context, id uuid.UUID) (string, error)
 }
 
+// AuthUsers asks the auth service, which owns users.
 type AuthUsers struct {
 	BaseURL string
 	Client  *http.Client

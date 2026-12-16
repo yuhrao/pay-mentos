@@ -98,6 +98,9 @@ func Fee(amount, bps int64) int64 {
 	return (amount*bps + 9_999) / 10_000
 }
 
+// Format writes amount, in minor units of currency, as a decimal with the
+// currency's own number of places: 1500 USD is 15.00, -5 USD is -0.05, 1500 JPY
+// is 1500, and 1500 KWD is 1.500. It works on the digits: floats never touch money.
 func Format(amount int64, currency string) (string, error) {
 	exp, ok := exponents[currency]
 	if !ok {

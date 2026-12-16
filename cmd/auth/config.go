@@ -8,6 +8,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/logging"
 )
 
+// Config is everything the auth service reads from its environment.
 type Config struct {
 	Env                string
 	HTTPAddr           string

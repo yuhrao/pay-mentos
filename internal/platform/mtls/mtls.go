@@ -8,11 +8,14 @@ import (
 	"path/filepath"
 )
 
+// Config is a service's credentials: its certificate and private key, and
+// the CA that every certificate it accepts must come from.
 type Config struct {
 	cert tls.Certificate
 	cas  *x509.CertPool
 }
 
+// Load reads the files in dir: ca.pem, cert.pem and key.pem.
 func Load(dir string) (*Config, error) {
 	cert, err := tls.LoadX509KeyPair(filepath.Join(dir, "cert.pem"), filepath.Join(dir, "key.pem"))
 	if err != nil {

@@ -491,6 +491,48 @@
           "enabled": false,
           "value": "auto"
         }
+      },
+      {
+        "model": "folder",
+        "id": "fl_weBh00k001",
+        "createdAt": "2026-12-15T12:00:00.000000",
+        "updatedAt": "2026-12-15T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": null,
+        "authentication": {},
+        "authenticationType": null,
+        "description": "Outbound webhooks, through the gateway on :8080, like upstream's api/webhooks.http. The receiver is the webhook-tester from docker-compose: its /webhooks path, on host.docker.internal:8090 from inside Docker. Token chains from the Gateway folder's Login. Send in order: Register an Endpoint, The Delivery Log, Replay the Latest Delivery; transfer something first, so there is something in the log. The last two check the receiver's own signature check, and our SSRF guard, which refuses internal addresses.",
+        "headers": [],
+        "name": "Webhook",
+        "sortPriority": 0.0,
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
       }
     ],
     "httpRequests": [
@@ -2996,6 +3038,568 @@
         "settingRequestTimeout": {
           "enabled": false,
           "value": 0
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_whCr3ate001",
+        "createdAt": "2026-12-15T12:00:00.000000",
+        "updatedAt": "2026-12-15T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_weBh00k001",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"url\": \"http://host.docker.internal:8090/webhooks\", \"event_types\": [\"transfer.completed.v1\", \"transfer.failed.v1\"]}"
+        },
+        "bodyType": "application/json",
+        "description": "Creates a signed endpoint (201): the response carries the signing secret, and it is the one response that ever shows it. Listing endpoints never does again.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_z956WHmKms', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Register an Endpoint",
+        "sortPriority": 1.0,
+        "url": "${[ gateway_base_url ]}/v1/webhooks/endpoints",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_whL0g00001",
+        "createdAt": "2026-12-15T12:00:00.000000",
+        "updatedAt": "2026-12-15T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_weBh00k001",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": "application/json",
+        "description": "One endpoint's delivery log, newest first: every event, its state, last status and what it retries next. 400 with a message if the query parameter names no endpoint of yours.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_z956WHmKms', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "method": "GET",
+        "name": "The Delivery Log",
+        "sortPriority": 2.0,
+        "url": "${[ gateway_base_url ]}/v1/webhooks/deliveries?endpoint=${[ response.body.path(request='rq_whCr3ate001', path='$.id') ]}",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_whR3play01",
+        "createdAt": "2026-12-15T12:00:00.000000",
+        "updatedAt": "2026-12-15T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_weBh00k001",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": "application/json",
+        "description": "Sends the newest delivery again (202): the same event, a new attempt, whatever happened to the first. 202 with the delivery back in pending.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_z956WHmKms', path='$.access_token') ]}",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Replay the Latest Delivery",
+        "sortPriority": 3.0,
+        "url": "${[ gateway_base_url ]}/v1/webhooks/deliveries/${[ response.body.path(request='rq_whL0g00001', path='$.deliveries[0].id') ]}/replay",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_whF0rged01",
+        "createdAt": "2026-12-15T12:00:00.000000",
+        "updatedAt": "2026-12-15T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_weBh00k001",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"type\": \"transfer.completed.v1\", \"data\": {\"amount\": 100000000, \"currency\": \"USD\"}}"
+        },
+        "bodyType": "application/json",
+        "description": "Points at the receiver directly, with a made-up signature: it must be dropped, not accepted. The receiver, not the signer, is trusted to check it.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Webhook-ID",
+            "value": "0195f1c2-7d3e-7a10-9c4b-2f6e8d1a0b37",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Webhook-Timestamp",
+            "value": "1765080000",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Webhook-Signature",
+            "value": "v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "A Forged Webhook",
+        "sortPriority": 4.0,
+        "url": "http://localhost:8090/webhooks",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_whSsrf0001",
+        "createdAt": "2026-12-15T12:00:00.000000",
+        "updatedAt": "2026-12-15T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_weBh00k001",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"url\": \"http://169.254.169.254/latest/meta-data/\", \"event_types\": [\"transfer.completed.v1\"]}"
+        },
+        "bodyType": "application/json",
+        "description": "Registers an endpoint at a link-local address (422): the SSRF guard refuses internal addresses on the stored URL, and again at dial time, even if a DNS record later moves one there.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_z956WHmKms', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Not the Cloud's Metadata Service (422)",
+        "sortPriority": 5.0,
+        "url": "${[ gateway_base_url ]}/v1/webhooks/endpoints",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_gwC0rsPf01",
+        "createdAt": "2026-12-15T12:00:00.000000",
+        "updatedAt": "2026-12-15T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_YA8XYCn4VA",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "What a browser sends before a real call. An origin we list gets allow-origin back, with methods, headers and how long it may cache them, and 204. A preflight needs no token.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Origin",
+            "value": "http://localhost:5173",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Access-Control-Request-Method",
+            "value": "POST",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Access-Control-Request-Headers",
+            "value": "authorization, content-type, idempotency-key",
+            "id": null
+          }
+        ],
+        "method": "OPTIONS",
+        "name": "CORS Preflight (OPTIONS)",
+        "sortPriority": 1.0,
+        "url": "${[ gateway_base_url ]}/v1/transfers",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_gwC0rsX01",
+        "createdAt": "2026-12-15T12:00:00.000000",
+        "updatedAt": "2026-12-15T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_YA8XYCn4VA",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {},
+        "bodyType": null,
+        "description": "The same preflight from an origin we don't list: still 204, but without a single allow header, so the browser itself stops the real call. We never reveal who we let in.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Origin",
+            "value": "http://evil.example",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Access-Control-Request-Method",
+            "value": "POST",
+            "id": null
+          }
+        ],
+        "method": "OPTIONS",
+        "name": "CORS Preflight \u00b7 Unknown Origin",
+        "sortPriority": 2.0,
+        "url": "${[ gateway_base_url ]}/v1/transfers",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_wFxQ0te01",
+        "createdAt": "2026-12-15T12:00:00.000000",
+        "updatedAt": "2026-12-15T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"from\": \"USD\", \"to\": \"JPY\", \"sell_amount\": 10000}"
+        },
+        "bodyType": "application/json",
+        "description": "Prices a conversion on the wallet API itself (201), the path upstream's api/fx.http walks: yen this time, for the rate plus our fee. Held for QuoteTTL; the owner can take it, once.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Quote FX (wallet)",
+        "sortPriority": 3.0,
+        "url": "${[ wallet_base_url ]}/v1/fx/quotes",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
+        },
+        "settingHttpVersion": {
+          "enabled": false,
+          "value": "auto"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "rq_wFxC0nv01",
+        "createdAt": "2026-12-15T12:00:00.000000",
+        "updatedAt": "2026-12-15T12:00:00.000000",
+        "workspaceId": "wk_QiQzXXj8Rs",
+        "folderId": "fl_g3Rzdjyp8C",
+        "authentication": {},
+        "authenticationType": null,
+        "body": {
+          "text": "{\"quote_id\": \"${[ response.body.path(request='rq_wFxQ0te01', path='$.id') ]}\"}"
+        },
+        "bodyType": "application/json",
+        "description": "Takes the quote from Quote FX (wallet) and converts at its locked rate (201). Idempotent: the same key gets the same answer, and a new request for a used quote gets quote_used.",
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Authorization",
+            "value": "Bearer ${[ response.body.path(request='rq_xYXjpN8QEv', path='$.access_token') ]}",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json",
+            "id": null
+          },
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "${[ uuid.v4() ]}",
+            "id": null
+          }
+        ],
+        "method": "POST",
+        "name": "Convert FX (wallet)",
+        "sortPriority": 4.0,
+        "url": "${[ wallet_base_url ]}/v1/fx/conversions",
+        "urlParameters": [],
+        "settingSendCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingStoreCookies": {
+          "enabled": false,
+          "value": true
+        },
+        "settingValidateCertificates": {
+          "enabled": false,
+          "value": true
+        },
+        "settingFollowRedirects": {
+          "enabled": false,
+          "value": true
+        },
+        "settingRequestTimeout": {
+          "enabled": false,
+          "value": 0
+        },
+        "settingRequestMessageSize": {
+          "enabled": false,
+          "value": 67108864
         },
         "settingHttpVersion": {
           "enabled": false,

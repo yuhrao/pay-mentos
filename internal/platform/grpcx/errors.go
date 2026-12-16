@@ -14,8 +14,13 @@ import (
 	"google.golang.org/protobuf/protoadapt"
 )
 
+// Domain is the ErrorInfo domain of our errors: with the reason, like
+// insufficient_funds, it names an error that clients can branch on.
 const Domain = "payments"
 
+// ToStatus maps an error to a gRPC status. It's the only place that knows how
+// our errors become gRPC, like classify does for HTTP. An error that already
+// is a status passes through unchanged.
 func ToStatus(err error) *status.Status {
 	if s, ok := status.FromError(err); ok {
 		return s

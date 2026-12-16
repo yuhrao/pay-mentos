@@ -26,6 +26,8 @@ var saga = map[State]struct {
 	Compensating: {"release", Wallet.Release, Reversed, ""},
 }
 
+// An Orchestrator drives transfers through the saga, one step at a time.
+// Any number can run: claims and versions keep them out of each other's way.
 type Orchestrator struct {
 	store        *Store
 	wallet       Wallet
@@ -38,6 +40,7 @@ type Orchestrator struct {
 	Backoff      time.Duration
 }
 
+// NewOrchestrator returns an Orchestrator with sensible defaults.
 func NewOrchestrator(store *Store, wallet Wallet, screener Screener, logger *slog.Logger) *Orchestrator {
 	return &Orchestrator{
 		store:        store,

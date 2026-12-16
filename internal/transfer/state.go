@@ -2,6 +2,7 @@ package transfer
 
 import "slices"
 
+// State is where a transfer is in its saga.
 type State string
 
 const (

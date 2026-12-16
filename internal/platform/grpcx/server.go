@@ -18,8 +18,12 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
+// ServerOption configures a gRPC server at construction: the options
+// NewServer takes.
 type ServerOption func(s *Server)
 
+// WithReflection serves the gRPC reflection API, so tools like grpcurl can
+// discover the services. For development, never production.
 func WithReflection() ServerOption {
 	return func(s *Server) {
 		s.withReflection = true
@@ -34,6 +38,8 @@ func WithPublicServices(names ...string) ServerOption {
 	}
 }
 
+// WithTransportCreds secures the server's connections: mTLS between our
+// services, or insecure.NewCredentials() in tests.
 func WithTransportCreds(creds credentials.TransportCredentials) ServerOption {
 	return func(s *Server) {
 		s.creds = creds
@@ -48,6 +54,8 @@ func WithInterceptor(ic grpc.UnaryServerInterceptor) ServerOption {
 	}
 }
 
+// Server is a gRPC server, built from the same parts everywhere:
+// interceptors, health checks, and a graceful shutdown.
 type Server struct {
 	addr           string
 	logger         *slog.Logger
@@ -59,6 +67,10 @@ type Server struct {
 	withReflection bool
 }
 
+// NewServer returns a gRPC server, its interceptors outermost first: request
+// IDs, logging, panic recovery, error mapping, the options', and then the
+// access token check. verifier checks every RPC's token, except the services
+// named public and the health check.
 func NewServer(addr string, logger *slog.Logger, verifier *authn.Verifier, options ...ServerOption) *Server {
 	s := &Server{
 		addr:         addr,

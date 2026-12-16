@@ -43,6 +43,9 @@ func checkAddr(ip netip.Addr, production bool) error {
 	return nil
 }
 
+// NewClient returns the client deliveries go out with. Its dialer checks the
+// address it actually connects to, after DNS: a check of the URL alone is
+// fooled by a name that resolves to 10.0.0.1, or that changes after we look.
 func NewClient(production bool) *http.Client {
 	dialer := &net.Dialer{
 		Timeout: 5 * time.Second,

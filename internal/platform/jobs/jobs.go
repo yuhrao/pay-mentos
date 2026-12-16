@@ -19,6 +19,7 @@ var runs = promauto.NewCounterVec(prometheus.CounterOpts{
 	Help: "Runs of scheduled jobs, by job, and whether they succees",
 }, []string{"job", "status"})
 
+// A Job is work that runs on a schedule.
 type Job struct {
 	Name  string
 	Every time.Duration
@@ -30,12 +31,15 @@ func (j Job) Next(t time.Time) time.Time {
 	return t.Add(-j.At).Truncate(j.Every).Add(j.Every + j.At)
 }
 
+// A Runner runs jobs when they're due, and keeps their history in the
+// job_runs table, which every service with jobs has.
 type Runner struct {
 	pool   *pgxpool.Pool
 	logger *slog.Logger
 	jobs   []Job
 }
 
+// NewRunner returns a Runner for jobs, with their history in pool's database.
 func NewRunner(pool *pgxpool.Pool, logger *slog.Logger, jobs []Job) *Runner {
 	return &Runner{
 		pool:   pool,

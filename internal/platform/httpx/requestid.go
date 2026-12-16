@@ -10,10 +10,15 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/logging"
 )
 
+// RequestIDHeader carries a request's ID between services, and back to clients.
 const RequestIDHeader = "X-Request-ID"
 
 type requestIdKey struct{}
 
+// RequestID gives every request an ID. It keeps a valid ID sent by the caller,
+// so one ID can follow a request across services, and makes a new one
+// otherwise. The ID goes into the context, onto every log line, and back to
+// the client in the response header.
 func RequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx, id := WithRequestID(r.Context(), r.Header.Get(RequestIDHeader))
@@ -23,6 +28,9 @@ func RequestID(next http.Handler) http.Handler {
 	})
 }
 
+// WithRequestID returns a copy of ctx that carries a request ID, and the ID:
+// id if it's valid, or a new one. Other transports, like gRPC, use it too, so
+// a request keeps its ID wherever it goes.
 func WithRequestID(ctx context.Context, existingID string) (context.Context, string) {
 	var requestID string
 	if !validRequestID(existingID) {
@@ -36,6 +44,7 @@ func WithRequestID(ctx context.Context, existingID string) (context.Context, str
 	return ctx, requestID
 }
 
+// RequestIDFrom returns the ID of the request that ctx belongs to, or "".
 func RequestIDFrom(ctx context.Context) string {
 	id, _ := ctx.Value(requestIdKey{}).(string)
 	return id
@@ -84,6 +93,8 @@ func (rec *statusRecorder) Unwrap() http.ResponseWriter {
 	return rec.ResponseWriter
 }
 
+// AccessLog logs one line per request when it completes: the method, path,
+// status, duration and response size. Server errors are logged as errors.
 func AccessLog(logger *slog.Logger) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

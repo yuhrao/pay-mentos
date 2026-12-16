@@ -14,6 +14,9 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
+// Connect connects to the NATS server at url. The name shows up in the
+// server's list of connections, so we can tell who's who. Once connected, the
+// client reconnects by itself, forever, and logs every change.
 func Connect(url, name string, logger *slog.Logger) (*nats.Conn, error) {
 	nc, err := nats.Connect(
 		url,
@@ -48,6 +51,7 @@ func Connect(url, name string, logger *slog.Logger) (*nats.Conn, error) {
 	return nc, nil
 }
 
+// Connected is a readiness check: is nc connected to NATS, right now?
 func Connected(nc *nats.Conn) func(context.Context) error {
 	return func(ctx context.Context) error {
 		if !nc.IsConnected() {
@@ -58,6 +62,9 @@ func Connected(nc *nats.Conn) func(context.Context) error {
 	}
 }
 
+// EnsureStream creates a stream, or updates it to cfg if it exists. Every
+// instance of a service can call it at startup, any number of times, and a
+// changed config rolls out with the next deploy.
 func EnsureStream(ctx context.Context, js jetstream.JetStream, cfg jetstream.StreamConfig) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -73,6 +80,8 @@ func EnsureStream(ctx context.Context, js jetstream.JetStream, cfg jetstream.Str
 	return nil
 }
 
+// HeaderCarrier lets OpenTelemetry read and write a message's headers: Get
+// and Set come with nats.Header, and Keys lists them.
 type HeaderCarrier struct {
 	nats.Header
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/transfer/risk"
 )
 
+// Config is everything the transfer service reads from its environment.
 type Config struct {
 	Env               string
 	HTTPAddr          string

@@ -13,6 +13,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 )
 
+// A Discrepancy is something in the ledger that shouldn't be: what a check
+// expected, and what it found, in minor units of the currency.
 type Discrepancy struct {
 	Check    string `json:"check"`
 	Ref      string `json:"ref"`
@@ -21,6 +23,7 @@ type Discrepancy struct {
 	Actual   int64  `json:"actual"`
 }
 
+// A Reconciliation is what one run of every check found.
 type Reconciliation struct {
 	Checks        int           `json:"checks"`
 	Discrepancies []Discrepancy `json:"discrepancies"`
@@ -56,7 +59,7 @@ func (s *Store) Reconcile(ctx context.Context) (Reconciliation, error) {
 	tx := s.tx
 	if tx == nil {
 		var err error
-		if tx, err = s.pool.BeginTx(ctx, snapshot); err != nil {
+		if tx, err = s.reports.BeginTx(ctx, snapshot); err != nil {
 			return Reconciliation{}, fmt.Errorf("reconcile: %w", err)
 		}
 		defer tx.Rollback(ctx)
@@ -77,6 +80,8 @@ func (s *Store) Reconcile(ctx context.Context) (Reconciliation, error) {
 	return r, nil
 }
 
+// ReconcileJob is the reconciliation as a job: every discrepancy it finds is
+// also logged, as an error, for whoever reads the logs first.
 func ReconcileJob(s *Store, logger *slog.Logger) func(context.Context) (any, error) {
 	return func(ctx context.Context) (any, error) {
 		r, err := s.Reconcile(ctx)

@@ -37,11 +37,14 @@ func toUserResponse(u User) userResponse {
 	return userResponse(u)
 }
 
+// Handler serves the auth API over HTTP.
 type Handler struct {
 	svc      *Service
 	verifier *authn.Verifier
 }
 
+// NewHandler returns a Handler that serves svc. verifier checks the access
+// tokens of requests to protected routes.
 func NewHandler(svc *Service, verifier *authn.Verifier) *Handler {
 	return &Handler{svc: svc, verifier: verifier}
 }

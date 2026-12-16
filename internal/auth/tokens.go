@@ -16,12 +16,15 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 )
 
+// Signer issues access tokens: short-lived JWTs, signed with the auth
+// service's Ed25519 private key. No other service ever has that key.
 type Signer struct {
 	key   ed25519.PrivateKey
 	keyID string
 	ttl   time.Duration
 }
 
+// NewSigner returns a Signer whose tokens are valid for ttl.
 func NewSigner(key ed25519.PrivateKey, ttl time.Duration) *Signer {
 	return &Signer{
 		key:   key,
@@ -58,6 +61,8 @@ func (s *Signer) Issue(userID uuid.UUID, now time.Time, roles ...string) (string
 	return signed, nil
 }
 
+// ReadPrivateKey reads an Ed25519 private key from a PEM file, in the PKCS #8
+// format that openssl genpkey writes.
 func ReadPrivateKey(path string) (ed25519.PrivateKey, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {

@@ -13,6 +13,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 )
 
+// HoldsAccount is the system account where held money waits.
 const HoldsAccount = "holds"
 
 type (
@@ -216,11 +217,14 @@ func (store *Store) SettleHold(ctx context.Context, id uuid.UUID, acc *Account) 
 	return hold, nil
 }
 
+// HoldGRPCServiceServer serves the hold API over gRPC: only saga
+// orchestrators call it, and their requests name the wallet owner.
 type HoldGRPCServiceServer struct {
 	walletv1.UnimplementedHoldServiceServer
 	svc *Service
 }
 
+// NewGRPCHoldServiceServer returns a HoldGRPCServiceServer that serves svc.
 func NewGRPCHoldServiceServer(svc *Service) *HoldGRPCServiceServer {
 	return &HoldGRPCServiceServer{svc: svc}
 }

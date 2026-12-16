@@ -16,6 +16,7 @@ var (
 	ErrForbidden       = errors.New("forbidden")
 )
 
+// ValidationError reports which fields of a request are invalid, and why.
 type ValidationError struct {
 	Fields map[string]string
 }
@@ -41,6 +42,9 @@ func (ve *ValidationError) Error() string {
 	return "invalid input: " + strings.Join(fields, ", ")
 }
 
+// RuleError means a request was valid, but breaks a business rule, like
+// spending more than a wallet holds. Code is a stable reason, like
+// insufficient_funds, that clients can branch on.
 type RuleError struct {
 	Code    string
 	Message string
@@ -50,6 +54,8 @@ func (ruleErr *RuleError) Error() string {
 	return ruleErr.Message
 }
 
+// NewRuleError returns a RuleError. Declare one per rule as a package
+// variable, and wrap it to add detail: fmt.Errorf("wallet %s: %w", id, theRule).
 func NewRuleError(code, message string) *RuleError {
 	return &RuleError{
 		Code:    code,

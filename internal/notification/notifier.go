@@ -11,6 +11,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/events"
 )
 
+// A Notifier turns events into messages, and sends each one once.
 type Notifier struct {
 	store       *Store
 	users       Users
@@ -20,6 +21,7 @@ type Notifier struct {
 	Backoff     time.Duration
 }
 
+// NewNotifier returns a Notifier with sensible defaults.
 func NewNotifier(store *Store, users Users, sender Sender, logger *slog.Logger) *Notifier {
 	return &Notifier{
 		store:       store,

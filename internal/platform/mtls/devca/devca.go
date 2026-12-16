@@ -17,11 +17,13 @@ import (
 	"time"
 )
 
+// A CA issues certificates that expire when it does.
 type CA struct {
 	cert *x509.Certificate
 	key  *ecdsa.PrivateKey
 }
 
+// New returns a CA that's valid from now, for validity.
 func New(validity time.Duration) (*CA, error) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {

@@ -26,12 +26,16 @@ var (
 		"a request with this Idempotency-Key is still in progress, retry later")
 )
 
+// A Key names one operation: the key a client sent, the caller that sent it,
+// and a fingerprint of the request it came with.
 type Key struct {
 	Scope       string
 	Value       string
 	Fingerprint []byte
 }
 
+// NewKey reads the Idempotency-Key header of r. scope is the caller, and req
+// is the decoded request body, for the fingerprint.
 func NewKey(r *http.Request, scope string, req any) (Key, error) {
 	value := r.Header.Get(KeyHeader)
 	if value == "" || len(value) > 255 {
@@ -44,6 +48,9 @@ func NewKey(r *http.Request, scope string, req any) (Key, error) {
 	return Key{Scope: scope, Value: value, Fingerprint: fp}, nil
 }
 
+// Fingerprint hashes a request's method, path and canonical body with SHA-256.
+// The canonical body is req, the decoded body, encoded again: spaces and the
+// order of fields don't change it, but any value does.
 func Fingerprint(method, path string, req any) ([]byte, error) {
 	body, err := json.Marshal(req)
 	if err != nil {
@@ -55,12 +62,14 @@ func Fingerprint(method, path string, req any) ([]byte, error) {
 	return h.Sum(nil), nil
 }
 
+// Response is what we answered for a key.
 type Response struct {
 	Status   int
 	Body     []byte
 	Replayed bool
 }
 
+// JSON returns a response with v as its body, encoded as httpx.WriteJSON would.
 func JSON(status int, v any) (Response, error) {
 	body, err := json.Marshal(v)
 	if err != nil {

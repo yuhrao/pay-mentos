@@ -20,6 +20,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
+// GRPCServer serves the wallet API over gRPC, for our other services. Like
+// Handler, it only translates: protobuf in, calls to the Service, protobuf
+// out. The rules live in the Service, so both APIs share them.
 type GRPCServer struct {
 	walletv1.UnimplementedWalletServiceServer
 	svc  *Service
@@ -28,6 +31,8 @@ type GRPCServer struct {
 	Events jetstream.JetStream
 }
 
+// NewGRPCServiceServer returns a GRPCServer that serves svc. Transfers run
+// once per idempotency key, and keys keeps those.
 func NewGRPCServiceServer(svc *Service, keys *idempotency.Store) *GRPCServer {
 	return &GRPCServer{svc: svc, keys: keys}
 }

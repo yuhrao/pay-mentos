@@ -12,11 +12,16 @@ import (
 	"time"
 )
 
+// Env reads typed values from environment variables. It doesn't stop at the
+// first problem: it collects them all, so a misconfigured service reports
+// everything that's wrong in one go.
 type Env struct {
 	lookup   func(key string) (string, bool)
 	problems []string
 }
 
+// New returns an Env that reads variables with lookup, which is os.LookupEnv
+// in a real service. Tests pass a function backed by a map.
 func New(lookup func(key string) (string, bool)) *Env {
 	return &Env{lookup: lookup}
 }

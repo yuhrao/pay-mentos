@@ -12,6 +12,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/wallet/walletdb"
 )
 
+// A StatementLine is one entry on a wallet's statement, and the balance after it.
 type StatementLine struct {
 	PostedAt      time.Time
 	TransactionID uuid.UUID
@@ -21,6 +22,7 @@ type StatementLine struct {
 	Currency      string
 }
 
+// StatementHeader names the columns of Record.
 var StatementHeader = []string{
 	"date", "description", "amount",
 	"balance", "currency", "transaction_id",
@@ -61,7 +63,7 @@ const statementsPageSize = 500
 func (s *Store) Statement(ctx context.Context, acc Account, since, until time.Time) iter.Seq2[StatementLine, error] {
 	return func(yield func(StatementLine, error) bool) {
 		fail := func(err error) { yield(StatementLine{}, fmt.Errorf("statement: %w", err)) }
-		tx, err := s.pool.BeginTx(ctx, snapshot)
+		tx, err := s.reports.BeginTx(ctx, snapshot)
 		if err != nil {
 			fail(err)
 			return
@@ -81,7 +83,7 @@ func (s *Store) Statement(ctx context.Context, acc Account, since, until time.Ti
 
 		page := walletdb.StatementPageParams{
 			AccountID: acc.ID,
-			Since:     since,
+			AfterAt:   since,
 			Until:     until,
 			PageSize:  statementsPageSize,
 		}
@@ -103,7 +105,7 @@ func (s *Store) Statement(ctx context.Context, acc Account, since, until time.Ti
 				if !yield(line, nil) {
 					return
 				}
-				page.AfterID = e.ID
+				page.AfterAt, page.AfterID = e.CreatedAt, e.ID // the next page starts after this entry
 			}
 			if len(entries) < statementsPageSize {
 				return
@@ -122,7 +124,7 @@ func (s *Service) Statement(ctx context.Context, id uuid.UUID, first, last time.
 }
 
 func (s *Store) TrialBalance(ctx context.Context, before time.Time) ([]walletdb.TrialBalanceRow, error) {
-	lines, err := s.queries.TrialBalance(ctx, before)
+	lines, err := walletdb.New(s.reports).TrialBalance(ctx, before)
 	if err != nil {
 		return nil, fmt.Errorf("trial balance: %w", err)
 	}

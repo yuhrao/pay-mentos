@@ -1,5 +1,6 @@
 [tools]
 "go:github.com/golang-migrate/migrate/v4/cmd/migrate" = { version = "latest", tags = "postgres" }
+"go:golang.org/x/perf/cmd/benchstat" = "latest"
 "go:github.com/sqlc-dev/sqlc/cmd/sqlc" = { version = "v1.31.1" }
 "go:golang.org/x/vuln/cmd/govulncheck" = "latest"
 "go:google.golang.org/protobuf/cmd/protoc-gen-go" = "v1.36.12"
@@ -251,6 +252,24 @@ go test -count=1 -p 4 -coverprofile=cover.out $flags $tested
 go tool cover -func=cover.out | tail -1
 '''
 
+[tasks."test:bench"]
+description = "Run every benchmark: mise test:bench [service] [go test flags] (everything by default)"
+env = { GOFLAGS = "" }
+usage = '''
+arg "[service]" help="Only this service, its cmd/<service> and internal/<service> packages (everything by default)"
+arg "[flags]..." help="go test flags (e.g. -benchmem, -benchtime=5x)"
+'''
+run = '''
+# mise gives a leading flag to [service] (mise test -race), so put it back with the flags
+case "${usage_service:-}" in -*) service=""; flags="$usage_service ${usage_flags:-}" ;; *) service="${usage_service:-}"; flags="${usage_flags:-}" ;; esac
+pkgs=""
+for d in ${service:+cmd internal}; do [ -d "$d/$service" ] && pkgs="$pkgs ./$d/$service/..."; done
+[ -n "$pkgs" ] || [ -z "$service" ] || { echo "unknown service: $service, expected a directory of cmd/ or internal/" >&2; exit 2; }
+# -short: testkit.Main skips its containers in short mode, benchmarks don't need them.
+# -run '^$': skip every test, benchmarks only.
+go test -count=1 -short -run '^$' -bench . $flags ${pkgs:-./...}
+'''
+
 [tasks."seed"]
 description = "Seeds the running services with bulk test data: mise run seed [users] [deposits-per-wallet] [transfers-per-user]"
 usage = '''
@@ -298,6 +317,12 @@ docker compose exec -T db psql -U payments -d wallet -v wallet="$w" -f - < loadt
 description = "Query de running database to get a report about how long transfers took"
 run = '''
 docker compose exec -T db psql -U payments -d transfer < loadtest/sagas.sql
+'''
+
+[tasks."slow-queries"]
+description = "The slowest queries on average, in every database, since Postgres started: mise run slow-queries"
+run = '''
+docker compose exec -T db psql -U payments -c "SELECT calls, round(mean_exec_time) AS mean_ms, left(regexp_replace(query, '\\s+', ' ', 'g'), 80) AS query FROM pg_stat_statements ORDER BY mean_exec_time DESC LIMIT 8"
 '''
 
 [tasks."dev:start:containers"]

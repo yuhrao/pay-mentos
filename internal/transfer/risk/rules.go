@@ -2,6 +2,8 @@ package risk
 
 import "time"
 
+// Limits are the rules' thresholds, with amounts in US cents. They come from
+// the configuration: tuning them is the risk team's job, not a release.
 type Limits struct {
 	MaxCount      int
 	CountWindow   time.Duration
@@ -12,6 +14,7 @@ type Limits struct {
 	NewWalletAge  time.Duration
 }
 
+// Rules returns our rules, in the order they run, with thresholds from l.
 func Rules(l Limits) []Rule {
 	return []Rule{
 		Check{"receiver_frozen", Deny, func(s Signals) bool { return s.ReceiverFrozen }},

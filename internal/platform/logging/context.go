@@ -10,6 +10,8 @@ import (
 
 type attrsKey struct{}
 
+// With returns a copy of ctx that carries attrs. Loggers made by New add them
+// to every line logged with that context, through methods like InfoContext.
 func With(ctx context.Context, attrs ...slog.Attr) context.Context {
 	prev, _ := ctx.Value(attrsKey{}).([]slog.Attr)
 	return context.WithValue(ctx, attrsKey{}, slices.Concat(prev, attrs))

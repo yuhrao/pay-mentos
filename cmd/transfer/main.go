@@ -95,6 +95,7 @@ func main() {
 	}
 	logger.Info("connected to postgres", "max_conns", pool.Config().MaxConns)
 	outbox.RegisterMetrics(pool)
+	postgres.RegisterMetrics("main", pool)
 
 	// NATS must be there when we start: the stream has to exist.
 	nc, err := natsx.Connect(cfg.NATSURL, "transfer", logger)

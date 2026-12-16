@@ -10,12 +10,14 @@ import (
 	"github.com/yuhrao/paymentos/internal/transfer/risk"
 )
 
+// A Screener decides whether a transfer may go ahead.
 type Screener interface {
 	Screen(ctx context.Context, t Transfer) (risk.Assessment, error)
 }
 
 var _ Screener = &RiskScreener{}
 
+// RiskScreener gathers a transfer's signals, then asks the risk engine.
 type RiskScreener struct {
 	engine   *risk.Engine
 	velocity *risk.Velocity
@@ -25,6 +27,7 @@ type RiskScreener struct {
 	logger   *slog.Logger
 }
 
+// NewRiskScreener returns a RiskScreener.
 func NewRiskScreener(
 	engine *risk.Engine, velocity *risk.Velocity, wallets walletv1.HoldServiceClient,
 	store *Store, rates fx.Provider, logger *slog.Logger,

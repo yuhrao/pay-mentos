@@ -13,6 +13,8 @@ import (
 
 const maxBodyBytes = 1 << 20 // 1MiB
 
+// WriteJSON sends v as JSON with the given status. It encodes v before writing
+// anything, so an encoding bug becomes a clean 500 instead of half a response.
 func WriteJSON(w http.ResponseWriter, r *http.Request, status int, payload any) {
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -28,6 +30,9 @@ func writeBody(w http.ResponseWriter, status int, body []byte) {
 	_, _ = w.Write(append(body, '\n'))
 }
 
+// DecodeJSON reads the request body into dst. It is strict on purpose: one
+// JSON value, at most 1 MiB, and no fields that dst doesn't have. Problems
+// come back as errors that Error turns into a 400 or a 413.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	dec.DisallowUnknownFields()
@@ -89,6 +94,8 @@ func decodeError(err error) error {
 	}
 }
 
+// Recover turns a panic in a handler into a 500 JSON error, and logs it with
+// its stack trace.
 func Recover(logger *slog.Logger) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

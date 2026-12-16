@@ -33,6 +33,9 @@ type Kit struct {
 	err        error
 }
 
+// Main runs a test package's tests. start starts the containers they need,
+// which are removed once the tests are done. With -short, nothing starts:
+// integration tests skip themselves, and the unit tests run alone.
 func Main(m *testing.M, start func(*Kit)) {
 	flag.Parse()
 	if testing.Short() {

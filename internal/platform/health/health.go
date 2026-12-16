@@ -15,14 +15,17 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 )
 
+// A Check reports whether something the service needs is reachable.
 type Check func(ctx context.Context) error
 
+// Probes answers /healthz and /readyz.
 type Probes struct {
 	logger   *slog.Logger
 	checks   map[string]Check
 	draining atomic.Bool
 }
 
+// New returns probes whose readiness runs checks, each under its name.
 func New(logger *slog.Logger, checks map[string]Check) *Probes {
 	return &Probes{
 		logger: logger,
@@ -73,6 +76,9 @@ func (p *Probes) Drain(delay time.Duration) {
 	}
 }
 
+// Probe asks the service listening on addr, like :8081, whether it's ready.
+// It's a container's health check: our images have no curl, and no shell to
+// run one, so the binary checks itself.
 func Probe(addr string) error {
 	_, port, err := net.SplitHostPort(addr)
 	if err != nil {

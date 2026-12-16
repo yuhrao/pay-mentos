@@ -107,6 +107,15 @@ func main() {
 
 	logger.Info("connected to postgres", "max_conns", pool.Config().MaxConns)
 	outbox.RegisterMetrics(pool)
+	postgres.RegisterMetrics("main", pool)
+	// Reports get a pool of their own, a bulkhead: at the end of the month,
+	// finance can't take the connections that payments need.
+	reports, err := postgres.NewPool(context.Background(), cfg.DatabaseURL, int32(cfg.DBReportConns))
+	if err != nil {
+		logger.Error("connect to postgres", "err", err)
+		os.Exit(1)
+	}
+	postgres.RegisterMetrics("reports", reports)
 	wallet.RegisterMetrics(pool)
 
 	rdb, err := redis.NewClient(cfg.RedisURL)
@@ -165,7 +174,7 @@ func main() {
 	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
 	httpServer.Handle("GET /metrics", promhttp.Handler())
 
-	svc := wallet.NewService(wallet.NewStore(pool)).WithFX(wallet.FX{
+	svc := wallet.NewService(wallet.NewStore(pool).ReportsOn(reports)).WithFX(wallet.FX{
 		Rates: rates, QuoteTTL: cfg.FXQuoteTTL, FeeBps: int64(cfg.FXFeeBps),
 	})
 	idepotencyStore := idempotency.NewStore(pool, rdb)
@@ -285,6 +294,7 @@ func main() {
 	// Close the connections last: requests that were still finishing needed them.
 	nc.Close()
 	pool.Close()
+	reports.Close()
 	_ = rdb.Close()
 	logger.Info("nats, database pool and redis client closed")
 	// Last, the spans still waiting in the batch, from everything that stopped.

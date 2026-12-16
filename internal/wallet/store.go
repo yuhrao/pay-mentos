@@ -32,26 +32,44 @@ const (
 	KindSystem = walletdb.AccountKindSystem
 )
 
+// ErrAccountNotFound is returned when an account does not exist. It wraps
+// apperr.ErrNotFound, so the HTTP layer answers with a 404.
 var ErrAccountNotFound = fmt.Errorf("account %w", apperr.ErrNotFound)
 
+// ErrAccountExists is returned when an account would break a uniqueness rule:
+// one wallet per owner and currency, one system account per name and currency.
 var ErrAccountExists = fmt.Errorf("%w: account already exists", apperr.ErrConflict)
 
+// Store is the wallet's data access layer, often called a repository. It wraps
+// the sqlc queries, and owns database transactions.
 type Store struct {
 	pool    *pgxpool.Pool
+	reports *pgxpool.Pool // long reads: statements, trial balances, reconciliations
 	queries *walletdb.Queries
 	tx      pgx.Tx
 }
 
+// NewStore returns a Store that runs its queries on pool.
 func NewStore(pool *pgxpool.Pool) *Store {
 	return &Store{
 		pool:    pool,
+		reports: pool,
 		queries: walletdb.New(pool),
 	}
+}
+
+// ReportsOn gives the store's long reads a pool of their own: a bulkhead.
+// However many of them run at once, payments never wait behind them for a
+// connection.
+func (store *Store) ReportsOn(pool *pgxpool.Pool) *Store {
+	store.reports = pool
+	return store
 }
 
 func (store *Store) WithTx(tx pgx.Tx) *Store {
 	return &Store{
 		pool:    store.pool,
+		reports: store.reports,
 		queries: store.queries.WithTx(tx),
 		tx:      tx,
 	}

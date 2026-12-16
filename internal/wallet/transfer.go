@@ -12,6 +12,8 @@ import (
 	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
 )
 
+// ErrInsufficientFunds is returned when a transfer would take a wallet below
+// zero. Clients get a 422, with the code insufficient_funds.
 var ErrInsufficientFunds = apperr.NewRuleError("insufficient_funds", "insufficient funds")
 
 func lockAccounts(ctx context.Context, queries *walletdb.Queries, accountIDs ...uuid.UUID) error {

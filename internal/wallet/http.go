@@ -72,15 +72,21 @@ func toWallet(a Account) walletResponse {
 	}
 }
 
+// Handler serves the wallet API over HTTP. It only translates: JSON and URLs
+// in, calls to the Service, JSON out. The rules live in the Service.
 type Handler struct {
 	svc  *Service
 	keys *idempotency.Store
 }
 
+// MuxLike is route registration ServeMux-compatible, so both the platform
+// HTTPServer and a bare *http.ServeMux (in tests) can take the wallet routes.
 type MuxLike interface {
 	Handle(pattern string, handler http.Handler)
 }
 
+// NewHandler returns a Handler that serves svc. Requests that move money run
+// once per idempotency key, and keys keeps those.
 func NewHandler(svc *Service, idempotencyStore *idempotency.Store) *Handler {
 	return &Handler{svc: svc, keys: idempotencyStore}
 }

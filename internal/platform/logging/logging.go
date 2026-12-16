@@ -7,6 +7,7 @@ import (
 	"log/slog"
 )
 
+// Options configures a logger.
 type Options struct {
 	Service string
 	Version string
@@ -14,6 +15,8 @@ type Options struct {
 	Format  string //"text" for humans, "json", for log collectors
 }
 
+// New returns a logger that writes to w. Every line carries the service name
+// and version, plus any attributes stored in the context with With.
 func New(out io.Writer, options Options) *slog.Logger {
 	opts := &slog.HandlerOptions{Level: options.Level}
 	var handler slog.Handler
@@ -37,6 +40,7 @@ func shortTime(groups []string, attr slog.Attr) slog.Attr {
 	return attr
 }
 
+// ParseLevel parses debug, info, warn or error, in upper or lower case.
 func ParseLevel(text string) (slog.Level, error) {
 	var level slog.Level
 	err := level.UnmarshalText([]byte(text))

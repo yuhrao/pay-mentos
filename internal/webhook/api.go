@@ -17,6 +17,7 @@ import (
 	"github.com/yuhrao/paymentos/internal/webhook/webhookdb"
 )
 
+// EventTypes are the events an endpoint can subscribe to.
 var EventTypes = []string{transferevents.Completed, transferevents.Failed}
 
 var (
@@ -24,12 +25,14 @@ var (
 	ErrDeliveryNotFound = fmt.Errorf("webhook delivery %w", apperr.ErrNotFound)
 )
 
+// API lets users manage their endpoints, and read and replay their deliveries.
 type API struct {
 	q          *webhookdb.Queries
 	production bool
 	wake       func()
 }
 
+// NewAPI returns an API on q.
 func NewAPI(q *webhookdb.Queries, production bool, wake func()) *API {
 	return &API{
 		q:          q,

@@ -12,8 +12,12 @@ import (
 	"time"
 )
 
+// HTTPServerOption configures an HTTP server at construction: the options
+// NewHTTPServer takes.
 type HTTPServerOption func(srv *HTTPServer)
 
+// WithDefaultHealtzEndpoint answers GET /healthz with a bare ok: a server
+// that's up and listening.
 func WithDefaultHealtzEndpoint() HTTPServerOption {
 	return func(srv *HTTPServer) {
 		srv.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -22,24 +26,31 @@ func WithDefaultHealtzEndpoint() HTTPServerOption {
 	}
 }
 
+// WithHealtzEndpoint answers GET /healthz with the handler: a liveness probe
+// custom to the service.
 func WithHealtzEndpoint(handler func(w http.ResponseWriter, r *http.Request)) HTTPServerOption {
 	return func(srv *HTTPServer) {
 		srv.HandleFunc("GET /healthz", handler)
 	}
 }
 
+// WithReadyzEndpoint answers GET /readyz with the handler: a readiness probe
+// that checks what the service waits on, like its database.
 func WithReadyzEndpoint(handler func(w http.ResponseWriter, r *http.Request)) HTTPServerOption {
 	return func(srv *HTTPServer) {
 		srv.HandleFunc("GET /readyz", handler)
 	}
 }
 
+// WithMiddleware wraps every request, outermost first, in the middleware.
 func WithMiddleware(middleware Middleware) HTTPServerOption {
 	return func(srv *HTTPServer) {
 		srv.middlewares = append(srv.middlewares, middleware)
 	}
 }
 
+// HTTPServer is an HTTP server with the routes on its own ServeMux, run
+// through the middlewares. Start serves them, Stop drains.
 type HTTPServer struct {
 	*http.ServeMux
 	server      *http.Server
@@ -52,6 +63,7 @@ func (srv *HTTPServer) HandleError(pattern string, handler HandlerFunc) {
 	srv.Handle(pattern, handler)
 }
 
+// NewHTTPServer returns an HTTP server on addr, configured by options.
 func NewHTTPServer(addr string, logger *slog.Logger, options ...HTTPServerOption) *HTTPServer {
 	srv := &HTTPServer{
 		ServeMux: http.NewServeMux(),

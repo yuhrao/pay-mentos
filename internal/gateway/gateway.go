@@ -16,6 +16,7 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
+// Config is what the gateway needs: services, token checks and limits.
 type Config struct {
 	AuthURL   *url.URL
 	Wallet    *walletclient.Client
@@ -37,6 +38,7 @@ const (
 	webhookTimeout  = 3 * time.Second
 )
 
+// New returns the gateway's handler.
 func New(cfg Config) http.Handler {
 	limiterByIP := NewLimiter(cfg.Redis, cfg.IPLimit, time.Minute).Middleware(clientIP)
 	limiterByUser := NewLimiter(cfg.Redis, cfg.UserLimit, time.Minute).Middleware(userID)

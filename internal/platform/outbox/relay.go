@@ -24,6 +24,10 @@ import (
 
 var tracer = otel.Tracer("github.com/yuhrao/paymentos/internal/platform/outbox")
 
+// A Relay publishes the events in the outbox table to JetStream, oldest
+// first, and marks them published. That's two writes again, so a crash in
+// between publishes an event twice: delivery is at least once. JetStream
+// drops the second copy, because both carry the event's ID as Nats-Msg-Id.
 type Relay struct {
 	pool      *pgxpool.Pool
 	js        jetstream.JetStream
@@ -32,6 +36,7 @@ type Relay struct {
 	MaxWait   time.Duration
 }
 
+// NewRelay returns a Relay for the outbox table in pool's database.
 func NewRelay(pool *pgxpool.Pool, js jetstream.JetStream, logger *slog.Logger) *Relay {
 	return &Relay{pool: pool, js: js, logger: logger, BatchSize: 100, MaxWait: 5 * time.Second}
 }

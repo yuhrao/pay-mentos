@@ -13,10 +13,13 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+// A Sender delivers messages. In production it's an email provider's API;
+// in development, Mailpit, which catches everything we send.
 type Sender interface {
 	Send(ctx context.Context, message Message) error
 }
 
+// SMTP sends messages through an SMTP server.
 type SMTP struct {
 	Addr string
 	From string

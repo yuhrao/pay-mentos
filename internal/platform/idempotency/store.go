@@ -24,11 +24,15 @@ const (
 	lease = time.Minute
 )
 
+// Store keeps idempotency keys in Postgres, the source of truth, with an
+// optional Redis cache of completed responses in front of it.
 type Store struct {
 	pool  *pgxpool.Pool
 	cache *goredis.Client
 }
 
+// NewStore returns a Store that keeps keys in the idempotency_keys table of
+// pool's database. cache may be nil.
 func NewStore(pool *pgxpool.Pool, cache *goredis.Client) *Store {
 	return &Store{pool: pool, cache: cache}
 }

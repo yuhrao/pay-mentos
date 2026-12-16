@@ -9,11 +9,13 @@ import (
 	"github.com/yuhrao/paymentos/internal/notification/notificationdb"
 )
 
+// Store remembers what we sent, and what we gave up on.
 type Store struct {
 	pool *pgxpool.Pool
 	q    *notificationdb.Queries
 }
 
+// NewStore returns a Store on pool.
 func NewStore(pool *pgxpool.Pool) *Store {
 	return &Store{
 		pool: pool,

@@ -11,6 +11,7 @@ import (
 //go:embed */migrations/*.sql
 var files embed.FS
 
+// Migrations returns one service's migrations, from db/<service>/migrations.
 func Migrations(service string) fs.FS {
 	sub, err := fs.Sub(files, path.Join(service, "migrations"))
 	if err != nil {

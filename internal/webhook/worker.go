@@ -18,6 +18,8 @@ import (
 	"github.com/yuhrao/paymentos/internal/webhook/webhookdb"
 )
 
+// Schedule is how long we wait before each retry: a day and a bit, in all, so
+// a receiver that's down overnight still gets everything.
 var Schedule = []time.Duration{
 	5 * time.Second,
 	5 * time.Minute,
@@ -38,6 +40,7 @@ var attempts = promauto.NewCounterVec(
 
 const batchSize = 20
 
+// A Worker sends due deliveries, and writes down how each attempt went.
 type Worker struct {
 	q        *webhookdb.Queries
 	client   *http.Client
@@ -46,6 +49,7 @@ type Worker struct {
 	wake     chan struct{}
 }
 
+// NewWorker returns a Worker that sends with client.
 func NewWorker(
 	q *webhookdb.Queries,
 	client *http.Client,

@@ -11,6 +11,9 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 )
 
+// NewClient returns a client for the Redis server at url, like
+// redis://localhost:6379/0. It connects lazily, and reconnects by itself, so a
+// Redis that's down now is used again as soon as it's back.
 func NewClient(url string) (*goredis.Client, error) {
 	opts, err := goredis.ParseURL(url)
 	if err != nil {

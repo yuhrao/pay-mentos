@@ -16,23 +16,35 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
 )
 
+// SettlementAccountName names the system account that funds deposits: the
+// money we hold at our bank, one account per currency.
 const SettlementAccountName = "settlement"
 
+// MaxAmount caps a single deposit or transfer, in minor units: a million
+// dollars, or a million euros. It catches typos, and keeps sums far from
+// overflowing.
 const MaxAmount = 100_000_000
 
+// ErrWalletNotFound is returned when there's no wallet with the given ID.
 var ErrWalletNotFound = fmt.Errorf("wallet %w", apperr.ErrNotFound)
 
+// Money is an amount in minor units of a currency, like cents for USD. It's
+// an integer, never a float, and it never travels without its currency.
 type Money struct {
 	Amount   int64  `json:"amount"`
 	Currency string `json:"currency"`
 }
 
+// Service is the wallet's business logic. It validates input, enforces the
+// rules, and uses the Store to persist the results. It knows nothing about
+// HTTP, so every way into the service gets the same rules.
 type Service struct {
 	store  *Store
 	userID *uuid.UUID
 	fx     FX
 }
 
+// NewService returns a Service that keeps its data in store.
 func NewService(store *Store) *Service {
 	return &Service{store: store}
 }
@@ -159,6 +171,7 @@ func checkAmount(VEError *apperr.ValidationError, amount int64) {
 	}
 }
 
+// A Transfer is money that moved from one wallet to another.
 type Transfer struct {
 	TransactionID uuid.UUID
 	From, To      uuid.UUID
@@ -229,6 +242,8 @@ const (
 	MaxPageSize     = 100
 )
 
+// EntriesPage is one page of an account's entries, newest first, with a
+// cursor to the next page, as long as there is one.
 type EntriesPage struct {
 	Entries    []Entry
 	NextCursor string

@@ -17,6 +17,9 @@ import (
 	"google.golang.org/grpc/peer"
 )
 
+// Peer returns the name of the service at the other end of a connection: the
+// one name in the certificate it showed, which our CA vouched for. It's ""
+// when there's no verified certificate.
 func Peer(cs *tls.ConnectionState) string {
 	if cs == nil || len(cs.VerifiedChains) == 0 || len(cs.VerifiedChains[0][0].DNSNames) != 1 {
 		return ""
@@ -32,11 +35,16 @@ func withPeer(ctx context.Context, name string) context.Context {
 	return logging.With(ctx, slog.String("peer", "name"))
 }
 
+// PeerFrom returns the name of the service that made the request, as Allow or
+// Authorize stored it in ctx.
 func PeerFrom(ctx context.Context) string {
 	name, _ := ctx.Value(peerKey{}).(string)
 	return name
 }
 
+// Allow is middleware that only lets the named services through. Any other
+// caller gets a 403, even with a certificate from our CA, and so does a
+// request that didn't come over mTLS at all.
 func Allow(names ...string) httpx.Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -51,6 +59,9 @@ func Allow(names ...string) httpx.Middleware {
 	}
 }
 
+// Authorize is Allow, for gRPC. callers lists who may call each service, by
+// its full name, like wallet.v1.HoldService: a service that isn't listed
+// can't be called at all.
 func Authorize(callers map[string][]string) grpc.UnaryServerInterceptor {
 	return func(
 		ctx context.Context,

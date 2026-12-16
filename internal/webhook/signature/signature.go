@@ -32,6 +32,7 @@ var (
 	ErrNoMatch        = errors.New("")
 )
 
+// NewSecret returns a new random secret: whsec_, then 32 bytes in base64.
 func NewSecret() string {
 	key := make([]byte, 32)
 	rand.Read(key)
@@ -51,6 +52,8 @@ func mac(secret, id string, ts int64, body []byte) (string, error) {
 	return "v1," + base64.StdEncoding.EncodeToString(h.Sum(nil)), nil
 }
 
+// Sign sets the three headers on h, for a message with this id and body,
+// sent at time at.
 func Sign(h http.Header, secret, id string, at time.Time, body []byte) error {
 	sig, err := mac(secret, id, at.Unix(), body)
 	if err != nil {
@@ -62,6 +65,8 @@ func Sign(h http.Header, secret, id string, at time.Time, body []byte) error {
 	return nil
 }
 
+// Verify checks that a message was signed with secret, and recently: now is
+// the receiver's clock. Run it on the raw body, before decoding anything.
 func Verify(h http.Header, secret string, body []byte, now time.Time) error {
 	id, ts, sigs := h.Get(HeaderID), h.Get(HeaderTimestamp), h.Get(HeaderSignature)
 	if id == "" || ts == "" || sigs == "" {

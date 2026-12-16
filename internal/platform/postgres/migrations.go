@@ -11,6 +11,9 @@ import (
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 )
 
+// Migrate applies the migrations that the database at dsn doesn't have yet,
+// and returns its version. Many instances can run it at once: golang-migrate
+// holds a Postgres advisory lock while it works, so only one of them does.
 func Migrate(dsn string, migrations fs.FS) (uint, error) {
 	src, err := iofs.New(migrations, ".")
 	if err != nil {

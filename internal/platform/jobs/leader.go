@@ -17,6 +17,9 @@ var leading = promauto.NewGauge(prometheus.GaugeOpts{
 	Help: "1 while this replica leads, and run the jobs. Summed over replicas: 1.",
 })
 
+// An Elector picks one leader among a service's replicas: the one whose
+// database session holds an advisory lock. When that session ends, for any
+// reason, Postgres releases the lock, and the next replica in line leads.
 type Elector struct {
 	dsn    string
 	lock   string
@@ -24,6 +27,7 @@ type Elector struct {
 	logger *slog.Logger
 }
 
+// NewElector returns an Elector for the lock called name, in the database at dsn.
 func NewElector(dsn, lock string, logger *slog.Logger) *Elector {
 	return &Elector{
 		dsn:    dsn,

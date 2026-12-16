@@ -34,17 +34,21 @@ var (
 	ErrInvalidToken = fmt.Errorf("%w: invalid or expired access token", apperr.ErrUnauthenticated)
 )
 
+// KeyID names a public key: the start of its SHA-256. Tokens carry it in their
+// header, so after a key rotation, a verifier knows which key signed them.
 func KeyID(key ed25519.PublicKey) string {
 	sum := sha256.Sum256(key)
 	return base64.RawURLEncoding.EncodeToString(sum[:8])
 }
 
+// Verifier checks access tokens.
 type Verifier struct {
 	key    ed25519.PublicKey
 	keyId  string
 	parser *jwt.Parser
 }
 
+// NewVerifier returns a Verifier for tokens signed with key's private half.
 func NewVerifier(key ed25519.PublicKey) *Verifier {
 	return &Verifier{
 		key:   key,
@@ -147,11 +151,15 @@ func bearer(value string) string {
 	return token
 }
 
+// UserID returns the ID of the user who sent the request, as Require stored
+// it in ctx.
 func UserID(ctx context.Context) (uuid.UUID, bool) {
 	user, ok := ctx.Value(userKey{}).(User)
 	return user.ID, ok
 }
 
+// ReadPublicKey reads an Ed25519 public key from a PEM file, in the PKIX
+// format that openssl pkey -pubout writes.
 func ReadPublicKey(path string) (ed25519.PublicKey, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {

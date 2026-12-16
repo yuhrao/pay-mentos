@@ -12,11 +12,14 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/idempotency"
 )
 
+// Handler serves the transfer API. It's asynchronous: a new transfer gets a
+// 202 Accepted at once, and a URL to follow it.
 type Handler struct {
 	store *Store
 	wake  func()
 }
 
+// NewHandler returns a Handler for store.
 func NewHandler(store *Store, wake func()) *Handler {
 	return &Handler{
 		store: store,
@@ -64,7 +67,7 @@ func (h *Handler) review(approve bool) httpx.HandlerFunc {
 			return err
 		}
 		reviewer, _ := authn.UserID(r.Context())
-		t, err = h.store.Review(r.Context(), t, Veredict{approve, reviewer.String(), req.Note})
+		t, err = h.store.Review(r.Context(), t, Verdict{approve, reviewer.String(), req.Note})
 		if err != nil {
 			return err
 		}

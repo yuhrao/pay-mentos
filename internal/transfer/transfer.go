@@ -12,6 +12,7 @@ import (
 	"go.opentelemetry.io/otel/propagation"
 )
 
+// Transfer is money moving between two wallets, and where it's at.
 type Transfer struct {
 	ID            uuid.UUID `json:"id"`
 	UserID        uuid.UUID `json:"-"`

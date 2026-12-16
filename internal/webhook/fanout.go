@@ -41,6 +41,7 @@ type FanOut struct {
 	logger *slog.Logger
 }
 
+// NewFanOut returns a FanOut that wakes the worker when there's work.
 func NewFanOut(q *webhookdb.Queries, wake func(), logger *slog.Logger) *FanOut {
 	return &FanOut{
 		q:      q,

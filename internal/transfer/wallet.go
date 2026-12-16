@@ -9,12 +9,16 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// Wallet is what the saga needs from the wallet service. Every step is
+// idempotent: a transfer's hold ID is its own ID.
 type Wallet interface {
 	Hold(ctx context.Context, t Transfer) error
 	Capture(ctx context.Context, t Transfer) error
 	Release(ctx context.Context, t Transfer) error
 }
 
+// A Rejection is a step the wallet refused for good, like insufficient
+// funds. Any other error might go away.
 type Rejection struct {
 	Reason string
 }
@@ -23,6 +27,7 @@ func (r *Rejection) Error() string {
 	return "rejected: " + r.Reason
 }
 
+// NewWallet returns the wallet service's HoldService, as a Wallet.
 func NewWallet(client walletv1.HoldServiceClient) Wallet {
 	return hold{client}
 }

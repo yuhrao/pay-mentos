@@ -15,12 +15,17 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
 )
 
+// Options says which service is being traced.
 type Options struct {
 	Service string
 	Version string
 	Env     string
 }
 
+// Setup sends traces to the collector in OTEL_EXPORTER_OTLP_ENDPOINT, the
+// standard variable. Without one, tracing is off: spans cost next to nothing,
+// and tests need no collector. Call shutdown before exiting, to send the
+// spans still waiting in the batch.
 func Setup(ctx context.Context, o Options) (shutdown func(ctx context.Context) error, err error) {
 	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(
 		propagation.TraceContext{}, propagation.Baggage{},

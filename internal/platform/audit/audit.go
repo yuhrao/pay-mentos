@@ -12,6 +12,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+// An Event is one sensitive action.
 type Event struct {
 	Actor   string
 	Action  string
@@ -19,10 +20,15 @@ type Event struct {
 	Details any
 }
 
+// DB is a pool or a transaction: anything that runs a statement.
 type DB interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
+// Record adds e to the audit log in db: the transaction that does the action,
+// so the action and its record commit together, or not at all. Where it came
+// from is read from ctx: the service that called us, by its certificate, the
+// request ID, and the trace.
 func Record(ctx context.Context, db DB, e Event) error {
 	var traceID string
 	if sc := trace.SpanContextFromContext(ctx); sc.HasTraceID() {

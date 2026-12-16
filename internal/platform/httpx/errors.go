@@ -47,6 +47,9 @@ func classify(err error) (int, string) {
 	}
 }
 
+// Error sends err to the client as a JSON error response. Client errors show
+// the error's message, so wrap them with words a client can read. Anything
+// else is our fault: it gets logged, and the client sees a generic message.
 func Error(w http.ResponseWriter, r *http.Request, err error) {
 	status, code := classify(err)
 	detail := errorDetail{Code: code, Message: err.Error()}
@@ -67,6 +70,8 @@ func writeError(w http.ResponseWriter, r *http.Request, status int, detail error
 	writeBody(w, status, body)
 }
 
+// NotFound answers requests that match no route with a JSON 404, instead of
+// net/http's plain-text one.
 func NotFound(w http.ResponseWriter, r *http.Request) {
 	Error(w, r, fmt.Errorf("route %w", apperr.ErrNotFound))
 }

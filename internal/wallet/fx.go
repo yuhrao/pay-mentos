@@ -28,6 +28,8 @@ var (
 	ErrNoWallet      = apperr.NewRuleError("wallet_required", "open a wallet in that currency first")
 )
 
+// FX is how a Service converts: where rates come from, how long a quote's
+// price holds, and our fee, in basis points of what the customer sells.
 type FX struct {
 	Rates    fx.Provider
 	QuoteTTL time.Duration
@@ -40,6 +42,8 @@ func (svc *Service) WithFX(fx FX) *Service {
 	return &c
 }
 
+// A QuoteRequest asks the price of selling From for To: either how much of
+// From to sell, or how much of To to buy.
 type QuoteRequest struct {
 	From       string `json:"from"`
 	To         string `json:"to"`

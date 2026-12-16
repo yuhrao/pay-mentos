@@ -22,6 +22,10 @@ var requestDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{
 
 type routeKey struct{}
 
+// Observe traces each request, and measures it. It must be the outermost
+// middleware, so everything inside, like the access log, sees the span.
+// A public server passes otelhttp.WithPublicEndpointFn: it starts new
+// traces, whatever the client sends.
 func Observe(opts ...otelhttp.Option) Middleware {
 	opts = append(opts, otelhttp.WithFilter(func(r *http.Request) bool { return !quiet(r) }))
 	traced := otelhttp.NewMiddleware("http", opts...)
@@ -52,6 +56,8 @@ func Observe(opts ...otelhttp.Option) Middleware {
 	}
 }
 
+// Routes wraps a ServeMux, and tells Observe which pattern matched, like
+// /v1/wallets/{id}. With a mux inside a mux, the innermost one wins.
 func Routes(mux *http.ServeMux) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mux.ServeHTTP(w, r)

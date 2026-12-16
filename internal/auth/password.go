@@ -13,12 +13,17 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
+// Params are argon2id's cost settings. Every hash records the ones it was
+// made with, so we can raise them later, and old hashes still verify.
 type Params struct {
 	Memory  uint32
 	Time    uint32
 	Threads uint8
 }
 
+// DefaultParams is RFC 9106's second recommendation: 64 MiB of memory, three
+// passes and four lanes. About 50 ms here, and very expensive for anyone
+// guessing passwords on GPUs.
 var DefaultParams = Params{
 	Memory:  64 * 1024,
 	Time:    3,
@@ -36,6 +41,9 @@ var hashSlots = make(chan struct{}, runtime.GOMAXPROCS(0))
 
 var b64 = base64.RawStdEncoding
 
+// HashPassword hashes password with argon2id and a new random salt. It
+// returns a PHC string, like $argon2id$v=19$m=65536,t=3,p=4$salt$hash, which
+// holds everything VerifyPassword needs.
 func HashPassword(ctx context.Context, password string) (string, error) {
 	salt := make([]byte, saltLen)
 	rand.Read(salt)
@@ -58,6 +66,8 @@ func HashPassword(ctx context.Context, password string) (string, error) {
 	return a2id, nil
 }
 
+// VerifyPassword reports whether password matches encoded, a hash made by
+// HashPassword. It hashes password again, with the stored salt and params.
 func VerifyPassword(ctx context.Context, password, encoded string) (bool, error) {
 	params, salt, key, err := decodeHash(encoded)
 	if err != nil {

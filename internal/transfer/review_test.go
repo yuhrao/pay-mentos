@@ -27,19 +27,19 @@ func TestReview(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name    string
-		verdict *transfer.Veredict // nil: nobody decides
+		verdict *transfer.Verdict // nil: nobody decides
 		state   transfer.State
 		reason  string
 		hold    string
 		audit   sagaAuditRow // the audit entry the case must leave
 	}{
 		{
-			"approved", &transfer.Veredict{Approve: true, Reviewer: "dana", Note: "called Alice"},
+			"approved", &transfer.Verdict{Approve: true, Reviewer: "dana", Note: "called Alice"},
 			transfer.Completed, "", "captured",
 			sagaAuditRow{actor: "dana", action: "transfer.approve"},
 		},
 		{
-			"rejected", &transfer.Veredict{Reviewer: "dana", Note: "Alice didn't send it"},
+			"rejected", &transfer.Verdict{Reviewer: "dana", Note: "Alice didn't send it"},
 			transfer.Reversed, "review_rejected", "released",
 			sagaAuditRow{actor: "dana", action: "transfer.reject"},
 		},

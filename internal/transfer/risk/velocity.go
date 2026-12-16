@@ -15,16 +15,21 @@ var velocityLuaRawScript string
 
 var velocityScript = redis.NewScript(velocityLuaRawScript)
 
+// Recent is a user's recent transfers.
 type Recent struct {
 	Count  int
 	Amount int64
 }
 
+// Velocity keeps each user's recent transfers in Redis, so every instance of
+// the transfer service sees the same numbers.
 type Velocity struct {
 	rdb                       *redis.Client
 	countWindow, amountWindow time.Duration
 }
 
+// NewVelocity returns a Velocity that counts transfers in countWindow, and
+// adds up their amounts in amountWindow, the longer one.
 func NewVelocity(rdb *redis.Client, countWindow, amountWindow time.Duration) *Velocity {
 	return &Velocity{
 		rdb:          rdb,
