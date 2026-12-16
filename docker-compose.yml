@@ -14,7 +14,7 @@ x-migrate: &migrate
   profiles: [app]
   command: ["-migrate"]
   depends_on:
-    db: {condition: service_healthy}
+    db: { condition: service_healthy }
 
 # What every service gets: JSON logs, like production, and traces to Jaeger.
 # APP_ENV stays development, to keep every trace: production keeps one in ten.
@@ -59,7 +59,14 @@ services:
       - "8222:8222"
     # Busybox's wget is in the image: healthy once JetStream is up.
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8222/healthz?js-enabled-only=true"]
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "--spider",
+          "http://localhost:8222/healthz?js-enabled-only=true",
+        ]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -127,7 +134,7 @@ services:
 
   wallet:
     <<: *service
-    build: {context: ., args: {SERVICE: wallet, VERSION: "${VERSION:-dev}"}}
+    build: { context: ., args: { SERVICE: wallet, VERSION: "${VERSION:-dev}" } }
     image: payments/wallet
     environment: &wallet-env
       <<: *env
@@ -141,8 +148,8 @@ services:
     secrets: [auth_public_key, wallet_tls]
     ports: ["8081:8081", "9081:9081", "9091:9091"] # gRPC and the internal port: mTLS
     depends_on:
-      wallet-migrate: {condition: service_completed_successfully}
-      nats: {condition: service_healthy}
+      wallet-migrate: { condition: service_completed_successfully }
+      nats: { condition: service_healthy }
 
   wallet-migrate:
     <<: *migrate
@@ -154,7 +161,7 @@ services:
 
   auth:
     <<: *service
-    build: {context: ., args: {SERVICE: auth, VERSION: "${VERSION:-dev}"}}
+    build: { context: ., args: { SERVICE: auth, VERSION: "${VERSION:-dev}" } }
     image: payments/auth
     environment: &auth-env
       <<: *env
@@ -164,7 +171,7 @@ services:
     secrets: [auth_private_key, auth_tls]
     ports: ["8082:8082", "9082:9082"] # the internal port: mTLS
     depends_on:
-      auth-migrate: {condition: service_completed_successfully}
+      auth-migrate: { condition: service_completed_successfully }
 
   auth-migrate:
     <<: *migrate
@@ -175,7 +182,8 @@ services:
 
   transfer:
     <<: *service
-    build: {context: ., args: {SERVICE: transfer, VERSION: "${VERSION:-dev}"}}
+    build:
+      { context: ., args: { SERVICE: transfer, VERSION: "${VERSION:-dev}" } }
     image: payments/transfer
     environment: &transfer-env
       <<: *env
@@ -187,8 +195,8 @@ services:
     secrets: [auth_public_key, transfer_tls]
     ports: ["8083:8083", "9083:9083"] # the review API's port: mTLS
     depends_on:
-      transfer-migrate: {condition: service_completed_successfully}
-      nats: {condition: service_healthy}
+      transfer-migrate: { condition: service_completed_successfully }
+      nats: { condition: service_healthy }
 
   transfer-migrate:
     <<: *migrate
@@ -201,7 +209,11 @@ services:
   # create when they start: so it starts after them.
   notification:
     <<: *service
-    build: {context: ., args: {SERVICE: notification, VERSION: "${VERSION:-dev}"}}
+    build:
+      {
+        context: .,
+        args: { SERVICE: notification, VERSION: "${VERSION:-dev}" },
+      }
     image: payments/notification
     environment: &notification-env
       <<: *env
@@ -214,9 +226,9 @@ services:
     secrets: [notification_tls]
     ports: ["8084:8084"]
     depends_on:
-      notification-migrate: {condition: service_completed_successfully}
-      wallet: {condition: service_healthy}
-      transfer: {condition: service_healthy}
+      notification-migrate: { condition: service_completed_successfully }
+      wallet: { condition: service_healthy }
+      transfer: { condition: service_healthy }
 
   notification-migrate:
     <<: *migrate
@@ -228,7 +240,8 @@ services:
   # Deliveries go to receivers on this machine, outside Docker: Linux needs this line.
   webhook:
     <<: *service
-    build: {context: ., args: {SERVICE: webhook, VERSION: "${VERSION:-dev}"}}
+    build:
+      { context: ., args: { SERVICE: webhook, VERSION: "${VERSION:-dev}" } }
     image: payments/webhook
     environment: &webhook-env
       <<: *env
@@ -240,8 +253,8 @@ services:
     ports: ["8085:8085"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
-      webhook-migrate: {condition: service_completed_successfully}
-      transfer: {condition: service_healthy} # it creates the stream we consume
+      webhook-migrate: { condition: service_completed_successfully }
+      transfer: { condition: service_healthy } # it creates the stream we consume
 
   webhook-migrate:
     <<: *migrate
@@ -253,7 +266,8 @@ services:
   # The only one that faces the internet. 9080 is its metrics and probes port.
   gateway:
     <<: *service
-    build: {context: ., args: {SERVICE: gateway, VERSION: "${VERSION:-dev}"}}
+    build:
+      { context: ., args: { SERVICE: gateway, VERSION: "${VERSION:-dev}" } }
     image: payments/gateway
     environment:
       <<: *env
