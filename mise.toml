@@ -294,6 +294,12 @@ w="${usage_wallet:-$(docker compose exec -T db psql -U payments -d wallet -tAc "
 docker compose exec -T db psql -U payments -d wallet -v wallet="$w" -f - < loadtest/history.sql
 '''
 
+[tasks."loadtest:perf-report"]
+description = "Query de running database to get a report about how long transfers took"
+run = '''
+docker compose exec -T db psql -U payments -d transfer < loadtest/sagas.sql
+'''
+
 [tasks."dev:start:containers"]
 description = "Starts the development environment, rebuilding the service images from the current code"
 run = "docker compose --profile app up --build --wait -d"
