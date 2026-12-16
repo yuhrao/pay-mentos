@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Seed the wallet database with a year of deposits (loadtest/history.sql): mise run loadtest:history [wallet]"
+#USAGE arg "[wallet]" help="UUID of the busy-shop wallet that gets every fifth deposit (any wallet account by default)"
+set -euo pipefail
+
+w="${usage_wallet:-$(docker compose exec -T db psql -U payments -d wallet -tAc "SELECT id FROM accounts WHERE kind = 'wallet' ORDER BY created_at, id LIMIT 1")}"
+[ -n "$w" ] || { echo "no wallet accounts yet: seed some first, e.g. mise run seed" >&2; exit 1; }
+docker compose exec -T db psql -U payments -d wallet -v wallet="$w" -f - < loadtest/history.sql

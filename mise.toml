@@ -292,30 +292,6 @@ arg "<users>" help="Number of users to emulate (e.g. 1000)" default="100"
 '''
 run = 'go run ./scripts/emulate "${usage_users}"'
 
-[tasks.loadtest]
-description = "Load-tests transfers through the gateway with k6, against the docker stack: mise run loadtest"
-run = '''
-set -euo pipefail
-# k6 runs from its official image: there's nothing to install. BASE_URL points
-# at the gateway the docker stack publishes on 8080, seen from the k6 container.
-# --add-host: on Linux, containers can't resolve host.docker.internal themselves.
-docker run --rm -t --add-host=host.docker.internal:host-gateway \
-    -v ./loadtest:/loadtest -e BASE_URL=http://host.docker.internal:8080 \
-    grafana/k6:2.4.0 run /loadtest/transfers.js
-'''
-
-[tasks."loadtest:history"]
-description = "Seed the wallet database with a year of deposits (loadtest/history.sql): mise run loadtest:history [wallet]"
-usage = '''
-arg "[wallet]" help="UUID of the busy-shop wallet that gets every fifth deposit (any wallet account by default)"
-'''
-run = '''
-set -euo pipefail
-w="${usage_wallet:-$(docker compose exec -T db psql -U payments -d wallet -tAc "SELECT id FROM accounts WHERE kind = 'wallet' ORDER BY created_at, id LIMIT 1")}"
-[ -n "$w" ] || { echo "no wallet accounts yet: seed some first, e.g. mise run seed" >&2; exit 1; }
-docker compose exec -T db psql -U payments -d wallet -v wallet="$w" -f - < loadtest/history.sql
-'''
-
 [tasks."loadtest:perf-report"]
 description = "Query de running database to get a report about how long transfers took"
 run = '''
