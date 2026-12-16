@@ -319,6 +319,7 @@ description = "Resets the dev environment including the generated auth keys"
 run = [
   { task = "dev:stop" },
   { task = "gen:secret-keys" },
+  { task = "gen:tls-certs" },
   { task = "dev:start:containers" },
   { task = "migration:up" },
   { task = "dev:webhook-url" },
