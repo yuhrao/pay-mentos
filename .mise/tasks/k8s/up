@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Create the kind cluster from deploy/kind/cluster.yaml, keeping it if it exists: mise run k8s:up"
+#MISE description="Create the kind cluster from deploy/kind/cluster.yaml, keeping it if it exists, and make the payments namespace the default: mise run k8s:up"
 set -euo pipefail
 
 # The cluster's name is in the config; kind keeps a cluster of that name as is.
@@ -9,3 +9,16 @@ if kind get clusters | grep -qx "$name"; then
 else
   kind create cluster --config deploy/kind/cluster.yaml
 fi
+
+# Everything of ours lives in the payments namespace, so kubectl starts there.
+kubectl create namespace payments --dry-run=client -o yaml | kubectl apply -f -
+kubectl config set-context --current --namespace=payments
+
+# Postgres runs these on first boot: our roles and databases. The same line
+# creates the ConfigMap and updates it after, so deploy/postgres edits get in.
+kubectl create configmap postgres-init --from-file=deploy/postgres --dry-run=client -o yaml | kubectl apply -f -
+
+# The infra the services need: Postgres, Redis, NATS and Mailpit, one of each.
+# The same line applies it the first time and updates it after, so infra.yaml
+# edits get in on a re-run.
+kubectl apply -f deploy/kind/infra.yaml

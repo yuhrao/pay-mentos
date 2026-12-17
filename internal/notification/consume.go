@@ -30,19 +30,16 @@ var deadLetters = promauto.NewCounter(prometheus.CounterOpts{
 	Help: "Messages we gave up on, and wrote to the dead letters table.",
 })
 
-// streamWait is how long we tolerate the streams not existing yet at boot.
-const streamWait = 30 * time.Second
-
 func (n *Notifier) Consume(
 	ctx context.Context, js jetstream.JetStream, stream string, subjects ...string,
 ) (jetstream.ConsumeContext, error) {
-	var consumer jetstream.Consumer
-	var err error
 	// The streams are created by the publisher services, which boot alongside
-	// us; wait briefly for them instead of failing our own startup.
-	deadline := time.Now().Add(streamWait)
-	for {
-		consumer, err = js.CreateOrUpdateConsumer(ctx, stream, jetstream.ConsumerConfig{
+	// us; wait for them instead of failing our own startup. ctx is done when
+	// the process is shutting down.
+	if err := natsx.WaitForStream(ctx, js, stream); err != nil {
+		return nil, err
+	}
+	consumer, err := js.CreateOrUpdateConsumer(ctx, stream, jetstream.ConsumerConfig{
 			Durable:        "notification",
 			Description:    "tells users what happened to their money",
 			FilterSubjects: subjects,
@@ -52,12 +49,6 @@ func (n *Notifier) Consume(
 			MaxDeliver:     n.MaxAttempts,
 			MaxAckPending:  100,
 		})
-		if err == nil || !errors.Is(err, jetstream.ErrStreamNotFound) || ctx.Err() != nil || time.Now().After(deadline) {
-			break
-		}
-		n.logger.Info("stream not up yet, waiting", "stream", stream)
-		time.Sleep(500 * time.Millisecond)
-	}
 	if err != nil {
 		return nil, fmt.Errorf("consumer on %s: %w", stream, err)
 	}

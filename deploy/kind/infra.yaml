@@ -1,0 +1,220 @@
+# https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: payments
+spec:
+  selector:
+    matchLabels:
+      app: postgres # has to match .spec.template.metadata.labels
+  serviceName: "postgres"
+  replicas: 1 # by default is 1
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: postgres
+      labels:
+        app: postgres # has to match .spec.selector.matchLabels
+    spec:
+      terminationGracePeriodSeconds: 10
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          args:
+            [
+              "-c",
+              "max_connections=200",
+              "-c",
+              "shared_preload_libraries=pg_stat_statements",
+            ]
+          env:
+            - { name: POSTGRES_USER, value: payments }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: postgres, key: password } }
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec:
+              { command: ["pg_isready", "-U", "payments", "-h", "127.0.0.1"] }
+            periodSeconds: 5
+          volumeMounts:
+            # postgres 18+ keeps its data in a version directory: the volume
+            # goes one level up, as the docker compose db does.
+            - name: data
+              mountPath: /var/lib/postgresql/18
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        # Our roles and databases: deploy/postgres, as a ConfigMap.
+        - name: init
+          configMap: { name: postgres-init }
+
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 2Gi
+---
+# https://kubernetes.io/docs/concepts/services-networking/service/
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: payments
+spec:
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+---
+# https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: payments
+  labels:
+    app: redis
+spec:
+  selector:
+    matchLabels: { app: redis }
+  template:
+    metadata:
+      labels: { app: redis }
+    spec:
+      containers:
+        - name: redis
+          image: redis:8-alpine
+          ports: [{ containerPort: 6379 }]
+
+---
+# https://kubernetes.io/docs/concepts/services-networking/service/
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: payments
+spec:
+  selector:
+    app: redis
+  ports:
+    - name: redis
+      port: 6379
+---
+# https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: nats
+  namespace: payments
+spec:
+  selector:
+    matchLabels:
+      app: nats # has to match .spec.template.metadata.labels
+  serviceName: nats
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: nats # has to match .spec.selector.matchLabels
+    spec:
+      containers:
+        - name: nats
+          image: nats:2.15.3-alpine
+          args: ["-js", "-sd", "/data", "-m", "8222"]
+          ports:
+            - containerPort: 4222
+            - containerPort: 8222
+          readinessProbe:
+            httpGet: { path: "/healthz?js-enabled-only=true", port: 8222 }
+          volumeMounts:
+            - name: data
+              mountPath: /data
+
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi
+---
+# https://kubernetes.io/docs/concepts/services-networking/service/
+apiVersion: v1
+kind: Service
+metadata:
+  name: nats
+  namespace: payments
+spec:
+  selector:
+    app: nats
+  type: ClusterIP
+  ports:
+    - port: 4222
+---
+# https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailpit
+  namespace: payments
+  labels:
+    app: mailpit
+spec:
+  selector:
+    matchLabels:
+      app: mailpit
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: mailpit
+      labels:
+        app: mailpit
+    spec:
+      containers:
+        - name: mailpit
+          image: axllent/mailpit:latest
+          ports:
+            - containerPort: 1025
+            - containerPort: 8025
+---
+# https://kubernetes.io/docs/concepts/services-networking/service/
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailpit
+  namespace: payments
+spec:
+  selector:
+    app: mailpit
+  ports:
+    - name: smtp
+      port: 1025
+    - name: web
+      port: 8025
+---
+# https://kubernetes.io/docs/concepts/services-networking/network-policies/
+# Postgres, Redis and NATS take connections only from our services' pods:
+# anything else in the cluster is turned away by the network itself.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: infra
+  namespace: payments
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app, operator: In, values: [postgres, redis, nats] }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/part-of: payments }

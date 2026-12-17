@@ -304,6 +304,43 @@ run = '''
 docker compose exec -T db psql -U payments -c "SELECT calls, round(mean_exec_time) AS mean_ms, left(regexp_replace(query, '\\s+', ' ', 'g'), 80) AS query FROM pg_stat_statements ORDER BY mean_exec_time DESC LIMIT 8"
 '''
 
+[tasks.images]
+description = "Build every service image and load it into the kind cluster: mise images [tag]"
+usage = '''
+arg "[tag]" help="Image tag, also baked into the binary as its version (a git describe by default)"
+'''
+run = '''
+set -e
+# The latest git tag names what we ship; with no tag, the commit's short sha.
+latest="$(git describe --tags --abbrev=0 2>/dev/null || git rev-parse --short HEAD)"
+git status --porcelain | grep -q . && latest="$latest-dirty"
+tag="${usage_tag:-$latest}"
+imgs=""
+for svc in gateway wallet auth transfer notification webhook; do
+  docker build -q --build-arg SERVICE="$svc" --build-arg VERSION="$tag" -t "payments/$svc:$tag" . || exit 1
+  imgs="$imgs payments/$svc:$tag"
+done
+kind load docker-image --name payments $imgs >/dev/null
+printf 'loaded into kind at tag %s\n' "$tag"
+'''
+
+[tasks.deploy]
+description = "Build and load every image, then install or upgrade the payments chart on kind: mise deploy [tag]"
+usage = '''
+arg "[tag]" help="Image tag to deploy (a git describe by default)"
+'''
+depends = ["images"]
+run = '''
+set -e
+# The latest git tag names what we ship; with no tag, the commit's short sha.
+latest="$(git describe --tags --abbrev=0 2>/dev/null || git rev-parse --short HEAD)"
+git status --porcelain | grep -q . && latest="$latest-dirty"
+tag="${usage_tag:-$latest}"
+helm upgrade --install payments deploy/helm/payments \
+  -f deploy/helm/payments/values-kind.yaml \
+  --set image.tag="$tag" --rollback-on-failure --wait --timeout 5m
+'''
+
 [tasks."dev:start:containers"]
 description = "Starts the development environment, rebuilding the service images from the current code"
 run = "docker compose --profile app up --build --wait -d"

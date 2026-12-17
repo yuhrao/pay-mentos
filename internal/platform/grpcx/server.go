@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"os"
+	"time"
 
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
@@ -15,6 +16,7 @@ import (
 	"google.golang.org/grpc/credentials"
 	grpchealth "google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/reflection"
 )
 
@@ -91,6 +93,14 @@ func NewServer(addr string, logger *slog.Logger, verifier *authn.Verifier, optio
 		grpc.Creds(s.creds),
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
 		grpc.ChainUnaryInterceptor(chain...),
+		// A client keeps its connections for as long as it can, and nothing
+		// makes it look for new servers until one closes. Closing each after
+		// thirty seconds or so gets new replicas their share of calls, and
+		// the grace lets calls in flight finish.
+		grpc.KeepaliveParams(keepalive.ServerParameters{
+			MaxConnectionAge:      30 * time.Second,
+			MaxConnectionAgeGrace: 10 * time.Second,
+		}),
 	}
 
 	s.server = grpc.NewServer(grpcServerOpts...)
