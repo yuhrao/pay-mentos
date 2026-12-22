@@ -194,7 +194,10 @@ func main() {
 		outbox.NewRelay(pool, js, logger).Run(relayCtx)
 	})
 
-	httpServer.Start()
+	if err := httpServer.Start(); err != nil {
+		logger.Error("http server", "err", err)
+		os.Exit(1)
+	}
 
 	// The internal port: the routes just above, over mTLS. Only what comes
 	// in through it gets past mtls.Allow, since here the peer is verified.

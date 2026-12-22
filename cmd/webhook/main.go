@@ -148,7 +148,10 @@ func main() {
 	var wg sync.WaitGroup
 	wg.Go(func() { worker.Run(workerCtx) })
 
-	httpServer.Start()
+	if err := httpServer.Start(); err != nil {
+		logger.Error("http server", "err", err)
+		os.Exit(1)
+	}
 
 	<-ctx.Done()
 	logger.Info("shutting down gracefully")

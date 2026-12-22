@@ -16,14 +16,18 @@ import (
 )
 
 //go:embed serviceConfig.json
-var serviceConfig string
+var _serviceConfig string
 
+// Client is a connection to the wallet service's gRPC API: its wallet and
+// hold services, over mTLS, closed with Close.
 type Client struct {
 	walletv1.WalletServiceClient
 	walletv1.HoldServiceClient
 	conn *grpc.ClientConn
 }
 
+// New dials the wallet service at target with creds, and fails calls that
+// take longer than the given timeout. The caller closes the client.
 func New(
 	target string,
 	creds credentials.TransportCredentials,
@@ -32,7 +36,7 @@ func New(
 ) (*Client, error) {
 	opts = append([]grpc.DialOption{
 		grpc.WithTransportCredentials(creds),
-		grpc.WithDefaultServiceConfig(serviceConfig),
+		grpc.WithDefaultServiceConfig(_serviceConfig),
 		grpc.WithChainUnaryInterceptor(grpcx.PropagateRequestID, deadline(timout)),
 		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
 	}, opts...)

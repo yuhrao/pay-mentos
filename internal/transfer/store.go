@@ -288,7 +288,7 @@ func (s *Store) Review(ctx context.Context, t Transfer, v Verdict) (Transfer, er
 		next, outcome, decision = Compensating, "rejected", "reject"
 		t.FailureReason = "review_rejected"
 	}
-	step := Step{"review", outcome, v.Note}
+	step := Step{Name: "review", Outcome: outcome, Detail: v.Note}
 	moved, err := s.advance(ctx, t, next, step, func(q *transferdb.Queries, tx pgx.Tx) error {
 		if err := q.InsertDecision(ctx, transferdb.InsertDecisionParams{
 			TransferID: t.ID,

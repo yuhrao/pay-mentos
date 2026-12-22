@@ -31,7 +31,7 @@ func (s Static) Rate(_ context.Context, from, to string) (Rate, error) {
 }
 
 //go:embed devrates.json
-var devrates []byte
+var _devrates []byte
 
 // DevRates are the development rates, from devrates.json, built into the
 // binary. They're made up: in production, env, they're an error.
@@ -41,7 +41,7 @@ func DevRates(env string) (Static, error) {
 	}
 
 	var s Static
-	if err := json.Unmarshal(devrates, &s); err != nil {
+	if err := json.Unmarshal(_devrates, &s); err != nil {
 		return nil, fmt.Errorf("devrates.json %w", err)
 	}
 

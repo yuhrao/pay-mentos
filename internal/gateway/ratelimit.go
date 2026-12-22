@@ -17,9 +17,9 @@ import (
 )
 
 //go:embed ratelimit.lua
-var tokenBucketLuaRawScript string
+var _tokenBucketLuaRawScript string
 
-var tokenBucketScript = redis.NewScript(tokenBucketLuaRawScript)
+var _tokenBucketScript = redis.NewScript(_tokenBucketLuaRawScript)
 
 // A Limiter allows each client limit requests per period. Its buckets live in
 // Redis, so every gateway instance shares them.
@@ -46,7 +46,7 @@ type Decision struct {
 }
 
 func (l *Limiter) Allow(ctx context.Context, key string) (Decision, error) {
-	res, err := tokenBucketScript.Run(ctx, l.rdb, []string{"ratelimit:" + key},
+	res, err := _tokenBucketScript.Run(ctx, l.rdb, []string{"ratelimit:" + key},
 		l.limit, l.period.Milliseconds()).Int64Slice()
 	if err != nil {
 		return Decision{}, fmt.Errorf("rate limit %s: %w", key, err)

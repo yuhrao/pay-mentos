@@ -23,7 +23,7 @@ const (
 
 	Tolerance = 5 * time.Minute
 
-	secretPrefix = "whsec_"
+	_secretPrefix = "whsec_"
 )
 
 var (
@@ -36,11 +36,11 @@ var (
 func NewSecret() string {
 	key := make([]byte, 32)
 	rand.Read(key)
-	return secretPrefix + base64.StdEncoding.EncodeToString(key)
+	return _secretPrefix + base64.StdEncoding.EncodeToString(key)
 }
 
 func mac(secret, id string, ts int64, body []byte) (string, error) {
-	key, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(secret, secretPrefix))
+	key, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(secret, _secretPrefix))
 	if err != nil {
 		return "", fmt.Errorf("signature: invalid secret: %w", err)
 	}

@@ -12,7 +12,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-const cacheTTL = time.Hour
+const _cacheTTL = time.Hour
 
 type cachedResponse struct {
 	Fingerprint []byte `json:"fingerprint"`
@@ -60,7 +60,7 @@ func (s *Store) remember(ctx context.Context, k Key, resp Response) {
 	}
 	data, err := json.Marshal(cachedResponse{Fingerprint: k.Fingerprint, Status: resp.Status, Body: resp.Body})
 	if err == nil {
-		err = s.cache.Set(ctx, cacheKey(k), data, cacheTTL).Err()
+		err = s.cache.Set(ctx, cacheKey(k), data, _cacheTTL).Err()
 	}
 	if err != nil {
 		slog.WarnContext(ctx, "idempotency cache unavailable, response not cached", "err", err)

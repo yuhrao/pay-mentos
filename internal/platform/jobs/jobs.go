@@ -14,7 +14,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 )
 
-var runs = promauto.NewCounterVec(prometheus.CounterOpts{
+var _runs = promauto.NewCounterVec(prometheus.CounterOpts{
 	Name: "job_runs_total",
 	Help: "Runs of scheduled jobs, by job, and whether they succees",
 }, []string{"job", "status"})
@@ -107,7 +107,7 @@ func (r *Runner) run(ctx context.Context, j Job, slot time.Time) {
 		r.logger.ErrorContext(ctx, "marshal a job run summary", "job", j.Name, "err", marshalErr)
 	}
 
-	runs.WithLabelValues(j.Name, status).Inc()
+	_runs.WithLabelValues(j.Name, status).Inc()
 
 	_, err = r.pool.Exec(
 		context.WithoutCancel(ctx),

@@ -12,7 +12,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 )
 
-var leading = promauto.NewGauge(prometheus.GaugeOpts{
+var _leading = promauto.NewGauge(prometheus.GaugeOpts{
 	Name: "jobs_leader",
 	Help: "1 while this replica leads, and run the jobs. Summed over replicas: 1.",
 })
@@ -63,8 +63,8 @@ func (e *Elector) campaign(ctx context.Context, lead func(ctx context.Context)) 
 	}
 
 	e.logger.Info("leading", "lock", e.lock)
-	leading.Set(1)
-	defer leading.Set(0)
+	_leading.Set(1)
+	defer _leading.Set(0)
 
 	ctx, cancel := context.WithCancel(ctx)
 	var wg sync.WaitGroup

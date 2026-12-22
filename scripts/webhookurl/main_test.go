@@ -13,7 +13,7 @@ import (
 func fakeTester(t *testing.T) {
 	t.Helper()
 	created := false
-	tester = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	_tester = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/bins":
 			created = true
@@ -24,7 +24,7 @@ func fakeTester(t *testing.T) {
 			w.WriteHeader(http.StatusNotFound)
 		}
 	})).URL
-	t.Cleanup(func() { tester = "http://localhost:8090" })
+	t.Cleanup(func() { _tester = "http://localhost:8090" })
 }
 
 func TestBinID(t *testing.T) {
@@ -35,7 +35,7 @@ func TestBinID(t *testing.T) {
 	if id, err := binID(); err != nil || id != "fresh" {
 		t.Fatalf("no file yet: %q, %v; want a new bin", id, err)
 	}
-	if b, err := os.ReadFile(idFile); err != nil || string(b) != "fresh" {
+	if b, err := os.ReadFile(_idFile); err != nil || string(b) != "fresh" {
 		t.Fatalf("file %q, %v; want the new bin's ID", b, err)
 	}
 	// The bin still there: the same URL, not a new one.
@@ -43,7 +43,7 @@ func TestBinID(t *testing.T) {
 		t.Fatalf("live bin in the file: %q, %v; want it reused", id, err)
 	}
 	// Lost with its volume: a new one replaces it in the file.
-	if err := os.WriteFile(idFile, []byte("gone"), 0o600); err != nil {
+	if err := os.WriteFile(_idFile, []byte("gone"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if id, err := binID(); err != nil || id != "fresh" {

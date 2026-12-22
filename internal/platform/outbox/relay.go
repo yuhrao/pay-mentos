@@ -22,7 +22,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-var tracer = otel.Tracer("github.com/yuhrao/paymentos/internal/platform/outbox")
+var _tracer = otel.Tracer("github.com/yuhrao/paymentos/internal/platform/outbox")
 
 // A Relay publishes the events in the outbox table to JetStream, oldest
 // first, and marks them published. That's two writes again, so a crash in
@@ -96,7 +96,7 @@ func (r *Relay) PublishBatch(ctx context.Context) (int, error) {
 // publish sends m to JetStream, in a span that continues the trace m was
 // written in, and passes that trace on in the message's headers.
 func (r *Relay) publish(ctx context.Context, m message) error {
-	ctx, span := tracer.Start(telemetry.Extract(ctx, m.TraceContext), "publish "+m.Subject,
+	ctx, span := _tracer.Start(telemetry.Extract(ctx, m.TraceContext), "publish "+m.Subject,
 		trace.WithSpanKind(trace.SpanKindProducer))
 	defer span.End()
 	msg := &nats.Msg{Subject: m.Subject, Data: m.Payload, Header: nats.Header{}}

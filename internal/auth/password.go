@@ -31,25 +31,25 @@ var DefaultParams = Params{
 }
 
 const (
-	saltLen = 16 // bytes
-	keyLen  = 16 // bytes
+	_saltLen = 16 // bytes
+	_keyLen  = 16 // bytes
 )
 
 var errMalformedHash = errors.New("malformed password hash")
 
-var hashSlots = make(chan struct{}, runtime.GOMAXPROCS(0))
+var _hashSlots = make(chan struct{}, runtime.GOMAXPROCS(0))
 
-var b64 = base64.RawStdEncoding
+var _b64 = base64.RawStdEncoding
 
 // HashPassword hashes password with argon2id and a new random salt. It
 // returns a PHC string, like $argon2id$v=19$m=65536,t=3,p=4$salt$hash, which
 // holds everything VerifyPassword needs.
 func HashPassword(ctx context.Context, password string) (string, error) {
-	salt := make([]byte, saltLen)
+	salt := make([]byte, _saltLen)
 	rand.Read(salt)
 
 	p := DefaultParams
-	key, err := derive(ctx, password, salt, p, keyLen)
+	key, err := derive(ctx, password, salt, p, _keyLen)
 	if err != nil {
 		return "", err
 	}
@@ -59,8 +59,8 @@ func HashPassword(ctx context.Context, password string) (string, error) {
 		p.Memory,
 		p.Time,
 		p.Threads,
-		b64.EncodeToString(salt),
-		b64.EncodeToString(key),
+		_b64.EncodeToString(salt),
+		_b64.EncodeToString(key),
 	)
 
 	return a2id, nil
@@ -82,15 +82,15 @@ func VerifyPassword(ctx context.Context, password, encoded string) (bool, error)
 	return subtle.ConstantTimeCompare(key, other) == 1, nil
 }
 
-func derive(ctx context.Context, password string, salt []byte, params Params, keyLen uint32) ([]byte, error) {
+func derive(ctx context.Context, password string, salt []byte, params Params, _keyLen uint32) ([]byte, error) {
 	select {
-	case hashSlots <- struct{}{}:
-		defer func() { <-hashSlots }()
+	case _hashSlots <- struct{}{}:
+		defer func() { <-_hashSlots }()
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
 
-	return argon2.IDKey([]byte(password), salt, params.Time, params.Memory, params.Threads, keyLen), nil
+	return argon2.IDKey([]byte(password), salt, params.Time, params.Memory, params.Threads, _keyLen), nil
 }
 
 func decodeHash(encoded string) (params Params, salt, key []byte, err error) {
@@ -108,12 +108,12 @@ func decodeHash(encoded string) (params Params, salt, key []byte, err error) {
 		return params, nil, nil, errMalformedHash
 	}
 
-	salt, err = b64.DecodeString(parts[4])
+	salt, err = _b64.DecodeString(parts[4])
 	if err != nil {
 		return params, nil, nil, errMalformedHash
 	}
 
-	key, err = b64.DecodeString(parts[5])
+	key, err = _b64.DecodeString(parts[5])
 	if err != nil {
 		return params, nil, nil, errMalformedHash
 	}

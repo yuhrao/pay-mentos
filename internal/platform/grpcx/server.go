@@ -1,13 +1,12 @@
 // Package grpcx runs our gRPC servers the same way everywhere: // interceptors, health checks and graceful shutdown.
-
 package grpcx
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
-	"os"
 	"time"
 
 	"github.com/yuhrao/paymentos/internal/platform/authn"
@@ -125,19 +124,23 @@ func (s *Server) Serve(lis net.Listener) {
 	}()
 }
 
-func (s *Server) Start() {
+// Start listens on the server's address and serves there until Stop. A
+// listen failure is returned; a serve failure is only logged, since the
+// listener is already up and the owner is the process that called Start.
+func (s *Server) Start() error {
 	lis, err := net.Listen("tcp", s.addr)
 	if err != nil {
-		s.logger.Error("grpc listen", "err", err)
-		os.Exit(1)
+		return fmt.Errorf("grpc listen %s: %w", s.addr, err)
 	}
+
 	go func() {
 		s.logger.Info("grpc server listening", "addr", lis.Addr().String())
 		if err := s.server.Serve(lis); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
 			s.logger.Error("grpc server failed", "err", err)
-			os.Exit(1)
 		}
 	}()
+
+	return nil
 }
 
 func (s *Server) Stop(ctx context.Context) {

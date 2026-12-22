@@ -244,8 +244,14 @@ func main() {
 	var leader sync.WaitGroup
 	leader.Go(func() { elector.Run(ctx, runner.Run) })
 
-	httpServer.Start()
-	grpcSrv.Start()
+	if err := httpServer.Start(); err != nil {
+		logger.Error("http server", "err", err)
+		os.Exit(1)
+	}
+	if err := grpcSrv.Start(); err != nil {
+		logger.Error("grpc server", "err", err)
+		os.Exit(1)
+	}
 
 	// The internal port: the routes just above, over mTLS. Only what comes
 	// in through it gets past mtls.Allow, since here the peer is verified.

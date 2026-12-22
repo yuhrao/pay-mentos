@@ -21,7 +21,7 @@ var (
 		"the service is unavailable, try again later")
 )
 
-var fromCode = map[codes.Code]struct {
+var _fromCode = map[codes.Code]struct {
 	status int
 	code   string
 }{
@@ -48,7 +48,7 @@ func fromRPC(err error) error {
 		return fmt.Errorf("%w: %s", errUpstreamDown, s.Message())
 	}
 
-	to, known := fromCode[s.Code()]
+	to, known := _fromCode[s.Code()]
 	if !known {
 		return fmt.Errorf("rpc: %s: %s", s.Code(), s.Message())
 	}

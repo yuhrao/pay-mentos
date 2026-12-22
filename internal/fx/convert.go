@@ -11,7 +11,7 @@ import (
 // exponents is how many digits each currency has after the decimal point, from
 // ISO 4217: a dollar is 100 cents, a yen has no minor unit, and a Kuwaiti dinar
 // is 1,000 fils.
-var exponents = map[string]int{
+var _exponents = map[string]int{
 	"EUR": 2,
 	"GBP": 2,
 	"JPY": 0,
@@ -58,8 +58,8 @@ func Cost(amount int64, from, to string, rate Rate) (int64, error) {
 // factor returns the fraction that turns minor units of from into minor units
 // of to: rate × 10^(to's exponent) ÷ 10^(RateDecimals + from's exponent).
 func factor(from, to string, rate Rate) (num, den *big.Int, err error) {
-	ef, ok := exponents[from]
-	et, ok2 := exponents[to]
+	ef, ok := _exponents[from]
+	et, ok2 := _exponents[to]
 	if !ok || !ok2 || rate <= 0 {
 		return nil, nil, fmt.Errorf("fx: can't convert %s to %s at %s", from, to, rate)
 	}
@@ -102,7 +102,7 @@ func Fee(amount, bps int64) int64 {
 // currency's own number of places: 1500 USD is 15.00, -5 USD is -0.05, 1500 JPY
 // is 1500, and 1500 KWD is 1.500. It works on the digits: floats never touch money.
 func Format(amount int64, currency string) (string, error) {
-	exp, ok := exponents[currency]
+	exp, ok := _exponents[currency]
 	if !ok {
 		return "", fmt.Errorf("fx: unknown currency %q", currency)
 	}

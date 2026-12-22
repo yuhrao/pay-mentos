@@ -71,6 +71,8 @@ func (env *Env) OneOf(key, def string, allowed ...string) string {
 	return value
 }
 
+// Parse reads key from env with parse, falling back to def when it is
+// unset; an invalid value is reported on env and def is returned.
 func Parse[T any](env *Env, key string, def T, parse func(string) (T, error)) T {
 	value, ok := env.get(key)
 	if !ok {

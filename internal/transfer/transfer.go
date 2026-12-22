@@ -41,6 +41,8 @@ func fromRow(r transferdb.Transfer) Transfer {
 	}
 }
 
+// NewTransfer is a request to start a transfer: who, between which wallets,
+// how much, and the idempotency key that makes it once-only.
 type NewTransfer = transferdb.CreateTransferParams
 
 var (

@@ -20,9 +20,9 @@ import (
 )
 
 const (
-	postgresImage = "postgres:18-alpine"
-	natsImage     = "nats:2.15.3-alpine"
-	redisImage    = "redis:8-alpine"
+	_postgresImage = "postgres:18-alpine"
+	_natsImage     = "nats:2.15.3-alpine"
+	_redisImage    = "redis:8-alpine"
 )
 
 // A Kit starts containers for one test package, and keeps track of them.
@@ -78,7 +78,7 @@ func (k *Kit) Postgres(service string) string {
 	scripts, _ := filepath.Glob(filepath.Join(moduleRoot(), "deploy", "postgres", "*.sql")) // sorted
 	c, err := postgres.Run(
 		k.ctx,
-		postgresImage,
+		_postgresImage,
 		postgres.WithUsername("payments"),
 		postgres.WithPassword("payments"),
 		postgres.WithOrderedInitScripts(scripts...),
@@ -108,7 +108,7 @@ func (k *Kit) NATS() string {
 	if k.err != nil {
 		return ""
 	}
-	c, err := nats.Run(k.ctx, natsImage)
+	c, err := nats.Run(k.ctx, _natsImage)
 
 	if !k.keep(c, err) {
 		return ""
@@ -123,7 +123,7 @@ func (k *Kit) Redis() string {
 	if k.err != nil {
 		return ""
 	}
-	c, err := redis.Run(k.ctx, redisImage)
+	c, err := redis.Run(k.ctx, _redisImage)
 
 	if !k.keep(c, err) {
 		return ""

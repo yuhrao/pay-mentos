@@ -32,7 +32,14 @@ func NewRiskScreener(
 	engine *risk.Engine, velocity *risk.Velocity, wallets walletv1.HoldServiceClient,
 	store *Store, rates fx.Provider, logger *slog.Logger,
 ) *RiskScreener {
-	return &RiskScreener{engine, velocity, wallets, store, rates, logger}
+	return &RiskScreener{
+		engine:   engine,
+		velocity: velocity,
+		wallets:  wallets,
+		store:    store,
+		rates:    rates,
+		logger:   logger,
+	}
 }
 
 func (s *RiskScreener) Screen(ctx context.Context, t Transfer) (risk.Assessment, error) {

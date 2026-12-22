@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	privatePath = "secrets/auth_ed25519.pem"
-	publicPath  = "secrets/auth_ed25519.pub.pem"
+	_privatePath = "secrets/auth_ed25519.pem"
+	_publicPath  = "secrets/auth_ed25519.pub.pem"
 )
 
 func main() {
@@ -30,13 +30,13 @@ func main() {
 	if err != nil {
 		fatal("marshal public key", err)
 	}
-	if err := os.WriteFile(privatePath, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: privDER}), 0o600); err != nil {
-		fatal("write "+privatePath, err)
+	if err := os.WriteFile(_privatePath, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: privDER}), 0o600); err != nil {
+		fatal("write "+_privatePath, err)
 	}
-	if err := os.WriteFile(publicPath, pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: pubDER}), 0o644); err != nil {
-		fatal("write "+publicPath, err)
+	if err := os.WriteFile(_publicPath, pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: pubDER}), 0o644); err != nil {
+		fatal("write "+_publicPath, err)
 	}
-	fmt.Printf("wrote %s and %s\n", privatePath, publicPath)
+	fmt.Printf("wrote %s and %s\n", _privatePath, _publicPath)
 }
 
 func fatal(what string, err error) {

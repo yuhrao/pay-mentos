@@ -12,7 +12,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-var tracer = otel.Tracer("github.com/yuhrao/pay-mentos/internal/platform/postgres")
+var _tracer = otel.Tracer("github.com/yuhrao/pay-mentos/internal/platform/postgres")
 
 type queryTracer struct{}
 
@@ -24,7 +24,7 @@ func (queryTracer) TraceQueryStart(
 	if !trace.SpanContextFromContext(ctx).IsValid() {
 		return ctx
 	}
-	ctx, _ = tracer.Start(
+	ctx, _ = _tracer.Start(
 		ctx,
 		spanName(d.SQL),
 		trace.WithSpanKind(trace.SpanKindClient),

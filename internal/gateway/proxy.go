@@ -15,7 +15,7 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
-var buffers httputil.BufferPool = &bufferPool{sync.Pool{New: func() any {
+var _buffers httputil.BufferPool = &bufferPool{sync.Pool{New: func() any {
 	b := make([]byte, 32<<10)
 	return &b
 }}}
@@ -55,7 +55,7 @@ func newProxy(target *url.URL) *httputil.ReverseProxy {
 			return nil
 		},
 		ErrorHandler: proxyErrorHandler,
-		BufferPool:   buffers,
+		BufferPool:   _buffers,
 	}
 }
 

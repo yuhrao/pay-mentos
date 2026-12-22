@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-const maxBodyBytes = 1 << 20 // 1MiB
+const _maxBodyBytes = 1 << 20 // 1MiB
 
 // WriteJSON sends v as JSON with the given status. It encodes v before writing
 // anything, so an encoding bug becomes a clean 500 instead of half a response.
@@ -34,7 +34,7 @@ func writeBody(w http.ResponseWriter, status int, body []byte) {
 // JSON value, at most 1 MiB, and no fields that dst doesn't have. Problems
 // come back as errors that Error turns into a 400 or a 413.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, _maxBodyBytes))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {
 		return decodeError(err)
@@ -67,7 +67,7 @@ func badRequest(msg string) error {
 // NewError returns an error that Error sends with exactly this status and
 // code. It's for problems with the request itself, like a missing header.
 func NewError(status int, code, msg string) error {
-	return &requestError{status, code, msg}
+	return &requestError{status: status, code: code, msg: msg}
 }
 
 func decodeError(err error) error {
@@ -88,7 +88,11 @@ func decodeError(err error) error {
 		return badRequest(strings.TrimPrefix(err.Error(), "json: "))
 	case errors.As(err, &sizeErr):
 		msg := fmt.Sprintf("body must be at most %d bytes", sizeErr.Limit)
-		return &requestError{http.StatusRequestEntityTooLarge, "body_too_large", msg}
+		return &requestError{
+			status: http.StatusRequestEntityTooLarge,
+			code:   "body_too_large",
+			msg:    msg,
+		}
 	default:
 		return badRequest("invalid JSON body")
 	}

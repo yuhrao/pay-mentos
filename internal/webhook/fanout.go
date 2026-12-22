@@ -20,7 +20,7 @@ import (
 )
 
 var (
-	tracer         = otel.Tracer("github.com/yuhrao/paymentos/internal/webhook")
+	_tracer        = otel.Tracer("github.com/yuhrao/paymentos/internal/webhook")
 	errUndecodable error
 )
 
@@ -75,7 +75,7 @@ func (f *FanOut) Consume(ctx context.Context, js jetstream.JetStream) (jetstream
 func (f *FanOut) handle(msg jetstream.Msg) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	ctx, span := tracer.Start(telemetry.Extract(
+	ctx, span := _tracer.Start(telemetry.Extract(
 		ctx,
 		natsx.HeaderCarrier{Header: msg.Headers()}),
 		"fan out "+msg.Subject(),

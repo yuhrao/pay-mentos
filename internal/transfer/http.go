@@ -67,7 +67,7 @@ func (h *Handler) review(approve bool) httpx.HandlerFunc {
 			return err
 		}
 		reviewer, _ := authn.UserID(r.Context())
-		t, err = h.store.Review(r.Context(), t, Verdict{approve, reviewer.String(), req.Note})
+		t, err = h.store.Review(r.Context(), t, Verdict{Approve: approve, Reviewer: reviewer.String(), Note: req.Note})
 		if err != nil {
 			return err
 		}
@@ -77,7 +77,7 @@ func (h *Handler) review(approve bool) httpx.HandlerFunc {
 	}
 }
 
-var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
+var _currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
 
 // MaxAmount is the most one transfer can move, in minor units: the wallet's
 // limit, a million dollars. Checked here, such a transfer fails at once, with
@@ -118,7 +118,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) error {
 	case req.Amount > MaxAmount:
 		v.Add("amount", fmt.Sprintf("must be at most %d", MaxAmount))
 	}
-	if !currencyCode.MatchString(req.Currency) {
+	if !_currencyCode.MatchString(req.Currency) {
 		v.Add("currency", "must be a three-letter ISO 4217 code, like USD")
 	}
 	if err := v.Err(); err != nil {

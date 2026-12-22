@@ -1,14 +1,14 @@
 // Package httpx is our HTTP toolkit: JSON responses, middleware, request
 // IDs and errors mapped to status codes.
-
 package httpx
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
-	"os"
 	"time"
 )
 
@@ -95,14 +95,23 @@ func (srv *HTTPServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	srv.server.Handler.ServeHTTP(w, r)
 }
 
-func (srv *HTTPServer) Start() {
+// Start listens on the server's address and serves there until Stop. A
+// listen failure is returned; a serve failure is only logged, since the
+// listener is already up and the owner is the process that called Start.
+func (srv *HTTPServer) Start() error {
+	lis, err := net.Listen("tcp", srv.server.Addr)
+	if err != nil {
+		return fmt.Errorf("http listen %s: %w", srv.server.Addr, err)
+	}
+
 	go func() {
 		srv.logger.Info("HTTP server listening", "addr", srv.server.Addr)
-		if err := srv.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := srv.server.Serve(lis); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			srv.logger.Error("server failed", "err", err)
-			os.Exit(1)
 		}
 	}()
+
+	return nil
 }
 
 func (srv *HTTPServer) Stop(ctx context.Context) {

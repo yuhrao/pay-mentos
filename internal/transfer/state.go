@@ -15,7 +15,7 @@ const (
 	Reversed     State = "reversed"
 )
 
-var transitions = map[State][]State{
+var _transitions = map[State][]State{
 	Pending:      {FundsHeld, InReview, Failed},
 	InReview:     {FundsHeld, Compensating},
 	FundsHeld:    {Completed, Compensating},
@@ -23,9 +23,9 @@ var transitions = map[State][]State{
 }
 
 func (s State) CanBecome(next State) bool {
-	return slices.Contains(transitions[s], next)
+	return slices.Contains(_transitions[s], next)
 }
 
 func (s State) Final() bool {
-	return len(transitions[s]) == 0
+	return len(_transitions[s]) == 0
 }

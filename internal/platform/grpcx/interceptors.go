@@ -13,7 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-const requestIDKey = "x-request-id"
+const _requestIDKey = "x-request-id"
 
 // RequestID gives every RPC a request ID: the one the caller sent, if it's
 // valid, or a new one. Like httpx.RequestID, it puts the ID in the context,
@@ -26,12 +26,12 @@ func RequestID(
 ) (any, error) {
 	var sent string
 
-	if v := metadata.ValueFromIncomingContext(ctx, requestIDKey); len(v) > 0 {
+	if v := metadata.ValueFromIncomingContext(ctx, _requestIDKey); len(v) > 0 {
 		sent = v[0]
 	}
 
 	ctx, requestID := httpx.WithRequestID(ctx, sent)
-	_ = grpc.SetHeader(ctx, metadata.Pairs(requestIDKey, requestID))
+	_ = grpc.SetHeader(ctx, metadata.Pairs(_requestIDKey, requestID))
 
 	// Log logs one line per RPC when it completes: the method, the status code
 	// and the duration. Server faults are logged as errors.
@@ -114,7 +114,7 @@ func PropagateRequestID(ctx context.Context, method string, req, reply any,
 	cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption,
 ) error {
 	if rid := httpx.RequestIDFrom(ctx); rid != "" {
-		ctx = metadata.AppendToOutgoingContext(ctx, requestIDKey, rid)
+		ctx = metadata.AppendToOutgoingContext(ctx, _requestIDKey, rid)
 	}
 
 	return invoker(ctx, method, req, reply, cc, opts...)

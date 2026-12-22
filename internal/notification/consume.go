@@ -20,12 +20,12 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-var tracer = otel.Tracer("github.com/yuhrao/paymentos/internal/notification")
+var _tracer = otel.Tracer("github.com/yuhrao/paymentos/internal/notification")
 
-const ackWait = 30 * time.Second
+const _ackWait = 30 * time.Second
 
 // deadLetters should stay at zero. When it moves, someone should look.
-var deadLetters = promauto.NewCounter(prometheus.CounterOpts{
+var _deadLetters = promauto.NewCounter(prometheus.CounterOpts{
 	Name: "notification_dead_letters_total",
 	Help: "Messages we gave up on, and wrote to the dead letters table.",
 })
@@ -40,15 +40,15 @@ func (n *Notifier) Consume(
 		return nil, err
 	}
 	consumer, err := js.CreateOrUpdateConsumer(ctx, stream, jetstream.ConsumerConfig{
-			Durable:        "notification",
-			Description:    "tells users what happened to their money",
-			FilterSubjects: subjects,
-			DeliverPolicy:  jetstream.DeliverNewPolicy,
-			AckPolicy:      jetstream.AckExplicitPolicy,
-			AckWait:        ackWait,
-			MaxDeliver:     n.MaxAttempts,
-			MaxAckPending:  100,
-		})
+		Durable:        "notification",
+		Description:    "tells users what happened to their money",
+		FilterSubjects: subjects,
+		DeliverPolicy:  jetstream.DeliverNewPolicy,
+		AckPolicy:      jetstream.AckExplicitPolicy,
+		AckWait:        _ackWait,
+		MaxDeliver:     n.MaxAttempts,
+		MaxAckPending:  100,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("consumer on %s: %w", stream, err)
 	}
@@ -64,7 +64,7 @@ func (n *Notifier) handle(msg jetstream.Msg) {
 		n.logger.Error("not a jetstream message", "subject", msg.Subject(), "err", err)
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), ackWait/2)
+	ctx, cancel := context.WithTimeout(context.Background(), _ackWait/2)
 	defer cancel()
 	ctx = logging.With(ctx,
 		slog.String("stream", meta.Stream),
@@ -73,7 +73,7 @@ func (n *Notifier) handle(msg jetstream.Msg) {
 	)
 	// The trace goes on from the relay that published it: every delivery is
 	// a span of its own, so retries show up in the trace too.
-	ctx, span := tracer.Start(telemetry.Extract(ctx, natsx.HeaderCarrier{Header: msg.Headers()}),
+	ctx, span := _tracer.Start(telemetry.Extract(ctx, natsx.HeaderCarrier{Header: msg.Headers()}),
 		"process "+msg.Subject(), trace.WithSpanKind(trace.SpanKindConsumer))
 	defer span.End()
 
@@ -111,7 +111,7 @@ func (n *Notifier) deadletter(ctx context.Context, msg jetstream.Msg, cause erro
 		_ = msg.Nak()
 		return
 	}
-	deadLetters.Inc()
+	_deadLetters.Inc()
 	// The letter is on disk, so the message is done: without the ack it
 	// would haunt the ack-pending window and stall the consumer.
 	_ = msg.Ack()

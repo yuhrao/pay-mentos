@@ -14,7 +14,7 @@ import (
 const RateDecimals = 10
 
 // one is 1, as a Rate: 10 to the power of RateDecimals.
-const one = 10_000_000_000
+const _one = 10_000_000_000
 
 // A Rate is how many units of one currency buy one unit of another, as an
 // exact decimal: a whole number of ten-billionths. 0.9215 is 9_215_000_000.
@@ -40,7 +40,7 @@ func ParseRate(s string) (Rate, error) {
 
 // String writes r as a decimal, without trailing zeros: 0.9215.
 func (r Rate) String() string {
-	s := fmt.Sprintf("%d.%0*d", r/one, RateDecimals, r%one)
+	s := fmt.Sprintf("%d.%0*d", r/_one, RateDecimals, r%_one)
 
 	return strings.TrimSuffix(strings.TrimRight(s, "0"), ".")
 }

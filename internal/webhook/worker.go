@@ -30,7 +30,7 @@ var Schedule = []time.Duration{
 	10 * time.Hour,
 }
 
-var attempts = promauto.NewCounterVec(
+var _attempts = promauto.NewCounterVec(
 	prometheus.CounterOpts{
 		Name: "webhook_attempts_total",
 		Help: "Webhook delivery attempts, by what happened next: succeeded, pending or failed",
@@ -38,7 +38,7 @@ var attempts = promauto.NewCounterVec(
 	[]string{"state"},
 )
 
-const batchSize = 20
+const _batchSize = 20
 
 // A Worker sends due deliveries, and writes down how each attempt went.
 type Worker struct {
@@ -83,7 +83,7 @@ func (w *Worker) Run(ctx context.Context) {
 		if err != nil && ctx.Err() == nil {
 			w.logger.Warn("deliver webhooks", "err", err)
 		}
-		if n == batchSize {
+		if n == _batchSize {
 			continue
 		}
 		select {
@@ -96,7 +96,7 @@ func (w *Worker) Run(ctx context.Context) {
 }
 
 func (w *Worker) DeliverDue(ctx context.Context) (int, error) {
-	due, err := w.q.ClaimDue(ctx, batchSize)
+	due, err := w.q.ClaimDue(ctx, _batchSize)
 	if err != nil {
 		return 0, fmt.Errorf("claim deliveries: %w", err)
 	}
@@ -135,18 +135,18 @@ func (w *Worker) deliver(ctx context.Context, d webhookdb.ClaimDueRow) {
 		log.Info("webhook delivered", "ms", attempt.LastResponseMs)
 	}
 
-	attempts.WithLabelValues(attempt.State).Inc()
+	_attempts.WithLabelValues(attempt.State).Inc()
 
 	if err := w.q.RecordAttempt(ctx, attempt); err != nil {
 		log.Error("record attempt", "err", err)
 	}
 }
 
-func (w *Worker) retry(attempts int) (string, float64) {
-	if attempts > len(w.Schedule) {
+func (w *Worker) retry(_attempts int) (string, float64) {
+	if _attempts > len(w.Schedule) {
 		return "failed", 0
 	}
-	wait := w.Schedule[attempts-1]
+	wait := w.Schedule[_attempts-1]
 	wait += rand.N(wait/10 + 1)
 
 	return "pending", wait.Round(time.Millisecond).Seconds()

@@ -58,12 +58,12 @@ func cell(s string) string {
 	return s
 }
 
-const statementsPageSize = 500
+const _statementsPageSize = 500
 
 func (s *Store) Statement(ctx context.Context, acc Account, since, until time.Time) iter.Seq2[StatementLine, error] {
 	return func(yield func(StatementLine, error) bool) {
 		fail := func(err error) { yield(StatementLine{}, fmt.Errorf("statement: %w", err)) }
-		tx, err := s.reports.BeginTx(ctx, snapshot)
+		tx, err := s.reports.BeginTx(ctx, _snapshot)
 		if err != nil {
 			fail(err)
 			return
@@ -85,7 +85,7 @@ func (s *Store) Statement(ctx context.Context, acc Account, since, until time.Ti
 			AccountID: acc.ID,
 			AfterAt:   since,
 			Until:     until,
-			PageSize:  statementsPageSize,
+			PageSize:  _statementsPageSize,
 		}
 
 		for {
@@ -101,13 +101,20 @@ func (s *Store) Statement(ctx context.Context, acc Account, since, until time.Ti
 					amount = -amount
 				}
 				balance += amount
-				line := StatementLine{e.CreatedAt, e.TransactionID, e.Description, amount, balance, acc.Currency}
+				line := StatementLine{
+					PostedAt:      e.CreatedAt,
+					TransactionID: e.TransactionID,
+					Description:   e.Description,
+					Amount:        amount,
+					Balance:       balance,
+					Currency:      acc.Currency,
+				}
 				if !yield(line, nil) {
 					return
 				}
 				page.AfterAt, page.AfterID = e.CreatedAt, e.ID // the next page starts after this entry
 			}
-			if len(entries) < statementsPageSize {
+			if len(entries) < _statementsPageSize {
 				return
 			}
 		}

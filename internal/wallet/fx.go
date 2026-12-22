@@ -19,6 +19,8 @@ const (
 	FXFeesAccount = "fx_fees"
 )
 
+// FXQuote is a priced conversion as the store returns it: the amounts
+// either side, the fee and the rate.
 type FXQuote = walletdb.FxQuote
 
 var (

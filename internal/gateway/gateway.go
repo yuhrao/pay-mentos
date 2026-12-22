@@ -32,10 +32,10 @@ type Config struct {
 }
 
 const (
-	authTimeout     = 5 * time.Second
-	walletTimeout   = 3 * time.Second
-	transferTimeout = 3 * time.Second
-	webhookTimeout  = 3 * time.Second
+	_authTimeout     = 5 * time.Second
+	_walletTimeout   = 3 * time.Second
+	_transferTimeout = 3 * time.Second
+	_webhookTimeout  = 3 * time.Second
 )
 
 // New returns the gateway's handler.
@@ -60,25 +60,25 @@ func New(cfg Config) http.Handler {
 	)
 
 	auth := newProxy(cfg.AuthURL)
-	mux.Handle("POST /v1/auth/register", publicMiddleware(authTimeout, auth))
-	mux.Handle("POST /v1/auth/login", publicMiddleware(authTimeout, auth))
-	mux.Handle("POST /v1/auth/refresh", publicMiddleware(authTimeout, auth))
-	mux.Handle("/v1/auth/", privateMiddleware(authTimeout, auth))
+	mux.Handle("POST /v1/auth/register", publicMiddleware(_authTimeout, auth))
+	mux.Handle("POST /v1/auth/login", publicMiddleware(_authTimeout, auth))
+	mux.Handle("POST /v1/auth/refresh", publicMiddleware(_authTimeout, auth))
+	mux.Handle("/v1/auth/", privateMiddleware(_authTimeout, auth))
 
 	wallet := &walletAPI{client: cfg.Wallet}
-	mux.Handle("POST /v1/wallets", privateMiddleware(walletTimeout, rpc(wallet.create)))
-	mux.Handle("GET /v1/wallets/{id}", privateMiddleware(walletTimeout, rpc(wallet.get)))
-	mux.Handle("GET /v1/wallets/{id}/balance", privateMiddleware(walletTimeout, rpc(wallet.balance)))
-	mux.Handle("POST /v1/wallets/{id}/deposits", privateMiddleware(walletTimeout, rpc(wallet.deposit)))
+	mux.Handle("POST /v1/wallets", privateMiddleware(_walletTimeout, rpc(wallet.create)))
+	mux.Handle("GET /v1/wallets/{id}", privateMiddleware(_walletTimeout, rpc(wallet.get)))
+	mux.Handle("GET /v1/wallets/{id}/balance", privateMiddleware(_walletTimeout, rpc(wallet.balance)))
+	mux.Handle("POST /v1/wallets/{id}/deposits", privateMiddleware(_walletTimeout, rpc(wallet.deposit)))
 	// Quotes and conversions: only our users call them, so they stay REST.
-	mux.Handle("/v1/fx/", privateMiddleware(walletTimeout, newProxy(cfg.WalletAPI)))
+	mux.Handle("/v1/fx/", privateMiddleware(_walletTimeout, newProxy(cfg.WalletAPI)))
 	// Transfers are sagas now: the transfer service runs them.
 	transfers := newProxy(cfg.Transfers)
-	mux.Handle("POST /v1/transfers", privateMiddleware(transferTimeout, transfers))
-	mux.Handle("GET /v1/transfers/{id}", privateMiddleware(transferTimeout, transfers))
+	mux.Handle("POST /v1/transfers", privateMiddleware(_transferTimeout, transfers))
+	mux.Handle("GET /v1/transfers/{id}", privateMiddleware(_transferTimeout, transfers))
 
 	// Webhook endpoints and their deliveries: the webhook service checks the rest.
-	mux.Handle("/v1/webhooks/", privateMiddleware(webhookTimeout, newProxy(cfg.Webhooks)))
+	mux.Handle("/v1/webhooks/", privateMiddleware(_webhookTimeout, newProxy(cfg.Webhooks)))
 
 	return mux
 }

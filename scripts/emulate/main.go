@@ -28,29 +28,29 @@ import (
 
 // The gateway the docker compose services expose: every request goes through
 // it, as a real user's would.
-var gateway = "http://localhost:8080"
+var _gateway = "http://localhost:8080"
 
 // Where Webhook Tester catches our webhooks, and the file mise run
 // dev:webhook-url keeps its bin ID in: the same URL for every run.
 const (
-	hookURLPrefix = "http://webhook-tester:8080/hook/"
-	hookIDFile    = ".webhook-tester-id"
+	_hookURLPrefix = "http://webhook-tester:8080/hook/"
+	_hookIDFile    = ".webhook-tester-id"
 
-	currency = "USD"
-	password = "emulated-user-password"
+	_currency = "USD"
+	_password = "emulated-user-password"
 )
 
 var (
-	setupWorkers  = 50               // sign-ups at a time: each hashes a password
-	refreshAhead  = 30 * time.Second // refresh an access token this long before it expires
-	tick          = time.Second      // each user acts somewhere within tick to 2*tick
-	progressEvery = 15 * time.Second
+	_setupWorkers  = 50               // sign-ups at a time: each hashes a password
+	_refreshAhead  = 30 * time.Second // refresh an access token this long before it expires
+	_tick          = time.Second      // each user acts somewhere within tick to 2*tick
+	_progressEvery = 15 * time.Second
 )
 
 var errRateLimited = errors.New("rate limited")
 
 // hookURL: every emulated user registers it, for every event.
-var hookURL string
+var _hookURL string
 
 type api struct {
 	client *http.Client
@@ -77,7 +77,7 @@ func (a *api) call(ctx context.Context, method, path string, body any, headers m
 		}
 		payload = bytes.NewReader(buf)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, gateway+path, payload)
+	req, err := http.NewRequestWithContext(ctx, method, _gateway+path, payload)
 	if err != nil {
 		return err
 	}
@@ -149,10 +149,10 @@ func (a *api) totals() (ok, failed, rateLimited int) {
 }
 
 type user struct {
-	email, password string
-	token, refresh  string
-	expiresAt       time.Time
-	wallet          string // the ID of its wallet
+	email, _password string
+	token, refresh   string
+	expiresAt        time.Time
+	wallet           string // the ID of its wallet
 }
 
 type tokens struct {
@@ -167,7 +167,7 @@ type credentials struct {
 }
 
 func (u *user) signUp(ctx context.Context, a *api, wallets *registry) error {
-	if err := a.callPublic(ctx, "/v1/auth/register", credentials{u.email, u.password}, nil); err != nil {
+	if err := a.callPublic(ctx, "/v1/auth/register", credentials{u.email, u._password}, nil); err != nil {
 		return err
 	}
 	if err := u.signIn(ctx, a); err != nil {
@@ -176,19 +176,19 @@ func (u *user) signUp(ctx context.Context, a *api, wallets *registry) error {
 	var w struct {
 		ID string `json:"id"`
 	}
-	err := a.call(ctx, http.MethodPost, "/v1/wallets", map[string]string{"currency": currency}, u.headers(false), &w)
+	err := a.call(ctx, http.MethodPost, "/v1/wallets", map[string]string{"currency": _currency}, u.headers(false), &w)
 	if err != nil {
 		return err
 	}
 	u.wallet = w.ID
 	wallets.add(w.ID)
 	return a.call(ctx, http.MethodPost, "/v1/webhooks/endpoints",
-		map[string]any{"url": hookURL, "event_types": webhook.EventTypes}, u.headers(false), nil)
+		map[string]any{"url": _hookURL, "event_types": webhook.EventTypes}, u.headers(false), nil)
 }
 
 func (u *user) signIn(ctx context.Context, a *api) error {
 	var t tokens
-	if err := a.callPublic(ctx, "/v1/auth/login", credentials{u.email, u.password}, &t); err != nil {
+	if err := a.callPublic(ctx, "/v1/auth/login", credentials{u.email, u._password}, &t); err != nil {
 		return err
 	}
 	u.keepTokens(t)
@@ -202,7 +202,7 @@ func (u *user) keepTokens(t tokens) {
 
 // keepSignedIn swaps the access token for a new one before it expires.
 func (u *user) keepSignedIn(ctx context.Context, a *api) {
-	if time.Now().Before(u.expiresAt.Add(-refreshAhead)) {
+	if time.Now().Before(u.expiresAt.Add(-_refreshAhead)) {
 		return
 	}
 	var t tokens
@@ -227,14 +227,14 @@ func (u *user) headers(idempotent bool) map[string]string {
 
 // loop is what a person does: now and then, for as long as the app runs.
 func (u *user) loop(ctx context.Context, a *api, wallets *registry) {
-	for sleep(ctx, tick+rand.N(2*tick)) {
+	for sleep(ctx, _tick+rand.N(2*_tick)) {
 		u.keepSignedIn(ctx, a)
 		switch r := rand.IntN(10); {
 		case r < 6: // mostly checking the balance
 			_ = a.call(ctx, http.MethodGet, "/v1/wallets/"+u.wallet+"/balance", nil, u.headers(false), nil)
 		case r < 8: // topping up now and then keeps the money moving
 			_ = a.call(ctx, http.MethodPost, "/v1/wallets/"+u.wallet+"/deposits",
-				map[string]any{"amount": 1000 + rand.IntN(49_000), "currency": currency}, u.headers(true), nil)
+				map[string]any{"amount": 1000 + rand.IntN(49_000), "currency": _currency}, u.headers(true), nil)
 		default:
 			u.transfer(ctx, a, wallets)
 		}
@@ -251,7 +251,7 @@ func (u *user) transfer(ctx context.Context, a *api, wallets *registry) {
 		ID string `json:"id"`
 	}
 	err := a.call(ctx, http.MethodPost, "/v1/transfers",
-		map[string]any{"from": u.wallet, "to": to, "amount": 50 + rand.IntN(4_951), "currency": currency},
+		map[string]any{"from": u.wallet, "to": to, "amount": 50 + rand.IntN(4_951), "currency": _currency},
 		u.headers(true), &t)
 	if err != nil || t.ID == "" {
 		return
@@ -309,29 +309,29 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	id, err := os.ReadFile(hookIDFile)
+	id, err := os.ReadFile(_hookIDFile)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "no", hookIDFile+": mise dev start creates it")
+		fmt.Fprintln(os.Stderr, "no", _hookIDFile+": mise dev start creates it")
 		os.Exit(1)
 	}
-	hookURL = hookURLPrefix + strings.TrimSpace(string(id))
+	_hookURL = _hookURLPrefix + strings.TrimSpace(string(id))
 
 	log := slog.Default()
-	log.Info("emulating users", "count", users, "gateway", gateway, "webhooks", hookURL)
+	log.Info("emulating users", "count", users, "gateway", _gateway, "webhooks", _hookURL)
 
 	// Thousands of users share one client: keep enough connections open.
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.MaxIdleConnsPerHost = 100
 	a := &api{client: &http.Client{Transport: transport, Timeout: 10 * time.Second}, retryAfter: time.Second}
 	wallets := &registry{}
-	setup := make(chan struct{}, setupWorkers)
+	setup := make(chan struct{}, _setupWorkers)
 	var active atomic.Int64
 	var wg sync.WaitGroup
 	runID := time.Now().UnixNano() // keeps emails unique across runs
 
 	for i := range users {
 		wg.Go(func() {
-			u := &user{email: fmt.Sprintf("emulate-%d-%d@example.com", runID, i), password: password}
+			u := &user{email: fmt.Sprintf("emulate-%d-%d@example.com", runID, i), _password: _password}
 			setup <- struct{}{}
 			err := u.signUp(ctx, a, wallets)
 			<-setup
@@ -351,7 +351,7 @@ func main() {
 	go func() {
 		defer close(progressDone)
 		last, lastAt := 0, time.Now()
-		t := time.NewTicker(progressEvery)
+		t := time.NewTicker(_progressEvery)
 		defer t.Stop()
 		for {
 			select {

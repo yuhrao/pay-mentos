@@ -54,8 +54,8 @@ func fakeGateway(t *testing.T, limited *atomic.Bool) (*httptest.Server, func() [
 		}
 	}))
 	t.Cleanup(srv.Close)
-	gateway = srv.URL
-	t.Cleanup(func() { gateway = "http://localhost:8080" })
+	_gateway = srv.URL
+	t.Cleanup(func() { _gateway = "http://localhost:8080" })
 	return srv, func() []string {
 		mu.Lock()
 		defer mu.Unlock()
@@ -82,9 +82,9 @@ func fastTicks(t *testing.T) (context.Context, context.CancelFunc) {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	old := tick
-	tick = time.Millisecond
-	t.Cleanup(func() { tick = old })
+	old := _tick
+	_tick = time.Millisecond
+	t.Cleanup(func() { _tick = old })
 	return ctx, cancel
 }
 
@@ -102,13 +102,13 @@ func TestUserUsesTheAppUntilStopped(t *testing.T) {
 	_, seen := fakeGateway(t, &atomic.Bool{})
 	ctx, cancel := fastTicks(t)
 	wallets := &registry{}
-	hookURL = "http://webhook-tester:8080/hook/test"
-	t.Cleanup(func() { hookURL = "" })
+	_hookURL = "http://webhook-tester:8080/hook/test"
+	t.Cleanup(func() { _hookURL = "" })
 
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		u := &user{email: "a@example.com", password: password}
+		u := &user{email: "a@example.com", _password: _password}
 		if err := u.signUp(ctx, &api{client: http.DefaultClient}, wallets); err != nil {
 			t.Error(err)
 			return
@@ -135,7 +135,7 @@ func TestUserRefreshesAnExpiringToken(t *testing.T) {
 	a := &api{client: http.DefaultClient, retryAfter: time.Second}
 
 	// The token expired: the loop must swap it with a refresh, not a login.
-	u := &user{email: "a@example.com", password: password, token: "stale", refresh: "refresh", wallet: uuid.New().String()}
+	u := &user{email: "a@example.com", _password: _password, token: "stale", refresh: "refresh", wallet: uuid.New().String()}
 	done := make(chan struct{})
 	limited.Store(true) // and wait out the rate limit instead of giving up
 	go func() {

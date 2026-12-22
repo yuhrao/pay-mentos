@@ -11,9 +11,9 @@ import (
 )
 
 //go:embed velocity.lua
-var velocityLuaRawScript string
+var _velocityLuaRawScript string
 
-var velocityScript = redis.NewScript(velocityLuaRawScript)
+var _velocityScript = redis.NewScript(_velocityLuaRawScript)
 
 // Recent is a user's recent transfers.
 type Recent struct {
@@ -41,7 +41,7 @@ func NewVelocity(rdb *redis.Client, countWindow, amountWindow time.Duration) *Ve
 func (v *Velocity) Record(ctx context.Context, userID, id uuid.UUID, amount int64) (Recent, error) {
 	key := "risk:velocity:" + userID.String()
 	member := fmt.Sprintf("%s:%d", id, amount)
-	res, err := velocityScript.Run(
+	res, err := _velocityScript.Run(
 		ctx,
 		v.rdb,
 		[]string{key},

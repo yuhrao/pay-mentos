@@ -15,7 +15,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-var saga = map[State]struct {
+var _saga = map[State]struct {
 	name           string
 	run            func(Wallet, context.Context, Transfer) error
 	next, rejected State
@@ -99,8 +99,8 @@ func (o *Orchestrator) RunOnce(ctx context.Context) (int, error) {
 }
 
 func (o *Orchestrator) step(ctx context.Context, t Transfer) {
-	s := saga[t.State]
-	ctx, span := tracer.Start(telemetry.Extract(ctx, t.traceContext), "saga "+s.name,
+	s := _saga[t.State]
+	ctx, span := _tracer.Start(telemetry.Extract(ctx, t.traceContext), "saga "+s.name,
 		trace.WithAttributes(attribute.String("transfer.id", t.ID.String())))
 	defer span.End()
 	log := o.logger.With("transfer", t.ID, "step", s.name)
@@ -113,14 +113,14 @@ func (o *Orchestrator) step(ctx context.Context, t Transfer) {
 	var rejection *Rejection
 	switch {
 	case err == nil:
-		t, err = o.store.Advance(ctx, t, next, Step{s.name, "succeeded", ""})
+		t, err = o.store.Advance(ctx, t, next, Step{Name: s.name, Outcome: "succeeded"})
 		if err == nil {
 			log.InfoContext(ctx, "step succeeded", "state", t.State)
 			finished(t)
 		}
 	case errors.As(err, &rejection) && s.rejected != "":
 		t.FailureReason = rejection.Reason
-		t, err = o.store.Advance(ctx, t, s.rejected, Step{s.name, "rejected", rejection.Reason})
+		t, err = o.store.Advance(ctx, t, s.rejected, Step{Name: s.name, Outcome: "rejected", Detail: rejection.Reason})
 		if err != nil {
 			log.WarnContext(ctx, "step rejected", "reason", t.FailureReason, "state", t.State)
 		} else {
@@ -130,8 +130,8 @@ func (o *Orchestrator) step(ctx context.Context, t Transfer) {
 		delay := o.backoff(t.attempts)
 		log.WarnContext(ctx, "step failed, retrying", "attempt", t.attempts+1, "in", delay, "err", err)
 		span.SetStatus(codes.Error, err.Error())
-		stepRetries.WithLabelValues(s.name).Inc()
-		err = o.store.Retry(ctx, t, Step{s.name, "failed", err.Error()}, time.Now().Add(delay))
+		_stepRetries.WithLabelValues(s.name).Inc()
+		err = o.store.Retry(ctx, t, Step{Name: s.name, Outcome: "failed", Detail: err.Error()}, time.Now().Add(delay))
 	}
 	if errors.Is(err, ErrStale) {
 		log.InfoContext(ctx, "transfer moved on without us")
@@ -158,7 +158,7 @@ func (o *Orchestrator) screen(ctx context.Context, t Transfer, next State) (Stat
 		return "", err
 	}
 
-	riskDecisions.WithLabelValues(a.Decision.String()).Inc()
+	_riskDecisions.WithLabelValues(a.Decision.String()).Inc()
 
 	switch a.Decision {
 	case risk.Deny:

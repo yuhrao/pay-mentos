@@ -338,7 +338,7 @@ git status --porcelain | grep -q . && latest="$latest-dirty"
 tag="${usage_tag:-$latest}"
 helm upgrade --install payments deploy/helm/payments \
   -f deploy/helm/payments/values-kind.yaml \
-  --set image.tag="$tag" --rollback-on-failure --wait --timeout 5m
+  --set image.tag="$tag" --atomic --wait --timeout 5m
 '''
 
 [tasks."dev:start:containers"]

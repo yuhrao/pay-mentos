@@ -11,6 +11,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
+// Stream is the NATS JetStream stream every wallet event is published to.
 const Stream = "WALLET"
 
 const (
@@ -20,10 +21,13 @@ const (
 	ConversionCompleted = "wallet.conversion.completed.v1"
 )
 
+// Subject returns the subject an event of type t is published on, like
+// wallet.events.wallet.created.v1.
 func Subject(t string) string {
 	return "wallet.events." + strings.TrimPrefix(t, "wallet.")
 }
 
+// StreamConfig returns the stream's configuration, replicated replicas times.
 func StreamConfig(replicas int) jetstream.StreamConfig {
 	return jetstream.StreamConfig{
 		Name:        Stream,
@@ -39,6 +43,7 @@ func StreamConfig(replicas int) jetstream.StreamConfig {
 	}
 }
 
+// Wallet is the payload of the wallet events: created, frozen and so on.
 type Wallet struct {
 	ID       uuid.UUID `json:"id"`
 	OwnerID  uuid.UUID `json:"owner_id"`

@@ -11,6 +11,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
+// Stream is the NATS JetStream stream every transfer event is published to.
 const Stream = "TRANSFER"
 
 const (
@@ -19,10 +20,13 @@ const (
 	ReviewRequired = "transfer.review_required.v1"
 )
 
+// Subject returns the subject an event of type t is published on, like
+// transfer.events.transfer.completed.v1.
 func Subject(t string) string {
 	return "transfer.events." + strings.TrimPrefix(t, "transfer.")
 }
 
+// StreamConfig returns the stream's configuration, replicated replicas times.
 func StreamConfig(replicas int) jetstream.StreamConfig {
 	return jetstream.StreamConfig{
 		Name:        Stream,
@@ -37,6 +41,7 @@ func StreamConfig(replicas int) jetstream.StreamConfig {
 	}
 }
 
+// Transfer is the payload of every transfer event, from created to final.
 type Transfer struct {
 	ID            uuid.UUID `json:"id"`
 	UserID        uuid.UUID `json:"user_id"`

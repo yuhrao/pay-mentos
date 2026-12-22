@@ -47,6 +47,8 @@ func (s *Store) Deliver(ctx context.Context, m Message, send func() error) (bool
 	return sent, nil
 }
 
+// DeadLetter is a notification that could not be delivered, kept for a
+// person to replay.
 type DeadLetter = notificationdb.DeadLetter
 
 func (s *Store) DeadLetter(ctx context.Context, d notificationdb.InsertDeadLetterParams) error {

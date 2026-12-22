@@ -22,19 +22,19 @@ import (
 )
 
 var (
-	authURL   = envOr("AUTH_URL", "http://localhost:8082")
-	walletURL = envOr("WALLET_URL", "http://localhost:8081")
-	password  = "seed-data-password-1"
+	_authURL   = envOr("AUTH_URL", "http://localhost:8082")
+	_walletURL = envOr("WALLET_URL", "http://localhost:8081")
+	_password  = "seed-data-password-1"
 )
 
 var (
-	users             = envOrInt("USERS", 100)
-	currencies        = []string{"USD", "EUR"} // one wallet per user per currency
-	depositsPerWallet = envOrInt("DEPOSITS_PER_WALLET", 30)
-	transfersPerUser  = envOrInt("TRANSFERS_PER_USER", 20)
-	concurrency       = envOrInt("CONCURRENCY", 20)
-	failed            int
-	failMu            sync.Mutex
+	_users             = envOrInt("USERS", 100)
+	_currencies        = []string{"USD", "EUR"} // one wallet per user per currency
+	_depositsPerWallet = envOrInt("DEPOSITS_PER_WALLET", 30)
+	_transfersPerUser  = envOrInt("TRANSFERS_PER_USER", 20)
+	_concurrency       = envOrInt("CONCURRENCY", 20)
+	failed             int
+	failMu             sync.Mutex
 )
 
 type wallet struct {
@@ -143,7 +143,7 @@ func jobs[T any](items []T, run func(item T)) {
 	var wg sync.WaitGroup
 	var next int
 	var nextMu sync.Mutex
-	for range concurrency {
+	for range _concurrency {
 		wg.Go(func() {
 			for {
 				nextMu.Lock()
@@ -170,23 +170,23 @@ func seq(n int) []int {
 }
 
 func main() {
-	currencies = envOrCurrencies("CURRENCIES", currencies)
+	_currencies = envOrCurrencies("CURRENCIES", _currencies)
 
 	// ---- 1. register + login ------------------------------------------------
 
 	log := slog.Default()
-	runID := fmt.Sprintf("%d", time.Now().UnixNano())
+	runID := strconv.FormatInt(time.Now().UnixNano(), 10)
 
-	log.Info("registering users", "count", users)
-	allUsers := make([]user, 0, users)
-	jobs(seq(users), func(i int) {
+	log.Info("registering users", "count", _users)
+	allUsers := make([]user, 0, _users)
+	jobs(seq(_users), func(i int) {
 		// gofakeit doesn't guarantee uniqueness, so tag emails with the run ID
 		email := fmt.Sprintf("seed-%s-%d+%s", runID, i, gofakeit.Email())
-		if err := request(authURL+"/v1/auth/register", credentials{Email: email, Password: password}, nil, nil); err != nil {
+		if err := request(_authURL+"/v1/auth/register", credentials{Email: email, Password: _password}, nil, nil); err != nil {
 			return // already counted by request
 		}
 		var tokens tokenResponse
-		if err := request(authURL+"/v1/auth/login", credentials{Email: email, Password: password}, nil, &tokens); err != nil {
+		if err := request(_authURL+"/v1/auth/login", credentials{Email: email, Password: _password}, nil, &tokens); err != nil {
 			return
 		}
 		failMu.Lock()
@@ -197,12 +197,12 @@ func main() {
 
 	// ---- 2. wallets ---------------------------------------------------------
 
-	log.Info("creating wallets", "users", len(allUsers), "per_user", len(currencies))
-	wallets := make([]wallet, 0, len(allUsers)*len(currencies))
+	log.Info("creating wallets", "users", len(allUsers), "per_user", len(_currencies))
+	wallets := make([]wallet, 0, len(allUsers)*len(_currencies))
 	jobs(allUsers, func(u user) {
-		for _, currency := range currencies {
+		for _, currency := range _currencies {
 			var acc walletResponse
-			if err := request(walletURL+"/v1/wallets", map[string]string{"currency": currency}, map[string]string{"Authorization": "Bearer " + u.token}, &acc); err != nil {
+			if err := request(_walletURL+"/v1/wallets", map[string]string{"currency": currency}, map[string]string{"Authorization": "Bearer " + u.token}, &acc); err != nil {
 				continue
 			}
 			failMu.Lock()
@@ -214,12 +214,12 @@ func main() {
 
 	// ---- 3. deposits --------------------------------------------------------
 
-	log.Info("creating deposits", "wallets", len(wallets), "per_wallet", depositsPerWallet)
-	deposits := make([]depositResponse, 0, len(wallets)*depositsPerWallet)
+	log.Info("creating deposits", "wallets", len(wallets), "per_wallet", _depositsPerWallet)
+	deposits := make([]depositResponse, 0, len(wallets)*_depositsPerWallet)
 	jobs(wallets, func(w wallet) {
-		for range depositsPerWallet {
+		for range _depositsPerWallet {
 			var dep depositResponse
-			if err := request(walletURL+fmt.Sprintf("/v1/wallets/%s/deposits", w.id),
+			if err := request(_walletURL+fmt.Sprintf("/v1/wallets/%s/deposits", w.id),
 				map[string]any{"amount": 1000 + gofakeit.Number(100, 100_000), "currency": w.currency}, bearer(w.token), &dep); err != nil {
 				continue
 			}
@@ -231,7 +231,7 @@ func main() {
 
 	// ---- 4. transfers -------------------------------------------------------
 
-	log.Info("creating transfers", "users", len(allUsers), "per_user", transfersPerUser)
+	log.Info("creating transfers", "users", len(allUsers), "per_user", _transfersPerUser)
 	deposited := map[uuid.UUID]bool{}
 	for _, d := range deposits {
 		deposited[d.WalletID] = true
@@ -246,7 +246,7 @@ func main() {
 		if len(owned) == 0 {
 			return
 		}
-		for range transfersPerUser {
+		for range _transfersPerUser {
 			from := owned[rand.IntN(len(owned))]
 			var sameCurrency []wallet
 			for _, w := range wallets {
@@ -258,7 +258,7 @@ func main() {
 				continue
 			}
 			to := sameCurrency[rand.IntN(len(sameCurrency))]
-			_ = request(walletURL+"/v1/wallets/transfers",
+			_ = request(_walletURL+"/v1/wallets/transfers",
 				map[string]any{"from": from.id, "to": to.id, "amount": gofakeit.Number(50, 5000), "currency": from.currency},
 				bearer(u.token), nil)
 		}

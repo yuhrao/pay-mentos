@@ -62,7 +62,7 @@ func (svc *Service) AsUser(userID uuid.UUID) *Service {
 	return &c
 }
 
-var currencyCodeRegex = regexp.MustCompile(`^[A-Z]{3}$`)
+var _currencyCodeRegex = regexp.MustCompile(`^[A-Z]{3}$`)
 
 func (svc *Service) CreateWallet(ctx context.Context, ownerID, currency string) (Account, error) {
 	var VEError apperr.ValidationError
@@ -72,7 +72,7 @@ func (svc *Service) CreateWallet(ctx context.Context, ownerID, currency string) 
 		VEError.Add("owner_id", "must be a UUID")
 	}
 
-	if !currencyCodeRegex.MatchString(currency) {
+	if !_currencyCodeRegex.MatchString(currency) {
 		VEError.Add("currency", "must be a three-letter ISO 4217 code, like USD")
 	}
 

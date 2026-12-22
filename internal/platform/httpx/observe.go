@@ -14,7 +14,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-var requestDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{
+var _requestDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{
 	Name:    "http_request_duration_seconds",
 	Help:    "How long HTTP requests took, by method, route and status code.",
 	Buckets: []float64{.001, .0025, .005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10},
@@ -49,7 +49,7 @@ func Observe(opts ...otelhttp.Option) Middleware {
 			span := trace.SpanFromContext(r.Context())
 			span.SetName(r.Method + " " + *route)
 			span.SetAttributes(attribute.String("http.route", *route))
-			requestDuration.WithLabelValues(
+			_requestDuration.WithLabelValues(
 				r.Method, *route, strconv.Itoa(rec.status),
 			).Observe(time.Since(start).Seconds())
 		}))

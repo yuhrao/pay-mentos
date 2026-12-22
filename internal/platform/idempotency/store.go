@@ -21,7 +21,7 @@ const (
 	TTL = 24 * time.Hour
 	// How long a claim lasts. A request that holds a key for longer
 	// died before it could finish, or let go.
-	lease = time.Minute
+	_lease = time.Minute
 )
 
 // Store keeps idempotency keys in Postgres, the source of truth, with an
@@ -118,7 +118,7 @@ func (s *Store) existing(ctx context.Context, tx pgx.Tx, key Key) (Response, err
 		FROM idempotency_keys
 		WHERE scope = $1 AND key = $2
 		FOR UPDATE`,
-		key.Scope, key.Value, lease).Scan(&fingerprint, &status, &code, &body, &abandoned)
+		key.Scope, key.Value, _lease).Scan(&fingerprint, &status, &code, &body, &abandoned)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		// a request that failed released the key a moment ago: a retry can claim it
