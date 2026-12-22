@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	maxCached = 10_000
+	_maxCached = 10_000
 )
 
 // CachedUsers remembers addresses for a while. A transfer sends two emails,
@@ -38,13 +38,13 @@ func NewCachedUsers(users Users, ttl time.Duration) *CachedUsers {
 func (c *CachedUsers) Email(ctx context.Context, id uuid.UUID) (string, error) {
 	c.mu.Lock()
 	e, ok := c.entries[id]
-	c.mu.Unlock()
-
 	if ok && time.Now().Before(e.expires) {
-		return e.email, nil
+		email := e.email
+		c.mu.Unlock()
+		return email, nil
 	}
-	// No cost at all if not exsists since `delete` is no-op by design for that case
 	delete(c.entries, id)
+	c.mu.Unlock()
 
 	email, err := c.users.Email(ctx, id)
 	if err != nil {
@@ -53,7 +53,7 @@ func (c *CachedUsers) Email(ctx context.Context, id uuid.UUID) (string, error) {
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if len(c.entries) >= maxCached {
+	if len(c.entries) >= _maxCached {
 		// NOTE: this could be clear the older ones instead.
 		clear(c.entries)
 	}
