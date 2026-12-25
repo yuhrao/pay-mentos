@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+#MISE description="Grant the admin role to a registered user by email, on kind (kubectl) or Docker Compose, whichever Postgres is running: mise run auth:impersonate-admin -- you@example.com"
+set -euo pipefail
+
+if [ $# -ne 1 ]; then
+  echo "usage: mise run auth:impersonate-admin -- <email>" >&2
+  exit 2
+fi
+email="$1"
+
+# The psql command and connection target: the auth database, reached as the
+# bootstrap superuser. Kind keeps a single stable pod name, postgres-0.
+namespace="payments"
+psql_args=(-U payments -d auth -v ON_ERROR_STOP=1 -tA -c)
+pod=""
+
+# Kind first: the cluster is the source of truth, but only when its postgres
+# pod is actually up.
+if kubectl get pod -n "$namespace" postgres-0 >/dev/null 2>&1; then
+  phase="$(kubectl get pod -n "$namespace" postgres-0 -o jsonpath='{.status.phase}')"
+  if [ "$phase" = "Running" ]; then
+    run_psql() { kubectl exec -n "$namespace" postgres-0 -- psql "${psql_args[@]}" "$1"; }
+    pod="postgres-0"
+  fi
+fi
+
+# Fall back to Docker Compose, again only when the db is really running.
+if [ -z "$pod" ] && [ -n "$(docker compose ps --status running -q db 2>/dev/null)" ]; then
+  run_psql() { docker compose exec -T db psql "${psql_args[@]}" "$1"; }
+  pod="docker db"
+fi
+
+# Neither Postgres is up: say so and stop, instead of failing cryptically.
+if [ -z "$pod" ]; then
+  echo "warning: postgres is not running (checked kind pod $namespace/postgres-0 and the compose db container); start it with mise run k8s:up or docker compose up -d db" >&2
+  exit 1
+fi
+echo "using postgres at: $pod"
+
+updated="$(
+  run_psql "UPDATE users SET roles = array_append(roles, 'admin')
+            WHERE email = '${email}' AND NOT 'admin' = ANY(roles) RETURNING email;"
+)"
+
+if [ -z "$updated" ]; then
+  echo "no user updated: '$email' is unknown or already an admin" >&2
+  exit 1
+fi
+echo "admin role granted to $email — sign out and sign in again so the token includes it."
