@@ -36,18 +36,20 @@ export function WebhookConsole() {
     replayDelivery,
     deleteEndpoint,
   } = useGateway()
-  const [selectedId, setSelectedId] = useState("")
+  const [selectedKey, setSelectedId] = useState("")
   const [deleteTarget, setDeleteTarget] = useState<WebhookEndpoint | null>(null)
   const [error, setError] = useState("")
-  const selected =
-    endpoints.find((endpoint) => endpoint.id === selectedId) ?? endpoints[0]
+  const selectedId = selectedKey
+    ? endpoints.find((endpoint) => endpoint.id === selectedKey)?.id
+    : endpoints[0]?.id
+  const selected = endpoints.find((endpoint) => endpoint.id === selectedId)
   const visibleDeliveries = deliveries.filter(
     (delivery) => delivery.endpoint_id === selected?.id
   )
 
   useEffect(() => {
-    if (selected) {
-      void loadDeliveries(selected.id).catch((reason: unknown) => {
+    if (selectedId) {
+      void loadDeliveries(selectedId).catch((reason: unknown) => {
         setError(
           reason instanceof Error
             ? reason.message
@@ -55,7 +57,8 @@ export function WebhookConsole() {
         )
       })
     }
-  }, [loadDeliveries, selected])
+    // The ID, not the object: a refetched account gives new objects for the same endpoint.
+  }, [loadDeliveries, selectedId])
 
   const remove = async () => {
     if (!deleteTarget) {

@@ -311,7 +311,8 @@ export function GatewayProvider({ children }: { children: ReactNode }) {
   const endpoints = useMemo(
     () =>
       currentAllEndpoints.filter(
-        (endpoint) => endpoint.user_id === session?.user.id
+        // The gateway's list omits user_id: it already holds only this user's.
+        (endpoint) => !endpoint.user_id || endpoint.user_id === session?.user.id
       ),
     [currentAllEndpoints, session?.user.id]
   )
@@ -880,10 +881,17 @@ export function GatewayProvider({ children }: { children: ReactNode }) {
     mutationFn: (id: string) => deleteEndpoint(id),
     onSuccess: invalidateAccount,
   })
+  // No invalidation: deliveries are part of the account query, and refetching
+  // it from here would re-trigger the effect that calls this, forever.
   const loadDeliveriesMutation = useMutation({
     mutationFn: (endpointId: string) => loadDeliveries(endpointId),
-    onSuccess: invalidateAccount,
   })
+  // Stable across renders: WebhookConsole lists it as an effect dependency.
+  const { mutateAsync: loadDeliveriesAsync } = loadDeliveriesMutation
+  const stableLoadDeliveries = useCallback(
+    (endpointId: string) => loadDeliveriesAsync(endpointId),
+    [loadDeliveriesAsync]
+  )
   const replayDeliveryMutation = useMutation({
     mutationFn: (id: string) => replayDelivery(id),
     onSuccess: invalidateAccount,
@@ -926,8 +934,7 @@ export function GatewayProvider({ children }: { children: ReactNode }) {
     createEndpoint: (url, events) =>
       createEndpointMutation.mutateAsync({ url, events }),
     deleteEndpoint: (id) => deleteEndpointMutation.mutateAsync(id),
-    loadDeliveries: (endpointId) =>
-      loadDeliveriesMutation.mutateAsync(endpointId),
+    loadDeliveries: stableLoadDeliveries,
     replayDelivery: (id) => replayDeliveryMutation.mutateAsync(id),
     clearNotice: () => setNotice(null),
   }
