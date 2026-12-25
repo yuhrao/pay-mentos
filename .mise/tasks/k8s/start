@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Start everything on the kind cluster, bringing up what isn't up yet, then serve the console at http://localhost:5173: mise run k8s:start"
+set -euo pipefail
+
+# Each step keeps what is already there, so a re-run only does what's missing.
+mise run k8s:up        # the cluster, the namespace, and the infra
+mise run k8s:secrets   # the Secrets the services mount
+mise run deploy        # the images at this commit's tag, and the chart: the console included
+
+# Wait for the console, then serve it. Ctrl+C stops the forward, not the cluster.
+kubectl rollout status deploy/frontend --timeout=3m
+echo "console: http://localhost:5173   gateway: http://localhost:8080"
+kubectl port-forward svc/frontend 5173:80
