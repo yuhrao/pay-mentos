@@ -1,0 +1,42 @@
+{
+  "name": "frontend",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "tsc -b && vp build",
+    "lint": "vp lint .",
+    "format": "vp fmt \"**/*.{ts,tsx}\"",
+    "typecheck": "tsc --noEmit",
+    "preview": "vp preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@tailwindcss/vite": "^4",
+    "@ui-sdk/core": "^0.1.0-beta.26",
+    "@ui-sdk/react": "^0.1.0-beta.26",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shadcn": "^4.24.1",
+    "tailwindcss": "^4",
+    "tw-animate-css": "^1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6",
+    "globals": "^17",
+    "typescript": "~6.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
+  }
+}
