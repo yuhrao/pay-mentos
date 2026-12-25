@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
+	"github.com/yuhrao/paymentos/gen/wallet/v1/walletv1connect"
 	"github.com/yuhrao/paymentos/internal/platform/apperr"
 	"github.com/yuhrao/paymentos/internal/wallet/walletdb"
 	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
@@ -217,19 +218,19 @@ func (store *Store) SettleHold(ctx context.Context, id uuid.UUID, acc *Account) 
 	return hold, nil
 }
 
-// HoldGRPCServiceServer serves the hold API over gRPC: only saga
+// HoldConnectServiceServer serves the hold API over Connect: only saga
 // orchestrators call it, and their requests name the wallet owner.
-type HoldGRPCServiceServer struct {
-	walletv1.UnimplementedHoldServiceServer
+type HoldConnectServiceServer struct {
+	walletv1connect.UnimplementedHoldServiceHandler
 	svc *Service
 }
 
-// NewGRPCHoldServiceServer returns a HoldGRPCServiceServer that serves svc.
-func NewGRPCHoldServiceServer(svc *Service) *HoldGRPCServiceServer {
-	return &HoldGRPCServiceServer{svc: svc}
+// NewConnectHoldServiceServer returns a HoldConnectServiceServer that serves svc.
+func NewConnectHoldServiceServer(svc *Service) *HoldConnectServiceServer {
+	return &HoldConnectServiceServer{svc: svc}
 }
 
-func (s *HoldGRPCServiceServer) Hold(
+func (s *HoldConnectServiceServer) Hold(
 	ctx context.Context, req *walletv1.HoldRequest,
 ) (*walletv1.HoldResponse, error) {
 	holdID, err := parseUUID("hold_id", req.GetHoldId())
@@ -247,15 +248,15 @@ func (s *HoldGRPCServiceServer) Hold(
 		return nil, err
 	}
 
-	hold, err := s.svc.AsUser(ownerID).Hold(ctx, holdID, walletID, fromGRPCMoneyV1(req.GetAmount()))
+	hold, err := s.svc.AsUser(ownerID).Hold(ctx, holdID, walletID, fromConnectMoneyV1(req.GetAmount()))
 	if err != nil {
 		return nil, err
 	}
 
-	return &walletv1.HoldResponse{Hold: toGRPCHold(hold)}, nil
+	return &walletv1.HoldResponse{Hold: toConnectHold(hold)}, nil
 }
 
-func (s *HoldGRPCServiceServer) Capture(
+func (s *HoldConnectServiceServer) Capture(
 	ctx context.Context, req *walletv1.CaptureRequest,
 ) (*walletv1.CaptureResponse, error) {
 	holdID, err := parseUUID("hold_id", req.GetHoldId())
@@ -274,11 +275,11 @@ func (s *HoldGRPCServiceServer) Capture(
 	}
 
 	return &walletv1.CaptureResponse{
-		Hold: toGRPCHold(hold),
+		Hold: toConnectHold(hold),
 	}, nil
 }
 
-func (s *HoldGRPCServiceServer) Release(
+func (s *HoldConnectServiceServer) Release(
 	ctx context.Context, req *walletv1.ReleaseRequest,
 ) (*walletv1.ReleaseResponse, error) {
 	holdID, err := parseUUID("hold_id", req.GetHoldId())
@@ -292,11 +293,11 @@ func (s *HoldGRPCServiceServer) Release(
 	}
 
 	return &walletv1.ReleaseResponse{
-		Hold: toGRPCHold(hold),
+		Hold: toConnectHold(hold),
 	}, nil
 }
 
-func (s *HoldGRPCServiceServer) DescribeWallet(
+func (s *HoldConnectServiceServer) DescribeWallet(
 	ctx context.Context, req *walletv1.DescribeWalletRequest,
 ) (*walletv1.DescribeWalletResponse, error) {
 	walletID, err := parseUUID("wallet_id", req.GetWalletId())
@@ -307,15 +308,15 @@ func (s *HoldGRPCServiceServer) DescribeWallet(
 	if err != nil {
 		return nil, err
 	}
-	return &walletv1.DescribeWalletResponse{Wallet: toGRPCWallet(acc)}, nil
+	return &walletv1.DescribeWalletResponse{Wallet: toConnectWallet(acc)}, nil
 }
 
-// toGRPCHold turns a hold into its gRPC API shape.
-func toGRPCHold(h Hold) *walletv1.Hold {
+// toConnectHold turns a hold into its Connect API shape.
+func toConnectHold(h Hold) *walletv1.Hold {
 	return &walletv1.Hold{
 		Id:       h.ID.String(),
 		WalletId: h.WalletID.String(),
-		Amount:   toGRPCV1Money(Money{Amount: h.Amount, Currency: h.Currency}),
+		Amount:   toConnectV1Money(Money{Amount: h.Amount, Currency: h.Currency}),
 		Status:   string(h.Status),
 	}
 }
