@@ -1,5 +1,7 @@
+// The container sets the gateway URL at start; Vite's build-time variable is the dev default.
 const gatewayUrl = (
-  import.meta.env.VITE_GATEWAY_URL as string | undefined
+  window.__PAYMENTOS_ENV?.VITE_GATEWAY_URL ||
+  (import.meta.env.VITE_GATEWAY_URL as string | undefined)
 )?.replace(/\/$/, "")
 
 export const demoMode = !gatewayUrl
