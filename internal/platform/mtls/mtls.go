@@ -37,8 +37,11 @@ func (c *Config) Server() *tls.Config {
 	return &tls.Config{
 		MinVersion:   tls.VersionTLS13,
 		Certificates: []tls.Certificate{c.cert},
-		ClientAuth:   tls.RequireAndVerifyClientCert,
-		ClientCAs:    c.cas,
+		// HTTP/2 over TLS, so gRPC clients can call our RPCs too. A TLS listener
+		// must advertise it up front: a plain net/http server never negotiates it.
+		NextProtos: []string{"h2", "http/1.1"},
+		ClientAuth: tls.RequireAndVerifyClientCert,
+		ClientCAs:  c.cas,
 	}
 }
 

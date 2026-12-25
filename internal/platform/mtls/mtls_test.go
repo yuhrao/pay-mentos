@@ -106,3 +106,35 @@ func TestAllow(t *testing.T) {
 	}
 }
 
+// TestServerNegotiatesHTTP2 serves the way wallet's internal port does, a
+// TLS listener under a plain net/http server, and checks the two ends settle
+// on HTTP/2: what gRPC clients need to call our RPCs.
+func TestServerNegotiatesHTTP2(t *testing.T) {
+	t.Parallel()
+
+	creds := issue(t, "wallet", "gateway")
+	srv := &http.Server{Handler: http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, r.Proto) })}
+	lis, err := tls.Listen("tcp", "127.0.0.1:0", creds["wallet"].Server())
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = srv.Serve(lis) }()
+	t.Cleanup(func() { _ = srv.Close() })
+
+	client := &http.Client{Transport: &http.Transport{
+		TLSClientConfig:   creds["gateway"].Client("wallet"),
+		ForceAttemptHTTP2: true,
+		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return net.Dial("tcp", lis.Addr().String())
+		},
+	}}
+	resp, err := client.Get("https://wallet:" + lis.Addr().String()[len("127.0.0.1:"):])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.Proto != "HTTP/2.0" || resp.TLS.NegotiatedProtocol != "h2" {
+		t.Errorf("negotiated %s (ALPN %q), want HTTP/2.0 (h2)", resp.Proto, resp.TLS.NegotiatedProtocol)
+	}
+}
