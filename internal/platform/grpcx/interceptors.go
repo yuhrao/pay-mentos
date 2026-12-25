@@ -6,6 +6,8 @@ import (
 	"runtime/debug"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -14,6 +16,12 @@ import (
 )
 
 const _requestIDKey = "x-request-id"
+
+var _rpcDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{
+	Name:    "grpc_server_duration_seconds",
+	Help:    "How long RPCs took, by method and status code.",
+	Buckets: []float64{.001, .0025, .005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10},
+}, []string{"method", "code"})
 
 // RequestID gives every RPC a request ID: the one the caller sent, if it's
 // valid, or a new one. Like httpx.RequestID, it puts the ID in the context,
@@ -62,6 +70,17 @@ func Log(logger *slog.Logger) grpc.UnaryServerInterceptor {
 
 		return resp, err
 	}
+}
+
+// Metrics measures each RPC in grpc_server_duration_seconds, by method and
+// status code. It runs before Errors, so it records the code the client sees.
+func Metrics(
+	ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler,
+) (any, error) {
+	start := time.Now()
+	resp, err := handler(ctx, req)
+	_rpcDuration.WithLabelValues(info.FullMethod, status.Code(err).String()).Observe(time.Since(start).Seconds())
+	return resp, err
 }
 
 // Recover turns a panic in a handler into an Internal error, and logs it with

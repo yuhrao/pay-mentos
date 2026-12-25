@@ -55,6 +55,14 @@ func WithInterceptor(ic grpc.UnaryServerInterceptor) ServerOption {
 	}
 }
 
+// WithoutMetrics drops the built-in Metrics interceptor, on a server that
+// measures its RPCs itself.
+func WithoutMetrics() ServerOption {
+	return func(s *Server) {
+		s.withMetrics = false
+	}
+}
+
 // Server is a gRPC server, built from the same parts everywhere:
 // interceptors, health checks, and a graceful shutdown.
 type Server struct {
@@ -64,13 +72,14 @@ type Server struct {
 	server         *grpc.Server
 	creds          credentials.TransportCredentials
 	interceptors   []grpc.UnaryServerInterceptor
+	withMetrics    bool
 	public         []string // services that skip access tokens: machines call them
 	withReflection bool
 }
 
 // NewServer returns a gRPC server, its interceptors outermost first: request
-// IDs, logging, panic recovery, error mapping, the options', and then the
-// access token check. verifier checks every RPC's token, except the services
+// IDs, logging, RPC metrics, panic recovery, error mapping, the options',
+// and then the access token check. WithoutMetrics drops the metrics. verifier checks every RPC's token, except the services
 // named public and the health check.
 func NewServer(addr string, logger *slog.Logger, verifier *authn.Verifier, options ...ServerOption) *Server {
 	s := &Server{
@@ -78,13 +87,17 @@ func NewServer(addr string, logger *slog.Logger, verifier *authn.Verifier, optio
 		logger:       logger,
 		healthServer: grpchealth.NewServer(),
 		public:       []string{healthpb.Health_ServiceDesc.ServiceName},
+		withMetrics:  true,
 	}
 	// Options first: they may add public services, and need the server below.
 	for _, opt := range options {
 		opt(s)
 	}
 
-	chain := []grpc.UnaryServerInterceptor{RequestID, Log(logger), Recover(logger), Errors}
+	chain := []grpc.UnaryServerInterceptor{RequestID, Log(logger), Metrics, Recover(logger), Errors}
+	if !s.withMetrics {
+		chain = append(chain[:2], chain[3:]...)
+	}
 	chain = append(chain, s.interceptors...)
 	chain = append(chain, verifier.UnaryInterceptor(s.public...))
 
@@ -128,6 +141,11 @@ func (s *Server) Serve(lis net.Listener) {
 // listen failure is returned; a serve failure is only logged, since the
 // listener is already up and the owner is the process that called Start.
 func (s *Server) Start() error {
+	// A server built without transport credentials would serve in plaintext.
+	if s.creds == nil {
+		return fmt.Errorf("grpc %s: no transport credentials; pass WithTransportCreds, or insecure.NewCredentials() for a plaintext server", s.addr)
+	}
+
 	lis, err := net.Listen("tcp", s.addr)
 	if err != nil {
 		return fmt.Errorf("grpc listen %s: %w", s.addr, err)
