@@ -32,9 +32,3 @@ func (v *Verifier) UnaryInterceptor(public ...string) grpc.UnaryServerIntercepto
 		return handler(withUser(ctx, user), req)
 	}
 }
-
-// WithToken returns a copy of ctx that sends token with every gRPC call made
-// with it: the client's half of UnaryInterceptor.
-func WithToken(ctx context.Context, token string) context.Context {
-	return metadata.AppendToOutgoingContext(ctx, "Authorization", "Bearer "+token)
-}
