@@ -1,4 +1,4 @@
-// Command wallet runs the wallet service: HTTP for users, gRPC for the // other services, all over a double-entry ledger.
+// Command wallet runs the wallet service: HTTP for users, Connect RPC for the // other services, all over a double-entry ledger.
 
 package main
 
@@ -17,12 +17,15 @@ import (
 
 	"github.com/nats-io/nats.go/jetstream"
 
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+	"connectrpc.com/grpcreflect/v2"
 	"github.com/yuhrao/paymentos/db"
-	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
+	"github.com/yuhrao/paymentos/gen/wallet/v1/walletv1connect"
 	"github.com/yuhrao/paymentos/internal/fx"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/config"
-	"github.com/yuhrao/paymentos/internal/platform/grpcx"
+	"github.com/yuhrao/paymentos/internal/platform/connectx"
 	"github.com/yuhrao/paymentos/internal/platform/health"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/platform/idempotency"
@@ -36,9 +39,6 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 	"github.com/yuhrao/paymentos/internal/wallet"
 	"github.com/yuhrao/paymentos/internal/wallet/walletevents"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
-	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
 // version is stamped at build time: go build -ldflags "-X main.version=vX.Y.Z"
@@ -186,31 +186,31 @@ func main() {
 	httpServer.Handle("/internal/", mtls.Allow("ops")(httpx.Routes(internal)))
 
 	// The hold service is machine-to-machine: calls carry no token, and the
-	// requests name the user they act for instead.
-	noToken := []string{walletv1.HoldService_ServiceDesc.ServiceName}
-	grpcOptions := []grpcx.ServerOption{
-		grpcx.WithTransportCreds(credentials.NewTLS(certs.Server())),
+	// requests name the user they act for instead. Reflection is development-only.
+	noToken := []string{walletv1connect.HoldServiceName}
+	if cfg.Env == "development" {
+		noToken = append(noToken, grpcreflect.ReflectV1ServiceName, grpcreflect.ReflectV1AlphaServiceName)
+	}
+	rpcServer := connect.NewServer(
+		connectx.Metrics,
+		connectx.Recover(logger),
+		connectx.Errors,
 		// Who may call what, by their certificates: the gateway calls the
 		// wallet API for its users, and only sagas may hold money.
-		grpcx.WithInterceptor(mtls.Authorize(map[string][]string{
-			walletv1.WalletService_ServiceDesc.ServiceName: {"gateway"},
-			walletv1.HoldService_ServiceDesc.ServiceName:   {"transfer"},
-			healthpb.Health_ServiceDesc.ServiceName:        {"gateway", "transfer"},
-		})),
-		grpcx.WithPublicServices(noToken...),
-	}
+		mtls.Authorize(map[string][]string{
+			walletv1connect.WalletServiceName: {"gateway"},
+			walletv1connect.HoldServiceName:   {"transfer"},
+		}),
+		verifier.Interceptor(noToken...),
+	)
+	walletRPCSrv := wallet.NewConnectServiceServer(svc, idepotencyStore)
+	walletRPCSrv.Events = js
+	walletv1connect.RegisterWalletServiceHandler(rpcServer, walletRPCSrv)
+	walletv1connect.RegisterHoldServiceHandler(rpcServer, wallet.NewConnectHoldServiceServer(svc))
 	if cfg.Env == "development" {
-		grpcOptions = append(grpcOptions, grpcx.WithReflection())
+		grpcreflect.Register(rpcServer)
 	}
-	grpcSrv := grpcx.NewServer(cfg.GRPCAddr, logger, verifier, grpcOptions...)
-	grpcSrv.RegisterServerService(func(s *grpc.Server) {
-		walletGRPCSrv := wallet.NewGRPCServiceServer(svc, idepotencyStore)
-		walletGRPCSrv.Events = js
-		holdGRPCSrv := wallet.NewGRPCHoldServiceServer(svc)
-
-		walletv1.RegisterWalletServiceServer(s, walletGRPCSrv)
-		walletv1.RegisterHoldServiceServer(s, holdGRPCSrv)
-	})
+	connecthttp.Mount(httpServer.ServeMux, rpcServer)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
@@ -241,15 +241,11 @@ func main() {
 		logger.Error("http server", "err", err)
 		os.Exit(1)
 	}
-	if err := grpcSrv.Start(); err != nil {
-		logger.Error("grpc server", "err", err)
-		os.Exit(1)
-	}
 
 	// The internal port: the routes just above, over mTLS. Only what comes
 	// in through it gets past mtls.Allow, since here the peer is verified.
 	internalSrv := &http.Server{
-		Handler:           httpServer,
+		Handler:           mtls.Identify(httpServer),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	go func() {
@@ -274,9 +270,6 @@ func main() {
 	wg.Go(func() {
 		httpServer.Stop(shutdownCtx)
 		_ = internalSrv.Shutdown(shutdownCtx)
-	})
-	wg.Go(func() {
-		grpcSrv.Stop(shutdownCtx)
 	})
 
 	httpServer.Probes().Drain(cfg.DrainDelay)
