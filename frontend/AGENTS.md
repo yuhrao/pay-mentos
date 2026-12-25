@@ -21,6 +21,10 @@ Structure components in atomic layers under `src/`:
 
 Add a component at the smallest layer it fits — never a grab-bag of everything in one big file.
 
+## Skills: shadcn and uisdk — always
+
+When working under `frontend/`, always load and follow the `shadcn` and `uisdk` skills before writing or editing UI code — they are the source of truth for component usage, registry conventions, and SDK integration. Never implement a UI component or SDK call without consulting them; if a skill is missing from the environment, stop and say so instead of proceeding.
+
 ## shadcn first — always
 
 - Prefer existing or addable shadcn components for every UI element; check `components.json` registries before writing custom markup.
