@@ -9,7 +9,7 @@ import {
 
 import { MoneyText } from "@/components/atoms/money-text"
 import { Button } from "@/components/atoms/ui/button"
-import { Input } from "@/components/atoms/ui/input"
+import { MoneyInput } from "@/components/atoms/money-input"
 import {
   Select,
   SelectContent,
@@ -25,7 +25,6 @@ import { useGateway } from "@/hooks/use-gateway"
 import {
   currencies,
   formatTime,
-  toMinorUnits,
   type Currency,
   type FxQuote,
 } from "@/lib/gateway-types"
@@ -34,7 +33,7 @@ export function FxTicket() {
   const { quoteFx, convertFx } = useGateway()
   const [from, setFrom] = useState<Currency>("USD")
   const [to, setTo] = useState<Currency>("EUR")
-  const [amount, setAmount] = useState("1000.00")
+  const [amount, setAmount] = useState(100000)
   const [quote, setQuote] = useState<FxQuote | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -54,7 +53,7 @@ export function FxTicket() {
       const nextQuote = await quoteFx({
         from,
         to,
-        sellAmount: toMinorUnits(amount),
+        sellAmount: amount,
       })
       idempotencyKey.current = crypto.randomUUID()
       setQuote(nextQuote)
@@ -96,18 +95,15 @@ export function FxTicket() {
         >
           <FormField label="You sell" htmlFor="fx-amount">
             <div className="grid grid-cols-[1fr_110px] items-end gap-4">
-              <Input
+              <MoneyInput
                 id="fx-amount"
-                type="number"
-                min="0.01"
-                step="0.01"
+                currency={from}
                 value={amount}
-                onChange={(event) => {
-                  setAmount(event.target.value)
+                onAmountChange={(next) => {
+                  setAmount(next)
                   invalidate()
                 }}
                 className="text-2xl font-medium tracking-[-0.03em]"
-                required
               />
               <Select
                 value={from}

@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/atoms/ui/dialog"
+import { MoneyInput } from "@/components/atoms/money-input"
 import { Input } from "@/components/atoms/ui/input"
 import {
   Select,
@@ -40,7 +41,7 @@ import { FormError } from "@/components/molecules/form-error"
 import { FormField } from "@/components/molecules/form-field"
 import { SectionHeader } from "@/components/molecules/section-header"
 import { useGateway } from "@/hooks/use-gateway"
-import { formatTime, shortId, toMinorUnits } from "@/lib/gateway-types"
+import { formatTime, shortId } from "@/lib/gateway-types"
 
 export function TransferDialog({
   open,
@@ -52,7 +53,7 @@ export function TransferDialog({
   const { wallets, createTransfer } = useGateway()
   const [sourceId, setSourceId] = useState("")
   const [destination, setDestination] = useState("")
-  const [amount, setAmount] = useState("")
+  const [amount, setAmount] = useState(0)
   const [review, setReview] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -65,7 +66,7 @@ export function TransferDialog({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setError("")
-    if (!source || !destination.trim() || toMinorUnits(amount) <= 0) {
+    if (!source || !destination.trim() || amount <= 0) {
       setError(
         "Choose a source, enter a destination wallet ID, and add an amount."
       )
@@ -81,14 +82,14 @@ export function TransferDialog({
         {
           from: source.id,
           to: destination.trim(),
-          amount: toMinorUnits(amount),
+          amount,
           currency: source.currency,
         },
         idempotencyKey
       )
       setIdempotencyKey(crypto.randomUUID())
       setDestination("")
-      setAmount("")
+      setAmount(0)
       setReview(false)
       onOpenChange(false)
     } catch (reason) {
@@ -158,16 +159,11 @@ export function TransferDialog({
                 hint={source?.currency}
                 htmlFor="transfer-amount"
               >
-                <Input
+                <MoneyInput
                   id="transfer-amount"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  inputMode="decimal"
-                  placeholder="0.00"
+                  currency={source?.currency ?? "USD"}
                   value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                  required
+                  onAmountChange={setAmount}
                 />
               </FormField>
             </>
@@ -175,7 +171,7 @@ export function TransferDialog({
             source && (
               <div className="border-y border-border py-5">
                 <MoneyText
-                  amount={toMinorUnits(amount)}
+                  amount={amount}
                   currency={source.currency}
                   className="block text-3xl font-medium tracking-[-0.04em]"
                 />

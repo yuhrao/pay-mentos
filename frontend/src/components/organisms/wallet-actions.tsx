@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/atoms/ui/dialog"
+import { MoneyInput } from "@/components/atoms/money-input"
 import { Input } from "@/components/atoms/ui/input"
 import {
   Select,
@@ -21,12 +22,7 @@ import {
 import { FormError } from "@/components/molecules/form-error"
 import { FormField } from "@/components/molecules/form-field"
 import { useGateway } from "@/hooks/use-gateway"
-import {
-  currencies,
-  toMinorUnits,
-  type Currency,
-  type Wallet,
-} from "@/lib/gateway-types"
+import { currencies, type Currency, type Wallet } from "@/lib/gateway-types"
 
 export function CreateWalletDialog({
   open,
@@ -110,7 +106,7 @@ export function DepositDialog({
   onClose: () => void
 }) {
   const { deposit } = useGateway()
-  const [amount, setAmount] = useState("")
+  const [amount, setAmount] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const idempotencyKey = useRef(crypto.randomUUID())
@@ -123,14 +119,9 @@ export function DepositDialog({
     setBusy(true)
     setError("")
     try {
-      await deposit(
-        wallet.id,
-        toMinorUnits(amount),
-        wallet.currency,
-        idempotencyKey.current
-      )
+      await deposit(wallet.id, amount, wallet.currency, idempotencyKey.current)
       idempotencyKey.current = crypto.randomUUID()
-      setAmount("")
+      setAmount(0)
       onClose()
     } catch (reason) {
       setError(
@@ -157,16 +148,11 @@ export function DepositDialog({
             hint={wallet?.currency}
             htmlFor="deposit-amount"
           >
-            <Input
+            <MoneyInput
               id="deposit-amount"
-              type="number"
-              inputMode="decimal"
-              min="0.01"
-              step="0.01"
-              placeholder="0.00"
+              currency={wallet?.currency ?? "USD"}
               value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              required
+              onAmountChange={setAmount}
               autoFocus
             />
           </FormField>
