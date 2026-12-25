@@ -13,21 +13,6 @@ spec:
     {{- range $port, $number := $svc.ports }}
     - {name: {{ $port }}, port: {{ $number }}, targetPort: {{ $port }}}
     {{- end }}
-{{- if $svc.ports.grpc }}
----
-# Headless: DNS answers with every ready pod's address, so gRPC clients can
-# spread their calls over all of them themselves.
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ $name }}-grpc
-  labels: {{- include "payments.labels" $ctx | nindent 4 }}
-spec:
-  clusterIP: None
-  selector: {{- include "payments.selector" $ctx | nindent 4 }}
-  ports:
-    - {name: grpc, port: {{ $svc.ports.grpc }}, targetPort: grpc}
-{{- end }}
 {{- with $svc.public }}
 ---
 # The way in from outside: one port, and nothing else.

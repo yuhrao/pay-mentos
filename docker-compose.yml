@@ -149,7 +149,7 @@ services:
       WALLET_RECONCILE_EVERY: 15s
       WALLET_TLS_DIR: /run/secrets/wallet_tls
     secrets: [auth_public_key, wallet_tls]
-    ports: ["8081:8081", "9081:9081", "9091:9091"] # gRPC and the internal port: mTLS
+    ports: ["8081:8081", "9091:9091"] # the internal port, RPC and reports: mTLS
     depends_on:
       wallet-migrate: { condition: service_completed_successfully }
       nats: { condition: service_healthy }
@@ -191,7 +191,7 @@ services:
     environment: &transfer-env
       <<: *env
       TRANSFER_DATABASE_URL: postgres://transfer_app:transfer_app@db:5432/transfer?sslmode=disable
-      TRANSFER_WALLET_ADDR: dns:///wallet:9081
+      TRANSFER_WALLET_ADDR: https://wallet:9091
       TRANSFER_NATS_URL: nats://nats:4222
       TRANSFER_AUTH_PUB_KEY_FILE_PATH: /run/secrets/auth_public_key
       TRANSFER_TLS_DIR: /run/secrets/transfer_tls
@@ -275,7 +275,7 @@ services:
     image: payments/gateway
     environment:
       <<: *env
-      GATEWAY_WALLET_ADDR: dns:///wallet:9081
+      GATEWAY_WALLET_ADDR: https://wallet:9091
       GATEWAY_AUTH_URL: http://auth:8082
       GATEWAY_TRANSFER_URL: http://transfer:8083
       GATEWAY_WEBHOOK_URL: http://webhook:8085
