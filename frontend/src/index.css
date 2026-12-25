@@ -5,6 +5,8 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 
+@source "./pages/Preview.tsx";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -124,7 +126,11 @@
     @apply border-border outline-ring/50;
     }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    min-width: 320px;
+    }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 25%, transparent);
     }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -132,4 +138,12 @@
   html {
     @apply font-sans;
     }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
