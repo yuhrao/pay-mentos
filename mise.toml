@@ -324,6 +324,9 @@ for svc in gateway wallet auth transfer notification webhook; do
   docker build -q --build-arg SERVICE="$svc" --build-arg VERSION="$tag" -t "payments/$svc:$tag" . || exit 1
   imgs="$imgs payments/$svc:$tag"
 done
+# The console has a Dockerfile of its own, with frontend/ as its context.
+docker build -q -t "payments/frontend:$tag" frontend || exit 1
+imgs="$imgs payments/frontend:$tag"
 kind load docker-image --name payments $imgs >/dev/null
 printf 'loaded into kind at tag %s\n' "$tag"
 '''
