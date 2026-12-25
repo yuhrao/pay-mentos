@@ -30,6 +30,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -261,26 +262,30 @@ export function AppShell({ children }: { children: ReactNode }) {
               <ChevronDown className="size-3 text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
-              <DropdownMenuLabel>
-                <span className="block tracking-normal normal-case">
-                  {session.user.email}
-                </span>
-                <span className="mt-1 block font-mono text-[9px] font-normal break-all text-muted-foreground">
-                  {session.user.id}
-                </span>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {originalAdmin && (
-                <DropdownMenuItem onClick={() => void restoreAdmin()}>
-                  <UserRoundCog /> Return to admin
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>
+                  <span className="block tracking-normal normal-case">
+                    {session.user.email}
+                  </span>
+                  <span className="mt-1 block font-mono text-[9px] font-normal break-all text-muted-foreground">
+                    {session.user.id}
+                  </span>
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
+              <DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                {originalAdmin && (
+                  <DropdownMenuItem onClick={() => void restoreAdmin()}>
+                    <UserRoundCog /> Return to admin
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={() => void logout()}
+                >
+                  <LogOut /> Sign out
                 </DropdownMenuItem>
-              )}
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => void logout()}
-              >
-                <LogOut /> Sign out
-              </DropdownMenuItem>
+              </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
