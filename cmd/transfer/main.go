@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"google.golang.org/grpc/credentials"
 
 	"github.com/yuhrao/paymentos/db"
@@ -163,14 +162,9 @@ func main() {
 	handler.Register(api)
 	api.HandleFunc("/", httpx.NotFound)
 
-	probes := health.New(logger, map[string]health.Check{"postgres": pool.Ping})
-
 	httpServer := httpx.NewHTTPServer(cfg.HTTPAddr, logger,
-		httpx.WithMiddleware(httpx.Observe()),
+		httpx.WithProbes(map[string]httpx.Check{"postgres": pool.Ping}),
 	)
-	probes.Register(httpServer.ServeMux)
-	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
-	httpServer.Handle("GET /metrics", promhttp.Handler())
 	httpServer.Handle("/v1/", verifier.Require(api))
 	// The review API, over mTLS: only our back office's tools, ops, may call it.
 	internal := http.NewServeMux()
@@ -219,7 +213,7 @@ func main() {
 	<-ctx.Done()
 
 	logger.Info("shutting down gracefully")
-	probes.Drain(cfg.DrainDelay)
+	httpServer.Probes().Drain(cfg.DrainDelay)
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()

@@ -53,8 +53,11 @@ func New(cfg Config) http.Handler {
 
 	edge := otelhttp.WithPublicEndpointFn(func(*http.Request) bool { return true })
 	mux := httpx.NewHTTPServer("", cfg.Logger,
+		// Starts new traces, whatever the client sends: we face the internet.
+		httpx.WithObserveOptions(edge),
+		// Metrics and probes belong on the ops port, not here.
+		httpx.WithoutMetrics(),
 		httpx.WithMiddleware(secureHeaders),
-		httpx.WithMiddleware(httpx.Observe(edge)),
 		httpx.WithMiddleware(cors(cfg.Origins)),
 		httpx.WithMiddleware(limitBody(64<<10)),
 	)

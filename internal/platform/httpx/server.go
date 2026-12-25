@@ -10,6 +10,9 @@ import (
 	"net"
 	"net/http"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 // HTTPServerOption configures an HTTP server at construction: the options
@@ -49,12 +52,50 @@ func WithMiddleware(middleware Middleware) HTTPServerOption {
 	}
 }
 
+// WithObserveOptions passes options to the built-in Observe middleware,
+// like otelhttp.WithPublicEndpointFn for an internet-facing server.
+func WithObserveOptions(opts ...otelhttp.Option) HTTPServerOption {
+	return func(srv *HTTPServer) {
+		srv.observeOpts = opts
+	}
+}
+
+// WithoutObservability drops the built-in Observe middleware, to add it
+// later through WithMiddleware, with its own options.
+func WithoutObservability() HTTPServerOption {
+	return func(srv *HTTPServer) {
+		srv.observe = false
+	}
+}
+
+// WithoutMetrics drops the default GET /metrics route, on a server whose
+// port must not expose it, like the gateway's internet-facing one.
+func WithoutMetrics() HTTPServerOption {
+	return func(srv *HTTPServer) {
+		srv.metrics = false
+	}
+}
+
+// WithTimeouts bounds each phase of a request: the whole request, responses,
+// and idle keep-alive connections. ReadHeaderTimeout stays at 5 seconds.
+func WithTimeouts(read, write, idle time.Duration) HTTPServerOption {
+	return func(srv *HTTPServer) {
+		srv.server.ReadTimeout = read
+		srv.server.WriteTimeout = write
+		srv.server.IdleTimeout = idle
+	}
+}
+
 // HTTPServer is an HTTP server with the routes on its own ServeMux, run
 // through the middlewares. Start serves them, Stop drains.
 type HTTPServer struct {
 	*http.ServeMux
 	server      *http.Server
 	middlewares []Middleware
+	observe     bool
+	observeOpts []otelhttp.Option
+	metrics     bool
+	probes      *Probes
 	logger      *slog.Logger
 }
 
@@ -63,7 +104,11 @@ func (srv *HTTPServer) HandleError(pattern string, handler HandlerFunc) {
 	srv.Handle(pattern, handler)
 }
 
-// NewHTTPServer returns an HTTP server on addr, configured by options.
+// NewHTTPServer returns an HTTP server on addr, configured by options. By
+// default every request goes through Observe, RequestID, AccessLog and
+// Recover, and the server serves GET /metrics. WithProbes adds the
+// /healthz and /readyz routes; WithoutObservability and WithoutMetrics
+// take the defaults off again.
 func NewHTTPServer(addr string, logger *slog.Logger, options ...HTTPServerOption) *HTTPServer {
 	srv := &HTTPServer{
 		ServeMux: http.NewServeMux(),
@@ -72,16 +117,23 @@ func NewHTTPServer(addr string, logger *slog.Logger, options ...HTTPServerOption
 			ReadHeaderTimeout: 5 * time.Second,
 			ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelWarn),
 		},
+		observe: true,
+		metrics: true,
+		logger:  logger,
 		middlewares: []Middleware{
 			RequestID,
 			AccessLog(logger),
 			Recover(logger),
 		},
-		logger: logger,
 	}
-
 	for _, optFn := range options {
 		optFn(srv)
+	}
+	if srv.observe {
+		srv.middlewares = append([]Middleware{Observe(srv.observeOpts...)}, srv.middlewares...)
+	}
+	if srv.metrics {
+		srv.Handle("GET /metrics", promhttp.Handler())
 	}
 	srv.HandleFunc("/", NotFound)
 	srv.server.Handler = Chain(Routes(srv.ServeMux), srv.middlewares...)

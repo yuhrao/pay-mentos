@@ -5,7 +5,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -16,7 +15,6 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
@@ -138,28 +136,12 @@ func main() {
 	}
 
 	// Its work arrives through NATS, so here, NATS is part of being ready.
-	probes := health.New(logger, map[string]health.Check{
-		"postgres": pool.Ping,
-		"nats":     natsx.Connected(nc),
-	})
-	mux := http.NewServeMux()
-	probes.Register(mux)
-
-	mux.HandleFunc("/", httpx.NotFound)
-	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
-	mux.Handle("GET /metrics", promhttp.Handler())
-
-	srv := &http.Server{
-		Addr: cfg.HTTPAddr,
-		Handler: httpx.Chain(httpx.Routes(mux),
-			httpx.Observe(),
-			httpx.RequestID,
-			httpx.AccessLog(logger),
-			httpx.Recover(logger),
-		),
-		ReadHeaderTimeout: 5 * time.Second,
-		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelWarn),
-	}
+	httpServer := httpx.NewHTTPServer(cfg.HTTPAddr, logger,
+		httpx.WithProbes(map[string]httpx.Check{
+			"postgres": pool.Ping,
+			"nats":     natsx.Connected(nc),
+		}),
+	)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -179,24 +161,20 @@ func main() {
 		consumers = append(consumers, cc)
 	}
 
-	go func() {
-		logger.Info("notification service listening", "addr", srv.Addr)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("server failed", "err", err)
-			os.Exit(1)
-		}
-	}()
+	logger.Info("notification service listening", "addr", cfg.HTTPAddr)
+	if err := httpServer.Start(); err != nil {
+		logger.Error("http server", "err", err)
+		os.Exit(1)
+	}
 
 	<-ctx.Done()
 	logger.Info("shutting down gracefully")
-	probes.Drain(cfg.DrainDelay)
+	httpServer.Probes().Drain(cfg.DrainDelay)
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
 
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		logger.Error("http shutdown failed", "err", err)
-	}
+	httpServer.Stop(shutdownCtx)
 	logger.Info("server stopped")
 	// Stop pulling, and finish the messages we already have. One that's cut
 	// short is delivered again, later: at least once.

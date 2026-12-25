@@ -14,7 +14,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/yuhrao/paymentos/db"
 	"github.com/yuhrao/paymentos/internal/auth"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
@@ -99,14 +98,9 @@ func main() {
 		os.Exit(1)
 	}
 
-	probes := health.New(logger, map[string]health.Check{"postgres": pool.Ping})
-
 	httpServer := httpx.NewHTTPServer(cfg.HTTPAddr, logger,
-		httpx.WithMiddleware(httpx.Observe()),
+		httpx.WithProbes(map[string]httpx.Check{"postgres": pool.Ping}),
 	)
-	probes.Register(httpServer.ServeMux)
-	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
-	httpServer.Handle("GET /metrics", promhttp.Handler())
 
 	svc := auth.NewService(pool, signer, cfg.RefreshTokenTTL)
 	handler := auth.NewHandler(svc, authn.NewVerifier(signer.PublicKey()))
@@ -146,7 +140,7 @@ func main() {
 	<-ctx.Done()
 
 	logger.Info("shutting down gracefully")
-	probes.Drain(cfg.DrainDelay)
+	httpServer.Probes().Drain(cfg.DrainDelay)
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()

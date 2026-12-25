@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/yuhrao/paymentos/db"
 	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
@@ -165,14 +164,8 @@ func main() {
 	}
 
 	httpServer := httpx.NewHTTPServer(cfg.HTTPAddr, logger,
-		httpx.WithMiddleware(httpx.Observe()),
+		httpx.WithProbes(map[string]httpx.Check{"postgres": pool.Ping}),
 	)
-
-	probes := health.New(logger, map[string]health.Check{"postgres": pool.Ping})
-	probes.Register(httpServer.ServeMux)
-
-	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
-	httpServer.Handle("GET /metrics", promhttp.Handler())
 
 	svc := wallet.NewService(wallet.NewStore(pool).ReportsOn(reports)).WithFX(wallet.FX{
 		Rates: rates, QuoteTTL: cfg.FXQuoteTTL, FeeBps: int64(cfg.FXFeeBps),
@@ -286,7 +279,7 @@ func main() {
 		grpcSrv.Stop(shutdownCtx)
 	})
 
-	probes.Drain(cfg.DrainDelay)
+	httpServer.Probes().Drain(cfg.DrainDelay)
 
 	wg.Wait()
 

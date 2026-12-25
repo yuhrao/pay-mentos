@@ -14,7 +14,6 @@ import (
 	"syscall"
 
 	"github.com/nats-io/nats.go/jetstream"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 
 	"github.com/yuhrao/paymentos/db"
@@ -122,16 +121,12 @@ func main() {
 	api.HandleFunc("/", httpx.NotFound)
 
 	// Its work arrives through NATS, so here, NATS is part of being ready.
-	probes := health.New(logger, map[string]health.Check{
-		"postgres": pool.Ping,
-		"nats":     natsx.Connected(nc),
-	})
 	httpServer := httpx.NewHTTPServer(cfg.HTTPAddr, logger,
-		httpx.WithMiddleware(httpx.Observe()),
+		httpx.WithProbes(map[string]httpx.Check{
+			"postgres": pool.Ping,
+			"nats":     natsx.Connected(nc),
+		}),
 	)
-	probes.Register(httpServer.ServeMux)
-	// For Prometheus, which scrapes it every few seconds. The gateway never routes it.
-	httpServer.Handle("GET /metrics", promhttp.Handler())
 	httpServer.Handle("/v1/", verifier.Require(api))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -156,7 +151,7 @@ func main() {
 	<-ctx.Done()
 	logger.Info("shutting down gracefully")
 	// Readiness fails first, so load balancers stop sending us new requests.
-	probes.Drain(cfg.DrainDelay)
+	httpServer.Probes().Drain(cfg.DrainDelay)
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()

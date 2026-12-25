@@ -32,7 +32,7 @@ func TestHTTPServerHandleError(t *testing.T) {
 // The middlewares only count if the server goes through them wherever it's
 // used as a handler, and if Observe learns the route that matched.
 func TestHTTPServerObservesRoutes(t *testing.T) {
-	srv := NewHTTPServer(":0", slog.New(slog.DiscardHandler), WithMiddleware(Observe()))
+	srv := NewHTTPServer(":0", slog.New(slog.DiscardHandler))
 	srv.HandleFunc("GET /observe/{id}", func(w http.ResponseWriter, r *http.Request) {})
 
 	rr := httptest.NewRecorder()

@@ -14,11 +14,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/yuhrao/paymentos/internal/gateway"
 	"github.com/yuhrao/paymentos/internal/platform/authn"
 	"github.com/yuhrao/paymentos/internal/platform/config"
 	"github.com/yuhrao/paymentos/internal/platform/health"
+	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/platform/logging"
 	"github.com/yuhrao/paymentos/internal/platform/mtls"
 	"github.com/yuhrao/paymentos/internal/platform/redis"
@@ -115,19 +115,13 @@ func main() {
 	// Metrics and probes, on a port of their own: the gateway's port faces the
 	// internet. It checks nothing else: if it checked the services behind it,
 	// one of them down would take every gateway out with it.
-	probes := health.New(logger, nil)
-	ops := http.NewServeMux()
-	ops.Handle("GET /metrics", promhttp.Handler())
-	probes.Register(ops)
-	metrics := &http.Server{
-		Addr: cfg.MetricsAddr, Handler: ops, ReadHeaderTimeout: 5 * time.Second,
+	ops := httpx.NewHTTPServer(cfg.MetricsAddr, logger,
+		httpx.WithProbes(map[string]httpx.Check{}),
+	)
+	if err := ops.Start(); err != nil {
+		logger.Error("ops server", "err", err)
+		os.Exit(1)
 	}
-	go func() {
-		if err := metrics.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("metrics server failed", "err", err)
-			os.Exit(1)
-		}
-	}()
 
 	go func() {
 		logger.Info("gateway listening", "addr", srv.Addr,
@@ -139,13 +133,13 @@ func main() {
 	}()
 	<-ctx.Done()
 	logger.Info("shutting down gracefully")
-	probes.Drain(cfg.DrainDelay)
+	ops.Probes().Drain(cfg.DrainDelay)
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		logger.Error("shutdown failed", "err", err)
 	}
-	_ = metrics.Shutdown(shutdownCtx)
+	ops.Stop(shutdownCtx)
 	logger.Info("server stopped")
 	_ = wallet.Close()
 	_ = rdb.Close()
