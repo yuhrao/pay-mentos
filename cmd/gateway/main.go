@@ -24,7 +24,6 @@ import (
 	"github.com/yuhrao/paymentos/internal/platform/redis"
 	"github.com/yuhrao/paymentos/internal/platform/telemetry"
 	"github.com/yuhrao/paymentos/internal/wallet/walletclient"
-	"google.golang.org/grpc/credentials"
 )
 
 // version is stamped at build time: go build -ldflags "-X main.version=vX.Y.Z"
@@ -81,7 +80,7 @@ func main() {
 		logger.Error("load certificates", "err", err)
 		os.Exit(1)
 	}
-	wallet, err := walletclient.New(cfg.WalletAddr, credentials.NewTLS(certs.Client("wallet")), 5*time.Second)
+	wallet, err := walletclient.New(cfg.WalletAddr, certs.Client("wallet"), 5*time.Second)
 	if err != nil {
 		logger.Error("wallet client", "err", err)
 		os.Exit(1)

@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
-	"google.golang.org/grpc/credentials"
 
 	"github.com/yuhrao/paymentos/db"
 	"github.com/yuhrao/paymentos/internal/fx"
@@ -128,8 +127,8 @@ func main() {
 		os.Exit(1)
 	}
 
-	// The wallet's gRPC API, over mTLS. Each call gets three seconds, retries included.
-	wallet, err := walletclient.New(cfg.WalletAddr, credentials.NewTLS(certs.Client("wallet")), 3*time.Second)
+	// The wallet's Connect API, over mTLS. Each call gets three seconds, retries included.
+	wallet, err := walletclient.New(cfg.WalletAddr, certs.Client("wallet"), 3*time.Second)
 	if err != nil {
 		logger.Error("wallet client", "err", err)
 		os.Exit(1)

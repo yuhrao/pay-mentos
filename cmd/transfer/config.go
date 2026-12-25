@@ -19,7 +19,7 @@ type Config struct {
 	LogFormat         string
 	DatabaseURL       string
 	DBMaxConns        int
-	WalletAddr        string // the wallet's gRPC API
+	WalletAddr        string // the wallet's Connect API, over mTLS
 	PublicKeyFilePath string
 	NATSURL           string
 	NATSReplicas      int
@@ -39,7 +39,7 @@ func loadconfig(env *config.Env) (Config, error) {
 		LogLevel:          config.Parse(env, "LOG_LEVEL", slog.LevelInfo, logging.ParseLevel),
 		DatabaseURL:       env.Required("TRANSFER_DATABASE_URL"),
 		DBMaxConns:        env.Int("TRANSFER_DB_MAX_CONNS", 10),
-		WalletAddr:        env.String("TRANSFER_WALLET_ADDR", "dns:///localhost:9081"),
+		WalletAddr:        env.String("TRANSFER_WALLET_ADDR", "https://localhost:9091"),
 		PublicKeyFilePath: env.Required("TRANSFER_AUTH_PUB_KEY_FILE_PATH"),
 		NATSURL:           env.String("TRANSFER_NATS_URL", "nats://localhost:4222"),
 		NATSReplicas:      env.Int("TRANSFER_NATS_REPLICAS", 1),
