@@ -1,4 +1,4 @@
-// Package telemetry sets up Opentelemetry tracing, and carries trace context across the hops that aren't HTTP or gRPC calls
+// Package telemetry sets up Opentelemetry tracing, and carries trace context across the hops that aren't HTTP or RPC calls
 package telemetry
 
 import (

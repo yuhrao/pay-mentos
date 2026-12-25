@@ -29,7 +29,7 @@ func RequestID(next http.Handler) http.Handler {
 }
 
 // WithRequestID returns a copy of ctx that carries a request ID, and the ID:
-// id if it's valid, or a new one. Other transports, like gRPC, use it too, so
+// id if it's valid, or a new one. Other transports, like Connect RPC, use it too, so
 // a request keeps its ID wherever it goes.
 func WithRequestID(ctx context.Context, existingID string) (context.Context, string) {
 	var requestID string
@@ -87,6 +87,12 @@ func (rec *statusRecorder) Write(data []byte) (int, error) {
 	written, err := rec.ResponseWriter.Write(data)
 	rec.bytes += written
 	return written, err
+}
+
+// Flush forwards to the wrapped writer, so streaming responses, like
+// gRPC-compatible RPCs, get through the recorder.
+func (rec *statusRecorder) Flush() {
+	_ = http.NewResponseController(rec.ResponseWriter).Flush()
 }
 
 func (rec *statusRecorder) Unwrap() http.ResponseWriter {
