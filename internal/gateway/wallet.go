@@ -5,12 +5,11 @@ import (
 	"net/http"
 	"time"
 
+	"connectrpc.com/connect/v2"
 	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
 	"github.com/yuhrao/paymentos/internal/platform/httpx"
 	"github.com/yuhrao/paymentos/internal/platform/idempotency"
 	"github.com/yuhrao/paymentos/internal/wallet/walletclient"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/metadata"
 )
 
 // The public JSON, as the wallet's REST API has always sent it.
@@ -62,8 +61,10 @@ func rpc(fn httpx.HandlerFunc) httpx.HandlerFunc {
 	}
 }
 
-func asCaller(r *http.Request) context.Context {
-	return metadata.AppendToOutgoingContext(r.Context(), "authorization", r.Header.Get("Authorization"))
+func asCaller(r *http.Request) (context.Context, *connect.CallInfo) {
+	ctx, info := connect.NewClientContext(r.Context())
+	info.RequestHeader().Set("Authorization", r.Header.Get("Authorization"))
+	return ctx, info
 }
 
 func (a *walletAPI) create(w http.ResponseWriter, r *http.Request) error {
@@ -73,7 +74,8 @@ func (a *walletAPI) create(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		return err
 	}
-	resp, err := a.client.CreateWallet(asCaller(r), &walletv1.CreateWalletRequest{Currency: req.Currency})
+	ctx, _ := asCaller(r)
+	resp, err := a.client.CreateWallet(ctx, &walletv1.CreateWalletRequest{Currency: req.Currency})
 	if err != nil {
 		return err
 	}
@@ -84,7 +86,8 @@ func (a *walletAPI) create(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (a *walletAPI) get(w http.ResponseWriter, r *http.Request) error {
-	resp, err := a.client.GetWallet(asCaller(r), &walletv1.GetWalletRequest{WalletId: r.PathValue("id")})
+	ctx, _ := asCaller(r)
+	resp, err := a.client.GetWallet(ctx, &walletv1.GetWalletRequest{WalletId: r.PathValue("id")})
 	if err != nil {
 		return err
 	}
@@ -93,7 +96,8 @@ func (a *walletAPI) get(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (a *walletAPI) balance(w http.ResponseWriter, r *http.Request) error {
-	resp, err := a.client.GetBalance(asCaller(r), &walletv1.GetBalanceRequest{WalletId: r.PathValue("id")})
+	ctx, _ := asCaller(r)
+	resp, err := a.client.GetBalance(ctx, &walletv1.GetBalanceRequest{WalletId: r.PathValue("id")})
 	if err != nil {
 		return err
 	}
@@ -109,16 +113,16 @@ func (a *walletAPI) deposit(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.DecodeJSON(w, r, &amount); err != nil {
 		return err
 	}
-	var header metadata.MD
-	resp, err := a.client.Deposit(asCaller(r), &walletv1.DepositRequest{
+	ctx, info := asCaller(r)
+	resp, err := a.client.Deposit(ctx, &walletv1.DepositRequest{
 		IdempotencyKey: r.Header.Get(idempotency.KeyHeader),
 		WalletId:       r.PathValue("id"),
 		Amount:         amount.pb(),
-	}, grpc.Header(&header))
+	})
 	if err != nil {
 		return err
 	}
-	replayed(w, header)
+	replayed(w, info.ResponseHeader())
 	httpx.WriteJSON(w, r, http.StatusCreated, depositJSON{
 		TransactionID: resp.GetTransactionId(),
 		WalletID:      resp.GetWalletId(),
@@ -129,8 +133,8 @@ func (a *walletAPI) deposit(w http.ResponseWriter, r *http.Request) error {
 }
 
 // replayed copies the wallet's replay flag into the replay header.
-func replayed(w http.ResponseWriter, header metadata.MD) {
-	if v := header.Get("idempotent-replayed"); len(v) > 0 {
-		w.Header().Set(idempotency.ReplayHeader, v[0])
+func replayed(w http.ResponseWriter, header *connect.Header) {
+	if v := header.Get(idempotency.ReplayHeader); v != "" {
+		w.Header().Set(idempotency.ReplayHeader, v)
 	}
 }
