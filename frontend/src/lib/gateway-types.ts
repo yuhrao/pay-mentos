@@ -65,7 +65,7 @@ export type FxQuote = {
 
 export type WebhookEndpoint = {
   id: string
-  user_id: string
+  user_id?: string
   url: string
   event_types: string[]
   secret?: string
@@ -98,9 +98,20 @@ export function formatMoney(amount: number, currency: Currency) {
   }).format(amount / 10 ** currencyDigits[currency])
 }
 
-export function toMinorUnits(amount: string) {
-  const value = Number(amount)
-  return Number.isFinite(value) ? Math.round(value * 100) : 0
+const minorFactor = (currency: Currency) => 10 ** currencyDigits[currency]
+
+/** Splits minor units into whole and fraction parts, exactly: never a float. */
+export function splitMinorUnits(amount: number, currency: Currency) {
+  const factor = minorFactor(currency)
+  return {
+    whole: Math.trunc(amount / factor),
+    cents: Math.abs(Math.round(amount % factor)),
+  }
+}
+
+export function formatMoneyInput(amount: number, currency: Currency) {
+  const { whole, cents } = splitMinorUnits(amount, currency)
+  return `${whole.toLocaleString("en-US")}.${String(cents).padStart(currencyDigits[currency], "0")}`
 }
 
 export function shortId(id: string) {
