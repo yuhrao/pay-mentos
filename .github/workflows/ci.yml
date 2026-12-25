@@ -108,7 +108,7 @@ jobs:
           go-version-file: go.mod # the version in go.mod, nothing else
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       # Throwaway keys, readable by the containers' user: on Linux, that's not us.
-      - run: mise run gen:secret-keys && chmod a+rx secrets && chmod a+r secrets/*
+      - run: mise run gen:secret-keys && mise run gen:tls-certs && chmod a+rx secrets && chmod -R a+rX secrets
       - run: docker compose --profile app up -d --build --wait
         env:
           GATEWAY_IP_LIMIT: 1000 # k6 signs up fifty users, from one address
