@@ -8,6 +8,7 @@ services:
     public: { type: NodePort, nodePort: 30080 }
     env:
       GATEWAY_IP_LIMIT: 1000 # k6 signs up its users from one address
+      GATEWAY_CORS_ORIGINS: http://localhost:5173 # the console, forwarded there by mise run frontend
   transfer:
     env:
       TRANSFER_RISK_MAX_COUNT: 1000 # and each one sends far more than five

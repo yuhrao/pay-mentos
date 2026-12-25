@@ -1,0 +1,11 @@
+---
+# The console, inside the cluster. From outside: kubectl port-forward svc/frontend 5173:80
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  labels: {{- include "payments.labels" (dict "root" . "name" "frontend") | nindent 4 }}
+spec:
+  selector: {{- include "payments.selector" (dict "root" . "name" "frontend") | nindent 4 }}
+  ports:
+    - {name: http, port: 80, targetPort: http}

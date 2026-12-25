@@ -14,6 +14,16 @@ env:
 # every node to stop sending it new requests.
 drainDelay: 5s
 
+# The web console (frontend/Dockerfile): nginx serving the built app. The
+# browser calls the gateway directly, so gatewayUrl must be reachable from the
+# user's machine and listed in the gateway's GATEWAY_CORS_ORIGINS.
+frontend:
+  replicas: 1
+  gatewayUrl: http://localhost:8080
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 64Mi }
+
 # Each service: its ports, by name, and the one its probes are on, its
 # Secrets, mounted as files under /run/secrets, and its database's Secret.
 services:
