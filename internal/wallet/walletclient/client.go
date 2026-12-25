@@ -1,68 +1,110 @@
-// Package walletclient calls the wallet's gRPC API, with deadlines, // retries and request IDs set up right in one place.
-
+// Package walletclient calls the wallet's Connect API, with deadlines,
+// retries and request IDs set up right in one place.
 package walletclient
 
 import (
 	"context"
-	_ "embed"
+	"crypto/tls"
 	"fmt"
+	"net/http"
+	"net/url"
 	"time"
 
-	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
-	"github.com/yuhrao/paymentos/internal/platform/grpcx"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+	walletv1connect "github.com/yuhrao/paymentos/gen/wallet/v1/walletv1connect"
+	"github.com/yuhrao/paymentos/internal/platform/connectx"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
-//go:embed serviceConfig.json
-var _serviceConfig string
+// The RPCs safe to repeat, and the errors worth repeating them on. Reads retry
+// Unavailable; writes too retry Aborted, another request with the same
+// idempotency key in flight.
+var (
+	_reads = map[string]struct{}{
+		walletv1connect.WalletServiceCreateWalletProcedure: {},
+		walletv1connect.WalletServiceGetWalletProcedure:    {},
+		walletv1connect.WalletServiceGetBalanceProcedure:   {},
+	}
+	_writes = map[string]struct{}{
+		walletv1connect.WalletServiceTransferProcedure: {},
+		walletv1connect.WalletServiceDepositProcedure:  {},
+		walletv1connect.HoldServiceHoldProcedure:       {},
+		walletv1connect.HoldServiceCaptureProcedure:    {},
+		walletv1connect.HoldServiceReleaseProcedure:    {},
+	}
+)
 
-// Client is a connection to the wallet service's gRPC API: its wallet and
+const (
+	_maxAttempts     = 3
+	_initialBackoff  = 200 * time.Millisecond
+	_maxBackoff      = 2 * time.Second
+	_backoffFactor   = 2
+	_maxRetryTokens  = 10
+	_retryTokenRatio = 0.1
+)
+
+// Client is a connection to the wallet service's Connect API: its wallet and
 // hold services, over mTLS, closed with Close.
 type Client struct {
-	walletv1.WalletServiceClient
-	walletv1.HoldServiceClient
-	conn *grpc.ClientConn
+	walletv1connect.WalletServiceClient
+	walletv1connect.HoldServiceClient
+
+	transport *http.Transport
+	retries   *retryTokens
+	stop      context.CancelFunc
+	done      chan struct{}
 }
 
-// New dials the wallet service at target with creds, and fails calls that
-// take longer than the given timeout. The caller closes the client.
-func New(
-	target string,
-	creds credentials.TransportCredentials,
-	timout time.Duration,
-	opts ...grpc.DialOption,
-) (*Client, error) {
-	opts = append([]grpc.DialOption{
-		grpc.WithTransportCredentials(creds),
-		grpc.WithDefaultServiceConfig(_serviceConfig),
-		grpc.WithChainUnaryInterceptor(grpcx.PropagateRequestID, deadline(timout)),
-		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
-	}, opts...)
-
-	conn, err := grpc.NewClient(target, opts...)
-	if err != nil {
-		return nil, fmt.Errorf("wallet client: %w", err)
+// New connects to the wallet service at target, an https URL, with creds, and
+// fails calls that take longer than the given timeout, retries included. The
+// caller closes the client.
+func New(target string, creds *tls.Config, timeout time.Duration) (*Client, error) {
+	u, err := url.Parse(target)
+	if err != nil || u.Scheme != "https" || u.Host == "" {
+		return nil, fmt.Errorf("wallet client: target must be an https URL, got %q", target)
 	}
-
+	transport := &http.Transport{
+		TLSClientConfig:   creds,
+		ForceAttemptHTTP2: true,
+	}
+	httpClient := &http.Client{Transport: otelhttp.NewTransport(transport)}
+	retries := newRetryTokens()
+	client := connect.NewClient(
+		connecthttp.NewTransport(httpClient, target),
+		connectx.PropagateRequestID,
+		retries.interceptor(timeout),
+	)
+	ctx, cancel := context.WithCancel(context.Background())
+	// Idle HTTP/2 connections are closed every so often, so they reconnect
+	// and may reach a different replica: gRPC did this with MaxConnectionAge.
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(30 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				transport.CloseIdleConnections()
+			}
+		}
+	}()
 	return &Client{
-		conn:                conn,
-		WalletServiceClient: walletv1.NewWalletServiceClient(conn),
-		HoldServiceClient:   walletv1.NewHoldServiceClient(conn),
+		WalletServiceClient: walletv1connect.NewWalletServiceClient(client),
+		HoldServiceClient:   walletv1connect.NewHoldServiceClient(client),
+		transport:           transport,
+		retries:             retries,
+		stop:                cancel,
+		done:                done,
 	}, nil
 }
 
 func (c *Client) Close() error {
-	return c.conn.Close()
-}
-
-func deadline(timeout time.Duration) grpc.UnaryClientInterceptor {
-	return func(ctx context.Context, method string, req, reply any,
-		cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption,
-	) error {
-		ctx, cancel := context.WithTimeout(ctx, timeout)
-		defer cancel()
-		return invoker(ctx, method, req, reply, cc, opts...)
-	}
+	c.stop()
+	<-c.done
+	c.transport.CloseIdleConnections()
+	return nil
 }
