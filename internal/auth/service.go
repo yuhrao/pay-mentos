@@ -37,10 +37,11 @@ type User struct {
 	ID        uuid.UUID
 	Email     string
 	CreatedAt time.Time
+	Roles     []string
 }
 
 func toUser(u authdb.User) User {
-	return User{ID: u.ID, Email: u.Email, CreatedAt: u.CreatedAt}
+	return User{ID: u.ID, Email: u.Email, CreatedAt: u.CreatedAt, Roles: u.Roles}
 }
 
 // Tokens are what a login or a refresh returns.
@@ -102,6 +103,27 @@ func (s *Service) Register(ctx context.Context, email, password string) (User, e
 		return User{}, fmt.Errorf("create user: %w", err)
 	}
 	return toUser(u), nil
+}
+
+// Users returns every registered user, newest first. Only admin handlers call it.
+func (s *Service) Users(ctx context.Context) ([]User, error) {
+	rows, err := s.q.ListUsers(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list users: %w", err)
+	}
+	users := make([]User, len(rows))
+	for i, row := range rows {
+		users[i] = toUser(row)
+	}
+	return users, nil
+}
+
+// Impersonate starts a session for target. The route, not this method, checks admin.
+func (s *Service) Impersonate(ctx context.Context, target uuid.UUID) (Tokens, error) {
+	if _, err := s.User(ctx, target); err != nil {
+		return Tokens{}, err
+	}
+	return s.issue(ctx, s.q, target, uuid.New(), nil)
 }
 
 // Login checks a user's email and password, and starts a session: a new

@@ -21,3 +21,12 @@ FROM
   users
 WHERE
   email = $1;
+
+-- name: ListUsers :many
+SELECT
+  *
+FROM
+  users
+ORDER BY
+  created_at DESC,
+  email;

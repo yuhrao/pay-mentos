@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"log/slog"
 	"net/http"
 	"time"
 	"uuid"
@@ -22,6 +23,7 @@ type (
 		ID        uuid.UUID `json:"id"`
 		Email     string    `json:"email"`
 		CreatedAt time.Time `json:"created_at"`
+		Roles     []string  `json:"roles"`
 	}
 	// tokenResponse has the shape of an OAuth 2.0 token response, which
 	// client libraries already know how to read.
@@ -61,6 +63,9 @@ func (h *Handler) Register(mux interface {
 	mux.Handle("POST /v1/auth/refresh", httpx.HandlerFunc(h.refresh))
 	mux.Handle("POST /v1/auth/logout", httpx.HandlerFunc(h.logout))
 	mux.Handle("GET /v1/auth/me", h.verifier.Require(httpx.HandlerFunc(h.me)))
+	mux.Handle("GET /v1/auth/users", h.admin(h.listUsers))
+	mux.Handle("POST /v1/auth/users", h.admin(h.createUser))
+	mux.Handle("POST /v1/auth/users/{id}/impersonate", h.admin(h.impersonate))
 }
 
 // RegisterInternal adds the routes for our own services to mux. The gateway
@@ -70,6 +75,42 @@ func (h *Handler) RegisterInternal(mux interface {
 },
 ) {
 	mux.Handle("GET /internal/users/{id}", httpx.HandlerFunc(h.user))
+}
+
+func (h *Handler) admin(fn httpx.HandlerFunc) http.Handler {
+	return h.verifier.Require(authn.RequireRole("admin")(fn))
+}
+
+func (h *Handler) listUsers(w http.ResponseWriter, r *http.Request) error {
+	users, err := h.svc.Users(r.Context())
+	if err != nil {
+		return err
+	}
+	response := make([]userResponse, len(users))
+	for i, user := range users {
+		response[i] = toUserResponse(user)
+	}
+	httpx.WriteJSON(w, r, http.StatusOK, map[string]any{"users": response})
+	return nil
+}
+
+func (h *Handler) createUser(w http.ResponseWriter, r *http.Request) error {
+	return h.registerUser(w, r)
+}
+
+func (h *Handler) impersonate(w http.ResponseWriter, r *http.Request) error {
+	target, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		return ErrUserNotFound
+	}
+	admin, _ := authn.UserID(r.Context())
+	tokens, err := h.svc.Impersonate(r.Context(), target)
+	if err != nil {
+		return err
+	}
+	slog.WarnContext(r.Context(), "admin impersonated user", "admin_id", admin, "target_id", target)
+	writeTokens(w, r, tokens)
+	return nil
 }
 
 func (h *Handler) registerUser(w http.ResponseWriter, r *http.Request) error {
