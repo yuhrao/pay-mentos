@@ -1,9 +1,11 @@
 package mtls_test
 
 import (
+	"context"
 	"crypto/tls"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -32,6 +34,32 @@ func issue(t *testing.T, names ...string) map[string]*mtls.Config {
 		}
 	}
 	return creds
+}
+
+// TestIdentify carries the verified certificate identity into Connect's handler.
+func TestIdentify(t *testing.T) {
+	t.Parallel()
+
+	creds := issue(t, "wallet", "gateway")
+	srv := httptest.NewUnstartedServer(mtls.Identify(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, mtls.PeerFrom(r.Context())) })))
+	srv.TLS = creds["wallet"].Server()
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+
+	client := &http.Client{Transport: &http.Transport{TLSClientConfig: creds["gateway"].Client("wallet")}}
+	resp, err := client.Get(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(body) != "gateway" {
+		t.Errorf("peer = %q, want gateway", body)
+	}
 }
 
 // TestAllow calls an internal API that only ops may call, as the transfer
@@ -77,3 +105,4 @@ func TestAllow(t *testing.T) {
 		})
 	}
 }
+
