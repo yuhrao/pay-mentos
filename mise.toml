@@ -4,7 +4,6 @@
 "go:github.com/sqlc-dev/sqlc/cmd/sqlc" = { version = "v1.31.1" }
 "go:golang.org/x/vuln/cmd/govulncheck" = "latest"
 "go:google.golang.org/protobuf/cmd/protoc-gen-go" = "v1.36.12"
-"go:google.golang.org/grpc/cmd/protoc-gen-go-grpc" = "v1.6.2"
 watchexec = "2.7.0"
 kind = "latest"
 helm = "latest"
@@ -115,8 +114,8 @@ migrate create -ext sql -dir "db/$usage_service_name/migrations" -seq -- "$usage
 description = "Generate Go code from SQL queries with sqlc"
 run = "sqlc generate"
 
-[tasks."gen:grpc"]
-description = "Lint and generate Go code from protobuf definitions with buf"
+[tasks."gen:rpc"]
+description = "Lint and generate Go code from protobuf definitions with buf (Connect bindings)"
 run = '''
 buf lint
 buf generate
@@ -143,7 +142,7 @@ buf format -w
 
 [tasks."gen:all"]
 description = "Regenerate all generated code and keys"
-depends = ["gen:db-queries", "gen:grpc", "gen:secret-keys"]
+depends = ["gen:db-queries", "gen:rpc", "gen:secret-keys"]
 
 [tasks."gen:secret-keys"]
 description = "Regenerate ed25519 key pair for auth in secrets/"
