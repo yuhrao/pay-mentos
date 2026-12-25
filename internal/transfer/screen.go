@@ -6,6 +6,7 @@ import (
 	"time"
 
 	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
+	"github.com/yuhrao/paymentos/gen/wallet/v1/walletv1connect"
 	"github.com/yuhrao/paymentos/internal/fx"
 	"github.com/yuhrao/paymentos/internal/transfer/risk"
 )
@@ -21,7 +22,7 @@ var _ Screener = &RiskScreener{}
 type RiskScreener struct {
 	engine   *risk.Engine
 	velocity *risk.Velocity
-	wallets  walletv1.HoldServiceClient
+	wallets  walletv1connect.HoldServiceClient
 	store    *Store
 	rates    fx.Provider
 	logger   *slog.Logger
@@ -29,7 +30,7 @@ type RiskScreener struct {
 
 // NewRiskScreener returns a RiskScreener.
 func NewRiskScreener(
-	engine *risk.Engine, velocity *risk.Velocity, wallets walletv1.HoldServiceClient,
+	engine *risk.Engine, velocity *risk.Velocity, wallets walletv1connect.HoldServiceClient,
 	store *Store, rates fx.Provider, logger *slog.Logger,
 ) *RiskScreener {
 	return &RiskScreener{

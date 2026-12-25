@@ -10,12 +10,11 @@ import (
 	"time"
 	"uuid"
 
+	"connectrpc.com/connect/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/yuhrao/paymentos/internal/platform/postgres"
 	"github.com/yuhrao/paymentos/internal/transfer"
 	"github.com/yuhrao/paymentos/internal/transfer/risk"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // fakeWallet is an idempotent wallet in memory. fail holds the first answers
@@ -170,7 +169,7 @@ func (s sagaTest) finish(t *testing.T, id uuid.UUID) transfer.Transfer {
 func TestSaga(t *testing.T) {
 	t.Parallel()
 	rejected := func(reason string) error { return &transfer.Rejection{Reason: reason} }
-	down := status.Error(codes.Unavailable, "wallet unavailable")
+	down := connect.NewError(connect.CodeUnavailable, "wallet unavailable")
 	testCases := []struct {
 		desc   string
 		fail   map[string][]error

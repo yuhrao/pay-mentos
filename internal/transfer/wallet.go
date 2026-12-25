@@ -2,11 +2,13 @@ package transfer
 
 import (
 	"context"
+	"errors"
 
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connectproto"
 	walletv1 "github.com/yuhrao/paymentos/gen/wallet/v1"
+	"github.com/yuhrao/paymentos/gen/wallet/v1/walletv1connect"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // Wallet is what the saga needs from the wallet service. Every step is
@@ -28,12 +30,12 @@ func (r *Rejection) Error() string {
 }
 
 // NewWallet returns the wallet service's HoldService, as a Wallet.
-func NewWallet(client walletv1.HoldServiceClient) Wallet {
+func NewWallet(client walletv1connect.HoldServiceClient) Wallet {
 	return hold{client}
 }
 
 type hold struct {
-	client walletv1.HoldServiceClient
+	client walletv1connect.HoldServiceClient
 }
 
 func (h hold) Hold(ctx context.Context, t Transfer) error {
@@ -65,18 +67,25 @@ func (h hold) Release(ctx context.Context, t Transfer) error {
 }
 
 func rejection(err error) error {
-	s := status.Convert(err)
-	switch s.Code() {
-	case codes.FailedPrecondition:
-		for _, d := range s.Details() {
-			if info, ok := d.(*errdetails.ErrorInfo); ok {
+	var rpcErr *connect.Error
+	if !errors.As(err, &rpcErr) {
+		return err
+	}
+	switch rpcErr.Code() {
+	case connect.CodeFailedPrecondition:
+		for _, d := range rpcErr.Details() {
+			msg, err := connectproto.UnmarshalErrorDetail(d)
+			if err != nil {
+				continue
+			}
+			if info, ok := msg.(*errdetails.ErrorInfo); ok {
 				return &Rejection{Reason: info.GetReason()}
 			}
 		}
 		return &Rejection{Reason: "failed_precondition"}
-	case codes.NotFound:
+	case connect.CodeNotFound:
 		return &Rejection{Reason: "wallet_not_found"}
-	case codes.InvalidArgument:
+	case connect.CodeInvalidArgument:
 		return &Rejection{Reason: "invalid_request"}
 	}
 
